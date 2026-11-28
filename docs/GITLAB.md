@@ -186,7 +186,7 @@ carry emails rather than accounts, so it does not vouch for a GitLab branch.
   through glab.
 - **Feedback.** Send Feedback and Submit a Prompt file an issue on the fork's own private project,
   `uplinkswitch/uplinkdev` on gitlab.com (`AppRepository`), through
-  `GitLab.createIssue(project:title:body:labels:images:)`: `glab issue create --repo <path>
+  `GitLab.createIssue(project:title:body:labels:images:)`: `glab issue create --repo https://gitlab.com/<path>
   --title <title> --description-file <file> --yes`, a `--label` for each label and an `--attach`
   for each screenshot. `--attach` is marked experimental in glab's help, so a glab that answers
   `unknown flag` is asked again without the images, and the issue says they stayed behind. glab

@@ -36,7 +36,7 @@ public extension GitLab {
         project: String, title: String, bodyFile: String, labels: [String], images: [String]
     ) -> [String] {
         var arguments = [
-            "issue", "create", "--repo", project, "--title", title,
+            "issue", "create", "--repo", "https://\(GitLabHosts.cloud)/\(project)", "--title", title,
             "--description-file", bodyFile, "--yes",
         ]
         for label in labels { arguments += ["--label", label] }

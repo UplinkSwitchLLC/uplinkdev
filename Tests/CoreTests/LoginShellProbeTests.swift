@@ -42,7 +42,7 @@ struct LoginShellProbeTests {
             in: folder
         )
 
-        let found = await LoginShellPath.discover(shell: shell, environment: [:])
+        let found = await LoginShellPath.discover(shell: shell, environment: [:], timeout: .seconds(30))
 
         #expect(found == ["/fake/bin", "/usr/bin"])
         let asked = try String(
@@ -56,7 +56,7 @@ struct LoginShellProbeTests {
         let folder = try directory("failing-shell")
         let shell = try fakeShell("printf '\\000PATH=/fake/bin\\000'\nexit 1\n", in: folder)
 
-        #expect(await LoginShellPath.discover(shell: shell, environment: [:]).isEmpty)
+        #expect(await LoginShellPath.discover(shell: shell, environment: [:], timeout: .seconds(30)).isEmpty)
     }
 
     @Test("a shell that is not there answers nothing")

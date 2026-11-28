@@ -68,7 +68,7 @@ struct GitLabIssueTests {
         let bodyFile = await call.bodyFile() ?? ""
         #expect(
             seen == [
-                "issue", "create", "--repo", "uplinkswitch/uplinkdev",
+                "issue", "create", "--repo", "https://gitlab.com/uplinkswitch/uplinkdev",
                 "--title", "Feedback: the sidebar loses its selection",
                 "--description-file", bodyFile, "--yes",
                 "--label", "bug", "--attach", "/tmp/one.png", "--attach", "/tmp/two.png",
