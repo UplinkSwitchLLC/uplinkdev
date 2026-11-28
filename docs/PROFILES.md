@@ -281,3 +281,27 @@ scenario may also declare `notifications` for the bell (`event`, `project`, `wor
 
 - The oceans chart is global: it shows every profile's.
 - Moving a project's existing worktrees into its new profile's folder.
+
+## Seeding profiles and projects from a file
+
+The app binary takes `--seed-projects <file>` and exits before any window opens. The file names
+profiles and the repositories each one holds:
+
+```json
+{"groups": [
+  {"profile": "Work", "symbol": "building.2", "colour": "4C8DF6", "projects": ["~/Code/api", "~/Code/site"]}
+]}
+```
+
+```sh
+UplinkDev.app/Contents/MacOS/UplinkDev --seed-projects ~/projects.json
+```
+
+A profile is found by name, ignoring case, and created when there is none: `symbol` and `colour` are
+optional, and a created profile uses the first profile's accounts. A repository is registered the
+way Add Project registers it, and one that is already a project is left exactly where it is, in
+whichever profile has it. So running the same file twice changes nothing, and the command prints
+what it added, what was already there and what it refused. It exits 2 when something was refused.
+It writes to the database of the build that was run, and a copy of the app that is open at the time
+shows the new projects after it is restarted. `ProjectSeeder` in `Sources/Core/Workspace` is the
+whole of it.
