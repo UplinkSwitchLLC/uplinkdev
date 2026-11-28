@@ -61,14 +61,20 @@ public actor GatewaySpend {
     private var ledger: GatewayBudgetLedger
     private var held: [GatewayRequestID: (key: String, day: String, amount: Double)] = [:]
     private let persist: @Sendable (GatewayBudgetLedger) async -> Void
+    private let persistAfter: Duration
+    private var unsaved = false
+    private var saving: Task<Void, Never>?
 
     public static let forgets: @Sendable (GatewayBudgetLedger) async -> Void = { _ in }
+    public static let defaultPersistAfter = Duration.seconds(2)
 
     public init(
         ledger: GatewayBudgetLedger = .init(),
+        persistAfter: Duration = GatewaySpend.defaultPersistAfter,
         persist: @escaping @Sendable (GatewayBudgetLedger) async -> Void = GatewaySpend.forgets
     ) {
         self.ledger = ledger
+        self.persistAfter = persistAfter
         self.persist = persist
     }
 
@@ -107,8 +113,29 @@ public actor GatewaySpend {
     public func charge(_ cost: Double, to caller: GatewayCaller, day: String) async {
         guard cost > 0 else { return }
         ledger.add(cost, to: caller.ledgerKey, on: day)
+        unsaved = true
+        guard saving == nil else { return }
+        let delay = persistAfter
+        saving = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self.save()
+        }
+    }
+
+    public func flush() async {
+        saving?.cancel()
+        await save()
+    }
+
+    private func save() async {
+        saving = nil
+        guard unsaved else { return }
+        unsaved = false
         await persist(ledger)
     }
+
+    public var hasUnsavedSpend: Bool { unsaved }
 
     public func snapshot() -> GatewayBudgetLedger {
         ledger

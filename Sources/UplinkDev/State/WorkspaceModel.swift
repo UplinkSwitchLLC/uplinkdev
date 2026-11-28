@@ -1561,7 +1561,8 @@ final class WorkspaceModel {
         let changes = store.changes(of: [.settings])
         mergeMethod = await MergeMethodChoice.load(repoID: workspace.repoID, from: store)
         for await _ in changes {
-            mergeMethod = await MergeMethodChoice.load(repoID: workspace.repoID, from: store)
+            let chosen = await MergeMethodChoice.load(repoID: workspace.repoID, from: store)
+            if chosen != mergeMethod { mergeMethod = chosen }
         }
     }
 

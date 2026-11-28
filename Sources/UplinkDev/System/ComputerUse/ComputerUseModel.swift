@@ -65,13 +65,17 @@ final class ComputerUseModel {
         guard let store = app?.store else { return }
         let stored = await ComputerUseSwitch.workspacesOn(in: store)
         let tripped = await control.isTripped
-        on = tripped ? [] : stored
+        let now = tripped ? [] : stored
+        guard now != on else { return }
+        on = now
         hotKey.setRegistered(!on.isEmpty)
         ComputerUseStatusItem.shared.show(on, running: running)
     }
 
     private func refreshRunning() async {
-        running = await control.runningWorkspaces
+        let now = await control.runningWorkspaces
+        guard now != running else { return }
+        running = now
         ComputerUseStatusItem.shared.show(on, running: running)
     }
 

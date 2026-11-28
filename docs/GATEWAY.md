@@ -161,7 +161,9 @@ When a limit is spent the gateway answers `402` **before the provider is called*
 saying what was spent and where to raise the limit. Spend is the request's usage at the model's
 price, added when the request finishes, a failed or cancelled stream included, since those tokens
 were used. It is kept per day and per workspace under the setting `gateway.spend` for 35 days, so
-a restart does not reset the day. The day is this Mac's calendar day.
+a restart does not reset the day. The day is this Mac's calendar day. The setting is written at most
+once every two seconds however many requests finish in between, and once more when the gateway stops,
+because every settings write wakes each part of the window that watches settings.
 
 A request in flight is counted too, at the price of its input alone (its size in bytes over four),
 which is known when it arrives. So a burst cannot all pass on the same balance, and what a burst can
@@ -173,12 +175,21 @@ still go over by is the output of the requests already admitted. It is a breaker
 workspace, the alias and the route taken, the provider's host, every provider tried first and what
 it answered, time to first token, total time, tokens per second, usage, cache hit rate, cost, and
 the notes. A workspace whose agents have called the gateway gets a **Wire** tab in the inspector
-that lists them live.
+that lists them live. The list is read again at most four times a second: a watcher that falls behind
+is woken once for everything it missed.
 
 Request and response bodies are kept only when "Keep request and response bodies" is on, in memory
 only, cut at 2 MB each. That is the switch to turn on when a tool call arrives broken or a
 provider returns an error nobody can read. Keys and tokens travel in headers and are never
 recorded.
+
+## Streaming and backpressure
+
+A stream is relayed chunk by chunk as it arrives. When the client reads more slowly than the provider
+writes, the gateway holds at most about 1 MB of the provider's answer and then pauses the provider's
+request until the client has caught up, so a stalled client cannot make the app buffer a whole answer.
+When the client hangs up, the provider's request is cancelled, and the request is recorded as a failure
+that says the client went away. `docs/PERFORMANCE.md` has the measurements.
 
 ## Environment handed to an agent
 
