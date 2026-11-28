@@ -276,7 +276,7 @@ no account it knows.
 
 ## What UplinkDev can actually run
 
-Claude Code, Codex, Grok and Antigravity. The stream-json protocol in `PROTOCOL.md` is Claude
+Claude Code, Codex, Grok and Antigravity, and the agents listed under "The agents UplinkDev adds". The stream-json protocol in `PROTOCOL.md` is Claude
 Code's and `AgentRunner` speaks it; the JSON-RPC app-server protocol in `CODEX.md` is Codex's and
 `CodexRunner` speaks it; ACP is spoken by `ACPRunner` for the last two, over
 `grok agent --no-leader stdio` as `GROK.md` describes and over `agy acp` as `ANTIGRAVITY.md`
@@ -286,6 +286,53 @@ it is talking to. All four answer to `SessionRunner`, and `AgentKind.canRunWorks
 the one place that decides which backends a chat can be started on. Cursor and OpenCode are
 detected and configurable and neither has a runner, so neither is offered anywhere a chat is
 started. The UI must say so plainly rather than implying a connected CLI is a usable backend.
+
+## Routing a harness through the embedded gateway
+
+Any chat can run on a model the gateway serves instead of the harness's own provider. The switch is
+the model itself: a session whose model is `gateway:<name>` is routed, and nothing else is stored.
+`<name>` is anything `docs/GATEWAY.md` says resolves: an alias, or `provider/model`. The composer
+lists these beside each harness's own models, marked "(gateway)", so choosing one is the whole of
+turning routing on, and choosing one of the harness's own models turns it off. A preset, the bridge
+and a deep link carry it for free, because they already carry the model.
+
+`GatewayService.launch(for:)` gives the runner a `GatewayLaunch`: the loopback address, the token of
+the session's own workspace, the bare name, and every name the gateway resolves. A chat with no
+workspace gets a token under `chat.<session id>`. What each harness is then given, always merged
+after `AgentAccountEnvironment.apply` has cleared the harness's own variables:
+
+| Harness | How it is pointed at the gateway |
+| --- | --- |
+| Claude Code | `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, and the name for every model tier (`ANTHROPIC_DEFAULT_OPUS_MODEL`, `_SONNET_`, `_HAIKU_`, `ANTHROPIC_SMALL_FAST_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`), so its background requests reach the same model. `--model <name>`. |
+| Codex | `-c model_provider="uplinkdev"` and a `model_providers.uplinkdev` table for this launch only: `base_url` the gateway's `/v1`, `wire_api="responses"` (the only value Codex 0.172 accepts), `env_key="UPLINKDEV_GATEWAY_TOKEN"`. The token is in the environment, never in argv. |
+| Kilo | `KILO_CONFIG_CONTENT`, an inline provider `uplinkdev` over the OpenAI-compatible adapter, model `uplinkdev/<name>`. Nothing under `~/.config/kilo` is written. |
+| OpenCode | The same inline provider in `OPENCODE_CONFIG_CONTENT`. |
+| Pi | An extension file written for the session that registers the provider, with the token in `UPLINKDEV_GATEWAY_TOKEN`. See `docs/PI.md`. |
+| UplinkDev Agent | It has no other provider: it only runs on gateway models. See `docs/NATIVE-AGENT.md`. |
+
+The account a Claude Code or Codex chat runs under still names its configuration directory, so its
+settings, MCP servers and transcripts are the account's own. Only the model endpoint changes, and a
+subscription is not what answers.
+
+Measured on this Mac on 28 November 2026 with `UD_LIVE_GATEWAY=1 ./Tools/test-core.sh GatewayLive`:
+`claude` 2.1.332 and `codex` 0.172.0 each completed a turn through the gateway on a model that was
+neither Anthropic's nor reached over Responses upstream. That run also found that Claude Code now
+sends `system` entries inside `messages`, which `AnthropicMessagesCodec` accepts.
+
+## The agents UplinkDev adds
+
+| Agent | Executable | Protocol | Runner |
+| --- | --- | --- | --- |
+| OpenCode | `opencode` | ACP over `opencode acp` | `ACPRunner`, dialect `openCode` |
+| Kilo | `kilo` | ACP over `kilo acp` | `ACPRunner`, dialect `kilo` |
+| Pi | `pi` | JSONL over `pi --mode rpc` | `PiRunner` |
+| UplinkDev Agent | none, built in | Anthropic Messages to the gateway | `NativeAgentRunner` |
+| Custom agent | whatever is registered | ACP | `ACPRunner`, a dialect built from the registry |
+
+None of these has a login a directory of its own is measured to keep apart, so each runs under this
+Mac's own login for that CLI and `AgentAccountRoster.isolationDoubt` says why. The welcome window
+still checks the four CLIs it always did; `SetupTool.agentsSetUpInSettings` names the ones that are
+set up in Settings instead.
 
 ## Adding a backend
 
