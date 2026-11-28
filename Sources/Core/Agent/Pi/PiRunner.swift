@@ -388,7 +388,7 @@ public actor PiRunner: SessionRunner {
         switch event {
         case .closed:
             if handle.wasCancelled || trouble.hasStopped { return }
-            guard session.state.isMidTurn else { return }
+            guard session.state.isMidTurn || handle.turnID != nil else { return }
             let ending = handle.turnID
             for translated in translation.translate(event) { await emit(translated, endingTurn: ending) }
             return

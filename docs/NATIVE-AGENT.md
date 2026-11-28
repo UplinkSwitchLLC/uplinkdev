@@ -180,4 +180,12 @@ conversation starts from that summary.
 - It never cuts, drops or summarises history on its own.
 - It never reads or writes outside the worktree through its file tools, and never hands the shell
   a provider's credentials.
+
+`shell_exec` is a shell, and a shell is not confined: a command can read and write whatever the
+owner's account can, exactly as the terminal pane can. The worktree is where it starts, not a wall.
+What stands between the model and a command is the permission mode, which is why every mode but
+Bypass asks before one runs. The file tools' containment check is likewise a check and not an
+operating system sandbox: it stops a path the model wrote from leaving the worktree, and does not
+defend against another process on this Mac swapping a directory for a link while a call is in
+flight. `docs/ARCHITECTURE.md` says the same of every worktree here.
 - It never runs a tool the permission mode says to ask about without the owner's answer.

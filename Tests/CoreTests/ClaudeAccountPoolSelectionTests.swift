@@ -238,4 +238,16 @@ struct ClaudeAccountPoolSelectionTests {
             session: session, choice: codex, launch: runs(codex), holder: .initial, standings: standings
         ) == .resolved)
     }
+
+    @Test("a pick made a moment ago counts as a workspace on that account, so two chats made together spread out")
+    func picksInFlightCount() {
+        let first = AgentAccountID("one")
+        let second = AgentAccountID("two")
+        let counted = ClaudeAccountPool.counting(
+            [SessionID("a"): first, SessionID("b"): first, SessionID("me"): second],
+            besides: SessionID("me"), into: [second: 1]
+        )
+        #expect(counted == [first: 2, second: 1])
+        #expect(ClaudeAccountPool.counting([:], besides: SessionID("me"), into: [first: 3]) == [first: 3])
+    }
 }

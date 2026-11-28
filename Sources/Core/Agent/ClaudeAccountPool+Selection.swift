@@ -49,6 +49,16 @@ extension ClaudeAccountPool {
         return future.map(\.0).min()
     }
 
+    public static func counting(
+        _ picks: [SessionID: AgentAccountID], besides session: SessionID, into activity: [AgentAccountID: Int]
+    ) -> [AgentAccountID: Int] {
+        var counted = activity
+        for (owner, account) in picks where owner != session {
+            counted[account, default: 0] += 1
+        }
+        return counted
+    }
+
     public static func candidates(
         _ homes: [AgentAccountHome], quotas: [AgentQuota], activity: [AgentAccountID: Int], at now: Date
     ) -> [Candidate] {

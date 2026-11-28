@@ -70,7 +70,10 @@ final class ClaudeAccountPoolModel {
         case .picks(let homes):
             await refreshActivity(store: store)
             let now = Date()
-            let candidates = ClaudeAccountPool.candidates(homes, quotas: quotas, activity: activity, at: now)
+            let candidates = ClaudeAccountPool.candidates(
+                homes, quotas: quotas,
+                activity: ClaudeAccountPool.counting(picked, besides: session.id, into: activity), at: now
+            )
             guard let home = pool.pick(from: candidates, earlier: picked[session.id], at: now) else { return base }
             picked[session.id] = home.id
             await save(store: store)

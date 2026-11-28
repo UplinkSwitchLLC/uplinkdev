@@ -63,4 +63,20 @@ struct NativeToolPolicyTests {
         #expect(decoded?.requestID == ask.requestID)
         #expect(decoded?.input["command"]?.stringValue == "make test")
     }
+
+    @Test("allowing one edit for good allows that file, not every edit")
+    func alwaysAllowIsScopedToThePath() throws {
+        let call = NativeToolCall(callKey: "toolu_1", name: "edit_file", arguments: #"{"path":"src/App.swift"}"#)
+        let input = JSONValue.object([
+            "file_path": .string("/w/src/App.swift"), "old_string": .string("a"), "new_string": .string("b"),
+        ])
+        let ask = NativePermission.ask(for: call, input: input)
+        #expect(ask.blockedPath == "/w/src/App.swift")
+        #expect(ask.rules.map(\.ruleContent) == ["/w/src/App.swift"])
+        #expect(ask.rules.first?.toolName == "Edit")
+
+        let shell = NativeToolCall(callKey: "toolu_2", name: "shell_exec", arguments: #"{"command":"make test"}"#)
+        let shellAsk = NativePermission.ask(for: shell, input: .object(["command": .string("make test")]))
+        #expect(shellAsk.rules.map(\.ruleContent) == ["make test"])
+    }
 }
