@@ -375,7 +375,7 @@ outside the bridge is limited by what that user can read, as section 2 says of t
 
 ## 3. The tools
 
-Fifty-four, each a type of its own in `Sources/Core/Bridge/`, each carrying its own role
+Fifty-nine, each a type of its own in `Sources/Core/Bridge/`, each carrying its own role
 gate. A list of handlers rather than a switch, because a switch would put every tool in three
 places: the listing, the dispatch and the gate.
 
@@ -435,6 +435,11 @@ places: the listing, the dispatch and the gate.
 | `quick_prompt_delete` | Take one out of the library for good | | ✓ |
 | `work_suggest` | Suggest a piece of work to the owner instead of starting it: a card in the calling chat with a title, a reason, the whole prompt and where it would go. Nothing starts until the owner presses a button on the card | ✓ | ✓ |
 | `work_withdraw` | Take back a suggestion the calling chat made, while the owner has not decided it | ✓ | ✓ |
+| `workspace_status` | One structured answer about a workspace: each chat's agent, model, state, what it waits on, its last turn's result and stop cause, turns and cost, what is queued, the diff against its base, ahead and behind, whether the tree is dirty, and the pull request with its checks. See `docs/ORCHESTRATION.md` | ✓ | ✓ |
+| `workspace_run` | Run one verification command in the worktree of a workspace the caller started, or its own, and answer with the exit status, duration and cut output; the run is recorded in that workspace's chat | ✓ | ✓ |
+| `review_start` | Start a cross-model review loop on a worker's diff: a reviewer of another model in a workspace of its own, findings sent back to the worker as review comments until a round is clean or the cap is reached | ✓ | ✓ |
+| `review_status` | Where a review loop stands: state, round, both agents and their cost, the last round's findings as JSON | ✓ | ✓ |
+| `review_stop` | Stop a review loop the caller started | ✓ | ✓ |
 
 **A workspace another agent started gets the same column as any other.** The one tool it holds and
 cannot use is `workspace_start`: it is listed, because no role hides it any more, and the handler
@@ -586,11 +591,11 @@ dismissed with Ignore on the setup row. The log is kept, the row's `status` stop
 not a success: a caller deciding whether a worktree's dependencies are installed should treat
 `ignored` as it treats `failed`. Running setup again moves it to `running` like any other state.
 
-### The thirty-one that need the app, and the seventeen that do not
+### The thirty-nine that need the app, and the twenty that do not
 
-`BridgeToolbox.standard` holds the seventeen that reach nothing but the store, and it is what a
+`BridgeToolbox.standard` holds the twenty that reach nothing but the store, and it is what a
 `BridgeServer` built without the app serves, which is every test that did not ask for more.
-`AppModel.bridgeToolbox()` adds the other thirty-one to it, because starting a workspace has to reach
+`AppModel.bridgeToolbox()` adds the other thirty-nine to it, because starting a workspace has to reach
 the main-actor graph that runs one, asking for a merge has to reach the same path the Merge button
 takes, moving the selection is the window's own, and a pane is a thing the window owns. Each of
 those crosses the line as an injected closure
@@ -1361,6 +1366,27 @@ Every start is deduplicated by a digest of the call, because a model retries and
 cuts a second worktree. A repeat answers with the workspace that already exists and a note saying
 so, rather than with a second one.
 
+### Leading workers, running their tests and reviewing them
+
+`docs/ORCHESTRATION.md` is the whole of it; this is where it touches the rules above.
+`workspace_start` takes `effort`, `permission_mode` and `preset` beside `agent` and `model`, and a child
+may not run with more permission than the chat that starts it, except under the owner's own client or an
+orchestrator whose project runs commands without asking (`ChildPermissionCeiling`). That rule is what
+keeps the start self-approved: nothing it can start is wider than what the caller already has.
+
+`workspace_status` reads what `workspace_diff` reads, through `BridgeReadTarget`, and fences another
+workspace's answer the same way. `workspace_run` and `review_start` reach narrower: the caller's own
+workspace or one whose row names it as parent, and nothing else (`WorkspaceChildAuthority`), the same
+parentage `workspace_archive` reads. `workspace_run` is refused to an orchestrator in its own worktree,
+which its shell judge would otherwise be bypassed in. `review_start` starts its reviewer through
+`AgentWorkspaceLaunch`, so the reviewer counts against the caller's allowance like any start, and a
+workspace an agent started cannot start one.
+
+The review tools are on the app's side because the reviewer is started, its messages are drained and it
+is archived by the window's own paths; `ReviewPass` in the core holds every decision and is driven by
+store changes. Its records live under the settings keys `orchestration.review.<id>`, written from
+`Sources/Core/Orchestration`, never from a file that serves a tool.
+
 ## 5. Which questions UplinkDev answers for itself
 
 **A bridge call raises a permission question like any other tool call.** Measured: on claude
@@ -1376,7 +1402,7 @@ So `BridgeToolApproval` names the tools UplinkDev answers for itself:
 
 | Self-approved | Not |
 | --- | --- |
-| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list` | everything else |
+| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop` | everything else |
 
 It is a list rather than "anything with our prefix", so a tool added later is opted in by somebody
 thinking about it rather than by inheriting a decision made before it existed.
@@ -1539,6 +1565,11 @@ the chat they typed it in, which its description says out loud. `quick_prompt_up
 what that turn leads to is a call to a server other people share, and unlike a worktree there is
 nothing on the far side to restore. **UplinkDev answering its own permission question there would be
 UplinkDev deciding to publish, which is the one decision it has never had.**
+
+`workspace_status` and `review_status` are on the list because they read and change nothing, and they
+are the polling call of a lead with nobody watching it. `review_stop` is on it because stopping a loop
+only saves money and sends nothing more to either agent. `workspace_run` is not: it executes code in a
+worktree, so it asks like a shell command. `review_start` is not: it starts an agent and spends money.
 
 A self-approved ask still leaves a settled row in the transcript, saying what happened and who let
 it through. "Allowed automatically" with no reason is the thing that makes people distrust an app's

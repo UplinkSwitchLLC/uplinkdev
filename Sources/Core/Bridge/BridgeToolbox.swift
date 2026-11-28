@@ -26,6 +26,8 @@ public struct BridgeToolbox: Sendable {
         AgentListTool(),
         WorkSuggestTool(),
         WorkWithdrawTool(),
+        WorkspaceStatusTool(),
+        WorkspaceRunTool(),
     ])
 
     public func tools(for role: BridgeRole) -> [BridgeTool] {

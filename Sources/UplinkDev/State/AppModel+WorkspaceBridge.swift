@@ -119,7 +119,14 @@ extension AppModel {
                 guard let self else { return .refused("UplinkDev is still starting up.") }
                 return await self.deliverWorkspaceMessage(message)
             },
+            ReviewStartTool(pass: Self.reviewPass),
+            ReviewStatusTool(pass: Self.reviewPass),
+            ReviewStopTool(pass: Self.reviewPass),
         ])
+    }
+
+    nonisolated static let reviewPass: ReviewPassReaching = {
+        await MainActor.run { ReviewPassModel.shared.pass }
     }
 
     private func archiveWorkspaceForBridge(_ order: WorkspaceArchiveOrder) async -> WorkspaceArchiveOutcome {
@@ -196,7 +203,8 @@ extension AppModel {
                 codexFastMode: codexFastMode
             )
         }
-        controls = try await workspaceControls(for: order, in: repo, inheriting: controls)
+        let resolved = try await workspaceControls(for: order, in: repo, inheriting: controls)
+        controls = resolved.controls
 
         let workspace = try await startWorkspace(
             in: repo,
@@ -214,7 +222,8 @@ extension AppModel {
             workspaceID: workspace.id,
             name: workspace.name,
             branch: workspace.branch,
-            path: workspace.path
+            path: workspace.path,
+            note: resolved.note
         )
     }
 
@@ -222,7 +231,7 @@ extension AppModel {
         for order: AgentWorkspaceOrder,
         in repo: Repo,
         inheriting inherited: ComposerControls
-    ) async throws -> ComposerControls {
+    ) async throws -> (controls: ComposerControls, note: String?) {
         var controls = inherited
         let inheritedAgent = controls.agentKind
         let agent = order.agent
@@ -231,15 +240,17 @@ extension AppModel {
             }
             ?? inheritedAgent
         controls.agentKind = agent
+        if let mode = order.permissionMode { controls.permissionMode = mode }
+        var note: String?
 
         if agent == .claudeCode {
-            let models = Set(ComposerModelCatalog.shared.options(for: .claudeCode).map(\.id))
+            let offered = GatewayModel.shared.service?.agentModels() ?? []
+            let listed = ComposerModelCatalog.shared.options(for: .claudeCode)
+                .map { AgentModel(id: $0.id, displayName: $0.label) } + offered
             if let model = order.model {
-                guard models.contains(model) else {
+                guard case .listed = WorkspaceModelCheck.check(requested: model, on: agent, listed: listed) else {
                     throw BridgeWorkspaceModelFailure.invalid(
-                        model: model,
-                        agent: agent,
-                        available: models.sorted()
+                        model: model, agent: agent, available: listed.map(\.id).sorted()
                     )
                 }
                 controls.model = model
@@ -247,6 +258,7 @@ extension AppModel {
             if order.model == nil, agent != inheritedAgent {
                 controls.model = AppDefaults.fallbackModel
             }
+            if let effort = order.effort { controls.effort = effort }
         } else {
             let account = try await account(for: agent, in: AccountScope(workspaceID: nil, repoID: repo.id))
             guard let source = AgentModelSource.live(
@@ -254,26 +266,27 @@ extension AppModel {
             )[agent] else {
                 throw BridgeWorkspaceModelFailure.noneAvailable(agent)
             }
-            if order.model == nil, agent == inheritedAgent { return controls }
+            if order.model == nil, order.effort == nil, agent == inheritedAgent { return (controls, nil) }
 
             let models = try await source.models()
-            guard let chosen = AgentModel.selection(requested: order.model, from: models) else {
-                if let requested = order.model {
-                    throw BridgeWorkspaceModelFailure.invalid(
-                        model: requested,
-                        agent: agent,
-                        available: models.filter { !$0.hidden }.map(\.id)
-                    )
-                }
+            let requested = order.model ?? (agent == inheritedAgent ? controls.model : nil)
+            switch WorkspaceModelCheck.check(requested: requested, on: agent, listed: models) {
+            case .listed(let chosen):
+                controls.model = chosen.id
+            case .unlisted(let model, let unlisted):
+                controls.model = model
+                note = unlisted
+            case .refused(let sentence):
+                throw BridgeWorkspaceModelFailure.refused(sentence)
+            case .noneAvailable:
                 throw BridgeWorkspaceModelFailure.noneAvailable(agent)
             }
-            controls.model = chosen.id
             controls.effort = DefaultBackend.effort(
-                controls.effort, on: agent, model: chosen.id, models: [agent: models]
+                order.effort ?? controls.effort, on: agent, model: controls.model, models: [agent: models]
             )
         }
 
-        return controls
+        return (controls, note)
     }
 
     static let noWorkspaceForCrew =
@@ -465,12 +478,14 @@ extension AppModel {
 private enum BridgeWorkspaceModelFailure: LocalizedError {
     case invalid(model: String, agent: AgentKind, available: [String])
     case noneAvailable(AgentKind)
+    case refused(String)
 
     var errorDescription: String? {
         switch self {
         case let .invalid(model, agent, available):
-            let choices = available.isEmpty ? "none were reported" : available.joined(separator: ", ")
-            return "The model '\(model)' is not available for \(agent.label). Available models: \(choices)."
+            return WorkspaceModelCheck.refusal(model, on: agent, available: available)
+        case .refused(let sentence):
+            return sentence
         case .noneAvailable(let agent):
             return "UplinkDev could not find an available model for \(agent.label)."
         }

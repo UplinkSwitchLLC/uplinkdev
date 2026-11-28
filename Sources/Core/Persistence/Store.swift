@@ -2128,6 +2128,20 @@ public actor Store {
         ).first?.int("c") ?? 0)
     }
 
+    public func messageCount(sessionID: SessionID, kind: MessageKind) throws -> Int {
+        Int(try db.query(
+            "SELECT COUNT(*) AS c FROM messages WHERE session_id = ? AND kind = ?",
+            [.text(sessionID), .text(kind.rawValue)]
+        ).first?.int("c") ?? 0)
+    }
+
+    public func latestMessage(sessionID: SessionID, kind: MessageKind) throws -> Message? {
+        try db.query(
+            "SELECT * FROM messages WHERE session_id = ? AND kind = ? ORDER BY seq DESC LIMIT 1",
+            [.text(sessionID), .text(kind.rawValue)]
+        ).first.map(Self.message(from:))
+    }
+
     public func nextSeq(sessionID: SessionID) throws -> Int {
         let rows = try db.query(
             "SELECT COALESCE(MAX(seq), -1) AS m FROM messages WHERE session_id = ?",

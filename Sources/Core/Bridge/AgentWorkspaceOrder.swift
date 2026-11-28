@@ -7,6 +7,8 @@ public struct AgentWorkspaceOrder: Sendable, Hashable {
     public let source: AgentStartSource
     public let agent: AgentKind?
     public let model: String?
+    public let effort: String?
+    public let permissionMode: PermissionMode?
 
     public var baseBranch: String? { source.baseBranch }
 
@@ -15,13 +17,17 @@ public struct AgentWorkspaceOrder: Sendable, Hashable {
         name: String? = nil,
         source: AgentStartSource = .newBranch(from: nil),
         agent: AgentKind? = nil,
-        model: String? = nil
+        model: String? = nil,
+        effort: String? = nil,
+        permissionMode: PermissionMode? = nil
     ) {
         self.prompt = prompt
         self.name = name
         self.source = source
         self.agent = agent
         self.model = model
+        self.effort = effort
+        self.permissionMode = permissionMode
     }
 }
 
@@ -30,12 +36,14 @@ public struct StartedWorkspaceSummary: Sendable, Hashable {
     public let name: String
     public let branch: String
     public let path: String
+    public let note: String?
 
-    public init(workspaceID: WorkspaceID, name: String, branch: String, path: String) {
+    public init(workspaceID: WorkspaceID, name: String, branch: String, path: String, note: String? = nil) {
         self.workspaceID = workspaceID
         self.name = name
         self.branch = branch
         self.path = path
+        self.note = note
     }
 }
 
@@ -62,6 +70,8 @@ extension AgentWorkspaceOrder {
             agent?.rawValue ?? "",
         ]
         if let model { parts.append(model) }
+        if let effort { parts.append("effort\u{0}" + effort) }
+        if let permissionMode { parts.append("permission\u{0}" + permissionMode.rawValue) }
         let material = parts.joined(separator: "\u{0}")
 
         let digest = SHA256.hash(data: Data(material.utf8))

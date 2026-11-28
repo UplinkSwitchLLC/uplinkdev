@@ -294,7 +294,7 @@ public struct WorkspaceListTool: BridgeToolHandling {
         return .object(answer)
     }
 
-    private func row(
+    func row(
         for session: Session,
         in workspace: Workspace,
         asks: [PendingPermissionAsk],
@@ -332,14 +332,14 @@ public struct WorkspaceListTool: BridgeToolHandling {
         return .object(answer)
     }
 
-    private func pullRequest(for workspace: Workspace, store: Store) async -> PullRequest? {
+    func pullRequest(for workspace: Workspace, store: Store) async -> PullRequest? {
         guard FileManager.default.fileExists(atPath: workspace.path) else { return nil }
         let found = try? await ForgePullRequests.pullRequest(for: workspace, maxAge: .seconds(60))
         await PullRequestNumber.record(found, for: workspace, in: store)
         return found
     }
 
-    private func row(for pullRequest: PullRequest, in workspace: Workspace) async -> JSONValue {
+    func row(for pullRequest: PullRequest, in workspace: Workspace) async -> JSONValue {
         let local = try? await Git.localWork(worktree: workspace.path)
         let status = pullRequest.status(local: local)
 

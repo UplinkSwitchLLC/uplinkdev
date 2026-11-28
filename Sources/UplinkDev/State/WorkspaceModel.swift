@@ -77,7 +77,7 @@ final class WorkspaceModel {
     var availableInspectorTabs: [InspectorTab] {
         InspectorTab.available(
             for: pullRequest,
-            hasTasks: hasBackgroundTasks,
+            hasTasks: hasBackgroundTasks || ReviewPassModel.shared.hasLoops(for: workspace.id),
             hasSideConversation: inspectorSideConversation != nil,
             hasGatewayTraffic: GatewayModel.shared.activeWorkspaces.contains(workspace.id)
         )

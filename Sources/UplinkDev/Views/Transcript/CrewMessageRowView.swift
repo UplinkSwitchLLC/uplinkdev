@@ -14,8 +14,8 @@ struct CrewMessageRowView: View {
 
     @ViewBuilder private var content: some View {
         switch message.event {
-        case .said, .brief, .relayed: spoken
-        case .stopped, .failed, .cancelled, .workspaceDone, .workspaceStarted: fact
+        case .said, .brief, .relayed, .workspaceRun: spoken
+        case .stopped, .failed, .cancelled, .workspaceDone, .workspaceStarted, .reviewDone: fact
         case .appRequest: EmptyView()
         }
     }
@@ -59,7 +59,8 @@ struct CrewMessageRowView: View {
         case .said: "said"
         case .brief: "started you with"
         case .relayed: "said"
-        case .stopped, .failed, .cancelled, .workspaceDone, .workspaceStarted, .appRequest: ""
+        case .workspaceRun: "ran a command here"
+        case .stopped, .failed, .cancelled, .workspaceDone, .workspaceStarted, .appRequest, .reviewDone: ""
         }
     }
 

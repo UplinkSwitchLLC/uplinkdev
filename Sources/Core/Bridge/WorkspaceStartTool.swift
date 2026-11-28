@@ -74,6 +74,13 @@ public struct WorkspaceStartTool: BridgeToolHandling {
             question. With it, there is no need to tell the new agent to report back when it is \
             done. A project's orchestrator is always told, whether or not it passes the flag.
 
+            Choose how it runs with 'agent', 'model', 'effort' and 'permission_mode', or name one \
+            of the owner's saved presets with 'preset'; an argument you also pass wins over the \
+            preset's field. Anything left out is taken from the chat calling this. \
+            \(ChildPermissionCeiling.description) A model the agent lists only when asked (OpenCode, \
+            a custom agent) is passed through even when UplinkDev has not seen it, and the answer's \
+            note says so.
+
             This costs real money and real disk. Start one because the work genuinely divides, \
             not to parallelise something you could do in a single pass. A workspace that was \
             itself started this way cannot start others.
@@ -146,6 +153,28 @@ public struct WorkspaceStartTool: BridgeToolHandling {
                             + "agent's default model."
                     ),
                 ]),
+                "effort": .object([
+                    "type": .string("string"),
+                    "description": .string(
+                        "How hard the agent thinks: low, medium, high, xhigh or max where the model offers "
+                            + "them. Leave it out for yours, or the model's default on another agent."
+                    ),
+                ]),
+                "permission_mode": .object([
+                    "type": .string("string"),
+                    "enum": .array(PermissionMode.allCases.map { .string($0.rawValue) }),
+                    "description": .string(
+                        "How much the new agent may do without asking. "
+                            + ChildPermissionCeiling.description + " Leave it out to give it your own mode."
+                    ),
+                ]),
+                "preset": .object([
+                    "type": .string("string"),
+                    "description": .string(
+                        "The name of one of the owner's saved model presets. Its agent, model, effort and "
+                            + "permission mode are used for whatever you do not pass yourself."
+                    ),
+                ]),
                 WorkspaceDoneWatch.argument: .object([
                     "type": .string("boolean"),
                     "description": .string(
@@ -212,12 +241,20 @@ public struct WorkspaceStartTool: BridgeToolHandling {
             }
         }
 
+        let chosen: WorkspaceStartChoice
+        switch await choice(in: request, agent: agent, as: identity, store: store) {
+        case .failure(let refusal): return .failure(refusal.sentence)
+        case .success(let resolved): chosen = resolved
+        }
+
         let order = AgentWorkspaceOrder(
             prompt: prompt,
             name: WorkspaceName.given(request.stringParam("name")),
             source: source,
-            agent: agent,
-            model: filled(request.param("model"))
+            agent: chosen.agent,
+            model: chosen.model,
+            effort: chosen.effort,
+            permissionMode: chosen.permissionMode
         )
         let origin = origin(of: order, project: project, parent: parent)
 
@@ -239,7 +276,10 @@ public struct WorkspaceStartTool: BridgeToolHandling {
 
         case .started(let started):
             let watching = await watch(started, for: request, from: identity, store: store)
-            return .json(startedAnswer(started, profile: profile, role: identity.role, watch: watching))
+            return .json(startedAnswer(
+                started, profile: profile, role: identity.role, watch: watching,
+                notes: [chosen.note, started.note].compactMap(\.self)
+            ))
 
         case .refused(let refusal):
             return .failure(refusal.sentence)

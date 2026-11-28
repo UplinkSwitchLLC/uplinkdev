@@ -11,6 +11,8 @@ public struct CrewMessage: Sendable, Equatable, Codable {
         case workspaceDone = "workspace_done"
         case workspaceStarted = "workspace_started"
         case appRequest = "app_request"
+        case workspaceRun = "workspace_run"
+        case reviewDone = "review_done"
     }
 
     public enum Sender: String, Sendable, Codable {

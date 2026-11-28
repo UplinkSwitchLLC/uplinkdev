@@ -112,7 +112,11 @@ struct InspectorView: View {
                 SideConversationView(parent: parent, state: state, model: model)
             }
         case .tasks:
-            BackgroundTasksView(model: model)
+            VStack(spacing: 0) {
+                ReviewLoopsSection(workspaceID: model.workspace.id)
+                if model.hasBackgroundTasks { BackgroundTasksView(model: model) }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
         case .wire:
             WireInspectorView(workspaceID: model.workspace.id)
         case .checks:

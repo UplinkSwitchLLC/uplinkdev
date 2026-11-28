@@ -30,7 +30,8 @@ extension WorkspaceStartTool {
     }
 
     func startedAnswer(
-        _ started: StartedWorkspaceSummary, profile: JSONValue, role: BridgeRole, watch: WatchOutcome
+        _ started: StartedWorkspaceSummary, profile: JSONValue, role: BridgeRole, watch: WatchOutcome,
+        notes: [String] = []
     ) -> JSONValue {
         .object([
             "workspace_id": .string(started.workspaceID.rawValue),
@@ -40,7 +41,7 @@ extension WorkspaceStartTool {
             "profile": profile,
             "state": .string("starting"),
             WorkspaceDoneWatch.argument: .bool(watch == .watching),
-            "note": .string(startedNote(for: role, watch: watch)),
+            "note": .string(([startedNote(for: role, watch: watch)] + notes).joined(separator: " ")),
         ])
     }
 

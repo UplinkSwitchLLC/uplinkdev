@@ -20,6 +20,7 @@ bridge an agent calls back in through and which callers may call what, `docs/PRO
 built and in what order, `docs/start-from.html` for the design note the create sheet's source picker
 was drawn from, which is a page to open in a browser rather than to read here.
 `docs/GITLAB.md` is the GitLab CLI and how a merge request there is read.
+`docs/ORCHESTRATION.md` is a lead starting workers, running their tests and having another model review them.
 
 ## Three targets, and the line between them
 
@@ -301,6 +302,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     Spend/          what the agents cost: the transcripts, the prices, and the board over them
     System/         this Mac: the shell, notifications, updates, other applications
     Support/        small things with no subject of their own
+    Orchestration/  a lead's workers and the cross-model review loop between them
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,

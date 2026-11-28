@@ -34,6 +34,9 @@ public enum BridgeToolApproval {
         "workspace_say",
         "work_suggest",
         "work_withdraw",
+        "workspace_status",
+        "review_status",
+        "review_stop",
     ]
 
     public static func isSelfApproved(toolName: String) -> Bool {
