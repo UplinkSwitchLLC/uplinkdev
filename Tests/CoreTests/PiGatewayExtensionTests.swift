@@ -49,5 +49,9 @@ struct PiGatewayExtensionTests {
         let written = try String(contentsOfFile: path, encoding: .utf8)
         #expect(written == PiGatewayExtension.text(for: gateway))
         #expect(!written.contains("secret-gateway-token"))
+        let session = try #require(PiSessionExtension.build(gateway: gateway, bridge: nil, servers: []))
+        let own = try session.write(sessionID: SessionID("s-2"), in: base)
+        #expect(try FileManager.default.attributesOfItem(atPath: own)[.posixPermissions] as? Int == 0o600)
+        #expect(try session.write(sessionID: SessionID("s-2"), in: base) == own)
     }
 }

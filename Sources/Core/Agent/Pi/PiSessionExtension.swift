@@ -31,8 +31,10 @@ public struct PiSessionExtension: Sendable, Equatable {
     public func write(sessionID: SessionID, in base: String = NSTemporaryDirectory()) throws -> String {
         let directory = AgentScratchDirectory.make(in: base)
         let path = (directory as NSString).appendingPathComponent("pi-session-\(sessionID.rawValue).ts")
-        try Data(text.utf8).write(to: URL(filePath: path), options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
+        try? FileManager.default.removeItem(atPath: path)
+        guard FileManager.default.createFile(
+            atPath: path, contents: Data(text.utf8), attributes: [.posixPermissions: 0o600]
+        ) else { throw CocoaError(.fileWriteUnknown) }
         return path
     }
 }

@@ -72,7 +72,9 @@ public struct PluginFetch: Sendable {
         }
         let scratch = (scratchRoot as NSString).appendingPathComponent(UUID().uuidString)
         do {
-            try FileManager.default.createDirectory(atPath: scratch, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                atPath: scratch, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+            )
         } catch {
             return .failure(.noScratch)
         }

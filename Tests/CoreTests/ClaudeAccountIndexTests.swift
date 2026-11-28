@@ -29,13 +29,15 @@ struct ClaudeAccountIndexTests {
         try tree.skill("skills/work-skill", name: "work-skill", description: "Account", under: account)
         try writeAccountPlugin(tree, account: account)
 
-        let names = SlashCommandIndex.discover(home: tree.home, project: tree.project, claudeHome: account).map(\.name)
+        let found = SlashCommandIndex.entries(home: tree.home, project: tree.project, claudeHome: account)
+        let names = SlashCommandOffer.commands(for: .claudeCode, discovered: found).map(\.name)
 
         #expect(names.contains("work-only"))
         #expect(names.contains("work-skill"))
         #expect(names.contains("lab:probe"))
         #expect(!names.contains("personal-only"))
         #expect(!names.contains("personal-skill"))
+        #expect(SlashCommandOffer.commands(for: .kilo, discovered: found).map(\.name).contains("personal-skill"))
     }
 
     @Test func withoutAnAccountTheHomeDirectoryIsStillRead() throws {

@@ -203,7 +203,7 @@ struct ComputerUseToolTests {
         await world.desk.set(hold: .seconds(30))
         async let pressed = world.call(ComputerUseToolName.key, ["window": .integer(41), "keys": .string("return")])
         var waited = 0
-        while await world.control.runningWorkspaces.isEmpty, waited < 500 {
+        while await world.desk.acted.isEmpty, waited < 500 {
             try await Task.sleep(for: .milliseconds(10))
             waited += 1
         }

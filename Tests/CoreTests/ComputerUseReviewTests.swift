@@ -122,7 +122,7 @@ struct ComputerUseReviewTests {
         await world.desk.set(answer: .refused(ComputerUseTyping.stopped(typed: 16, of: 400)))
         async let typed = world.call(ComputerUseToolName.type, ["window": .integer(41), "text": .string("hello")])
         var waited = 0
-        while await world.control.runningWorkspaces.isEmpty, waited < 500 {
+        while await world.desk.acted.isEmpty, waited < 500 {
             try await Task.sleep(for: .milliseconds(10))
             waited += 1
         }

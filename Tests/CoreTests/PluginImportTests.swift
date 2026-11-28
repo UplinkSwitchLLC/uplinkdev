@@ -153,6 +153,7 @@ struct PluginImportTests {
         #expect(call.environment["HOME"] == call.cwd)
         #expect(call.cwd.hasPrefix(support + "/plugin-imports/"))
         #expect(fetched.archive.plugins.map(\.name) == ["release-kit"])
+        #expect(try FileManager.default.attributesOfItem(atPath: fetched.scratch)[.posixPermissions] as? Int == 0o700)
 
         fetch.discard(fetched.scratch)
         #expect(!FileManager.default.fileExists(atPath: fetched.scratch))
