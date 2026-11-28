@@ -44,6 +44,7 @@ extension PreviewScenario {
             switch kind {
             case .gitHub: gitHub
             case .bitbucket: bitbucket
+            case .gitLab: nil
             }
         }
 

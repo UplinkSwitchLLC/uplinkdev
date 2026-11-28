@@ -194,9 +194,9 @@ struct ChecksView: View {
         let reader = PullRequestReader.checksTab
         forge = await Forge.kind(forDirectory: model.workspace.path)
         while !Task.isCancelled {
-            let state: GitHubAvailability.State = forge == .bitbucket
-                ? GitHubAvailability.State(await Bitbucket.access(directory: model.workspace.path))
-                : await GitHubAvailability.shared.check(directory: model.workspace.path)
+            let state: GitHubAvailability.State = forge == .gitHub
+                ? await GitHubAvailability.shared.check(directory: model.workspace.path)
+                : GitHubAvailability.State(await ForgePullRequests.access(directory: model.workspace.path))
             github = state
 
             if state == .ready {

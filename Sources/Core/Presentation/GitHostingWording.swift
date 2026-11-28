@@ -11,6 +11,7 @@ public enum GitHostingWording {
         switch host {
         case .gitHub: "gh"
         case .bitbucket: "bkt"
+        case .gitLab: "glab"
         }
     }
 
@@ -18,6 +19,7 @@ public enum GitHostingWording {
         switch host {
         case .gitHub: "brew install gh"
         case .bitbucket: "brew install bitbucket-cli"
+        case .gitLab: "brew install glab"
         }
     }
 
@@ -48,13 +50,21 @@ public enum GitHostingWording {
         let uses = switch host {
         case .gitHub: "pull requests, checks and agents"
         case .bitbucket: "cloning, pull requests, Pipelines and agents"
+        case .gitLab: "merge requests, pipelines and agents, for every profile"
         }
         return "Read from \(cli(host))'s own sign-in. Unified, and every profile that uses this Mac's account, "
             + "use it for \(uses)."
     }
 
+    public static func gitLabAccounts(_ accounts: [GitLabAccount]) -> String {
+        accounts.map { "\($0.user ?? signedInUnnamed) on \($0.host)" }.joined(separator: ", ")
+    }
+
     public static func profilesFooter(_ host: ForgeKind) -> String {
-        "A profile with its own sign-in never falls back to this Mac's account, even while it is signed out. "
+        guard host != .gitLab else {
+            return "glab keeps one sign-in per GitLab host on this Mac, so every profile uses this Mac's account."
+        }
+        return "A profile with its own sign-in never falls back to this Mac's account, even while it is signed out. "
             + "Sign in for it here or in the profile's settings."
     }
 

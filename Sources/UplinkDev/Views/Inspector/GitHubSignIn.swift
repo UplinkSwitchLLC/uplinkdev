@@ -19,6 +19,7 @@ final class GitHubSignIn {
     struct BitbucketRefusal: Identifiable {
         let id = UUID()
         var access: GitHubAccess
+        var forge: ForgeKind = .bitbucket
     }
 
     var bitbucketRefusal: BitbucketRefusal?
@@ -34,10 +35,11 @@ final class GitHubSignIn {
 
     func run(directory: String, action: @escaping @MainActor () -> Void) {
         Task {
-            if await Forge.kind(forDirectory: directory) == .bitbucket {
-                let access = await Bitbucket.access(directory: directory)
+            let forge = await Forge.kind(forDirectory: directory)
+            if forge != .gitHub {
+                let access = await ForgePullRequests.access(directory: directory)
                 guard access == .ready else {
-                    bitbucketRefusal = BitbucketRefusal(access: access)
+                    bitbucketRefusal = BitbucketRefusal(access: access, forge: forge)
                     return
                 }
                 action()

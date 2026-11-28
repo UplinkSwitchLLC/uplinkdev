@@ -279,6 +279,7 @@ public struct WorkspaceMergeTool: BridgeToolHandling {
 
     public static let ask: Reading = { workspace in
         if await Forge.kind(forDirectory: workspace.path) == .bitbucket { return await askBitbucket(workspace) }
+        if await Forge.kind(forDirectory: workspace.path) == .gitLab { return await askGitLab(workspace) }
         do {
             guard let pullRequest = try await GitHub.pullRequest(
                 forBranch: workspace.branch, worktree: workspace.path

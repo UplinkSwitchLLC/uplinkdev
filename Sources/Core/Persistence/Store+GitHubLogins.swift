@@ -40,6 +40,7 @@ extension Store {
         switch host {
         case .gitHub: try setGitHubSource(source, for: profile)
         case .bitbucket: try setBitbucketSource(source, for: profile)
+        case .gitLab: return
         }
     }
 }

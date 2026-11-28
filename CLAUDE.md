@@ -19,6 +19,7 @@ is run by several agents in turn and what the agent that comes in is told, `docs
 bridge an agent calls back in through and which callers may call what, `docs/PROFILES.md` for the groups of projects the window shows one at a time, `docs/PLAN.md` for what was
 built and in what order, `docs/start-from.html` for the design note the create sheet's source picker
 was drawn from, which is a page to open in a browser rather than to read here.
+`docs/GITLAB.md` is the GitLab CLI and how a merge request there is read.
 
 ## Three targets, and the line between them
 

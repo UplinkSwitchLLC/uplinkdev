@@ -45,7 +45,7 @@ public struct GitHostingProfileRow: Sendable, Hashable, Identifiable {
 }
 
 public enum GitHosting {
-    public static let hosts: [ForgeKind] = [.gitHub, .bitbucket]
+    public static let hosts: [ForgeKind] = [.gitHub, .bitbucket, .gitLab]
 
     public static func account(
         source: ProfileGitHubSource, thisMac: GitHostingAccount, own: GitHostingAccount?
@@ -71,7 +71,7 @@ public enum GitHosting {
                 profileID: profile.id,
                 name: profile.name,
                 source: source,
-                choosesSource: !profile.isInitial,
+                choosesSource: !profile.isInitial && host != .gitLab,
                 account: account(source: source, thisMac: thisMac, own: own[profile.id])
             )
         }
@@ -79,7 +79,7 @@ public enum GitHosting {
 
     public static func canSignOut(_ host: ForgeKind, account: GitHostingAccount) -> Bool {
         guard let user = account.user else { return false }
-        return host == .bitbucket || user != GitHostingWording.signedInUnnamed
+        return host != .gitHub || user != GitHostingWording.signedInUnnamed
     }
 
     public static func profilesWithOwnLogin(

@@ -51,6 +51,7 @@ final class GitHostingModel {
         let result = switch host {
         case .gitHub: await GitHub.signOut(user: user)
         case .bitbucket: await Bitbucket.signOut(directory: AgentScratchDirectory.current())
+        case .gitLab: await GitLab.signOut(directory: AgentScratchDirectory.current())
         }
         if result?.ok != true {
             let detail = result.map { ($0.stderr.isEmpty ? $0.stdout : $0.stderr).trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -82,6 +83,10 @@ final class GitHostingModel {
             let account = await Bitbucket.account(login: login.bitbucket, directory: AgentScratchDirectory.current())
             if let account { return .signedIn(account.user ?? GitHostingWording.signedInUnnamed) }
             return Shell.which(Bitbucket.executable) == nil ? .notInstalled : .signedOut
+        case .gitLab:
+            let accounts = await GitLab.accounts(directory: AgentScratchDirectory.current())
+            if !accounts.isEmpty { return .signedIn(GitHostingWording.gitLabAccounts(accounts)) }
+            return Shell.which(GitLab.executable) == nil ? .notInstalled : .signedOut
         }
     }
 }

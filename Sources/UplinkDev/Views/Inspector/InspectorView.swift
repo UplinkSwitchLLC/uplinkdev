@@ -47,12 +47,12 @@ struct InspectorView: View {
             }
         }
         .alert(
-            signIn.bitbucketRefusal.map { ProfileBitbucketWording.cannotReachTitle($0.access) } ?? "",
+            signIn.bitbucketRefusal.map { GitLabSignInWording.cannotReachTitle($0.access, on: $0.forge) } ?? "",
             isPresented: $signIn.bitbucketRefusal.isPresent(),
             presenting: signIn.bitbucketRefusal
         ) { _ in
         } message: { refusal in
-            Text(ProfileBitbucketWording.cannotReachMessage(refusal.access))
+            Text(GitLabSignInWording.cannotReachMessage(refusal.access, on: refusal.forge))
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width in
             guard width >= Metrics.inspectorMinimum else { return }

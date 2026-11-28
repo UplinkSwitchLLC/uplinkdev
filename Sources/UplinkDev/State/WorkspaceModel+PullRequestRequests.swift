@@ -24,7 +24,7 @@ extension WorkspaceModel {
     }
 
     func requestPullRequest(overrides: PromptOverrides = PromptOverrides()) async -> String? {
-        let template = overrides.template(for: .createPullRequest)
+        let template = overrides.template(for: .createPullRequest, forge: await Forge.kind(forDirectory: workspace.path))
         let wanted = Set(PromptTemplate.variableNames(in: template))
 
         if wanted.contains(PromptRegistry.CreatePullRequest.changes) {
@@ -160,7 +160,7 @@ extension WorkspaceModel {
         activeSessionID = session.id
 
         let context = FixConflictsPromptContext(workspace: workspace, pullRequest: pullRequest)
-        let request = context.request(template: overrides.template(for: .fixConflicts))
+        let request = context.request(template: overrides.template(for: .fixConflicts, forge: pullRequest.forge))
 
         let authority = await instructionAuthority(for: pullRequest)
         let path = workspace.path

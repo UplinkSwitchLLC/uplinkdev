@@ -82,6 +82,10 @@ public extension GitHub {
             guard let directory else { return nil }
             return await Bitbucket.viewer(in: directory)
         }
+        if ForgeRepository.kind(ofRemote: url) == .gitLab {
+            guard let directory else { return nil }
+            return await GitLab.viewer(in: directory)
+        }
         let login = await login(forDirectory: directory)
         guard let host = repositoryHost(url),
               let result = try? await $login.withValue(login, operation: {

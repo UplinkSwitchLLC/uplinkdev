@@ -9,7 +9,8 @@ private func report(
     grok: SetupOutcome = .ready(detail: "ada@example.com"),
     antigravity: SetupOutcome = .ready(detail: "1.5.9"),
     gitHub: SetupOutcome = .ready(detail: "Signed in"),
-    bitbucket: SetupOutcome = .ready(detail: "Signed in")
+    bitbucket: SetupOutcome = .ready(detail: "Signed in"),
+    gitLab: SetupOutcome = .ready(detail: "Signed in")
 ) -> SetupReport {
     SetupReport(checks: [
         SetupCheck(tool: .git, outcome: git),
@@ -19,6 +20,7 @@ private func report(
         SetupCheck(tool: .antigravity, outcome: antigravity),
         SetupCheck(tool: .gitHub, outcome: gitHub),
         SetupCheck(tool: .bitbucket, outcome: bitbucket),
+        SetupCheck(tool: .gitLab, outcome: gitLab),
     ])
 }
 

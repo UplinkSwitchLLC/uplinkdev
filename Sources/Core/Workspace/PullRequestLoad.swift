@@ -31,6 +31,8 @@ public enum PullRequestLoad: Sendable, Equatable {
         case (.signedOut, .gitHub): return .unavailable("Sign in with gh to list pull requests")
         case (.notInstalled, .bitbucket): return .unavailable("Install the Bitbucket CLI to list pull requests")
         case (.signedOut, .bitbucket): return .unavailable("Sign in with bkt to list pull requests")
+        case (.notInstalled, .gitLab): return .unavailable("Install the GitLab CLI to list merge requests")
+        case (.signedOut, .gitLab): return .unavailable("Sign in with glab to list merge requests")
         case (.ready, _): return failure.map(PullRequestLoad.unavailable) ?? .listed(requests)
         }
     }

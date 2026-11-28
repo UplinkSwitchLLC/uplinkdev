@@ -102,6 +102,21 @@ public extension SetupCheck {
                 url: nil,
                 isInteractive: true
             )
+
+        case (.gitLab, .missing):
+            return SetupFix(
+                summary: "Install the GitLab CLI",
+                command: "brew install glab",
+                url: URL(string: "https://gitlab.com/gitlab-org/cli")
+            )
+
+        case (.gitLab, .needsSignIn):
+            return SetupFix(
+                summary: "Sign in to GitLab",
+                command: "glab auth login --hostname gitlab.com",
+                url: nil,
+                isInteractive: true
+            )
         }
     }
 }

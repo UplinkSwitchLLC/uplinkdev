@@ -172,6 +172,7 @@ public enum WorkspaceCheckoutPlan {
 
         if let url = URL(string: trimmed), let host = url.host?.lowercased(), let forge = linkForge(host) {
             let parts = url.path.split(separator: "/").map(String.init)
+            if forge == .gitLab { return gitLabReference(parts) }
             let markers: Set<String> = forge == .bitbucket ? ["pull-requests"] : ["pull", "pulls"]
             guard let index = parts.indices.dropFirst(2).first(where: { markers.contains(parts[$0]) }),
                   parts.count > index + 1,
@@ -182,14 +183,22 @@ public enum WorkspaceCheckoutPlan {
             )
         }
 
-        let bare = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
+        let bare = trimmed.hasPrefix("#") || trimmed.hasPrefix("!") ? String(trimmed.dropFirst()) : trimmed
         guard let number = positiveNumber(bare) else { return nil }
         return PullRequestReference(number: number, repository: nil)
     }
 
     private static func linkForge(_ host: String) -> ForgeKind? {
         if ForgeRepository.kind(ofHost: host) == .bitbucket { return .bitbucket }
+        if ForgeRepository.kind(ofHost: host) == .gitLab { return .gitLab }
         return host.contains("github") ? .gitHub : nil
+    }
+
+    private static func gitLabReference(_ parts: [String]) -> PullRequestReference? {
+        guard let dash = parts.firstIndex(of: "-"), dash >= 2, parts.count > dash + 2,
+              parts[dash + 1] == "merge_requests", let number = positiveNumber(parts[dash + 2])
+        else { return nil }
+        return PullRequestReference(number: number, repository: parts[..<dash].joined(separator: "/"), forge: .gitLab)
     }
 
     private static func positiveNumber(_ text: String) -> Int? {

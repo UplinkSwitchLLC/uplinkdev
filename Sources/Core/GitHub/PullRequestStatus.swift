@@ -113,10 +113,11 @@ public extension PullRequest {
 
     var status: PullRequestStatus {
         let decided = hostNeutralStatus
-        guard forge == .bitbucket, !isOpen, !isMerged, !isClosed else { return decided }
+        guard forge != .gitHub, !isOpen, !isMerged, !isClosed else { return decided }
         var held = decided
         held.canMerge = false
-        held.blockedReason = Self.unknownStateHeld
+        held.blockedReason = forge == .bitbucket ? Self.unknownStateHeld
+            : "\(hostName) reports a state UplinkDev does not know for this merge request."
         return held
     }
 

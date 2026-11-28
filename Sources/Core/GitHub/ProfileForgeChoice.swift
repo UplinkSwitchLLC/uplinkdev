@@ -16,6 +16,7 @@ public struct ProfileForgeChoice: Sendable, Hashable {
         switch host {
         case .gitHub: gitHub
         case .bitbucket: bitbucket
+        case .gitLab: .inherits
         }
     }
 }

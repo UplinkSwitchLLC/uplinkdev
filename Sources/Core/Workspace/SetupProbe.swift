@@ -38,6 +38,7 @@ public struct SetupProbe: Sendable {
         case .claudeCode, .codex, .grok, .antigravity: await SetupCheck(tool: tool, outcome: agentOutcome(tool))
         case .gitHub: await SetupCheck(tool: tool, outcome: gitHubOutcome())
         case .bitbucket: await SetupCheck(tool: tool, outcome: bitbucketOutcome())
+        case .gitLab: await SetupCheck(tool: tool, outcome: gitLabOutcome())
         }
     }
 
@@ -95,5 +96,20 @@ public struct SetupProbe: Sendable {
         guard let status, status.ok, let decoded = BitbucketAuthStatus.decode(status.stdout),
               decoded.isSignedInToCloud else { return .needsSignIn(detail: nil) }
         return .ready(detail: "Signed in")
+    }
+
+    private func gitLabOutcome() async -> SetupOutcome {
+        await LoginShellPath.ready()
+        guard let path = Shell.which(GitLab.executable) else { return .missing }
+        return Self.gitLabOutcome(status: try? await Shell.run(
+            path, GitLabAuthStatus.arguments, cwd: AgentScratchDirectory.current(), env: GitLab.quietVariables,
+            timeout: .seconds(10)
+        ))
+    }
+
+    static func gitLabOutcome(status: ShellResult?) -> SetupOutcome {
+        guard let status, let decoded = GitLabAuthStatus.decode(status.stdout),
+              let account = decoded.accounts.first else { return .needsSignIn(detail: nil) }
+        return .ready(detail: account.user.map { "\($0) on \(account.host)" } ?? "Signed in")
     }
 }

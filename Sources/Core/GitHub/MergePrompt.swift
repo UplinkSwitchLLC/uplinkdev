@@ -61,7 +61,7 @@ public struct MergePromptContext: Sendable, Hashable {
     }
 
     private func missing(_ sentence: String) -> String {
-        forge == .gitHub ? sentence : sentence.replacingOccurrences(of: "(gh did", with: "(bkt did")
+        forge == .gitHub ? sentence : sentence.replacingOccurrences(of: "(gh did", with: "(\(forge.cli) did")
     }
 }
 
@@ -88,6 +88,15 @@ public extension GitHub.MergeMethod {
         switch forge {
         case .gitHub: flag
         case .bitbucket: "--strategy \(bitbucketStrategy)"
+        case .gitLab: gitLabFlags
+        }
+    }
+
+    var gitLabFlags: String {
+        switch self {
+        case .merge: "--auto-merge=false"
+        case .squash: "--squash --auto-merge=false"
+        case .rebase: "--rebase --auto-merge=false"
         }
     }
 }

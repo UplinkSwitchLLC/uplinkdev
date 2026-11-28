@@ -13,6 +13,8 @@ public struct ChecksWording: Sendable, Hashable {
         case (.gitHub, _): "GitHub is not connected"
         case (.bitbucket, .notInstalled): "The Bitbucket CLI is not installed"
         case (.bitbucket, _): "Bitbucket is not connected"
+        case (.gitLab, .notInstalled): "The GitLab CLI is not installed"
+        case (.gitLab, _): "GitLab is not connected"
         }
     }
 
@@ -26,6 +28,12 @@ public struct ChecksWording: Sendable, Hashable {
         case (.bitbucket, _):
             "Builds come from Bitbucket through the bkt command, and it is signed out. "
                 + "Sign in to Bitbucket from the profile's settings."
+        case (.gitLab, .notInstalled):
+            "Jobs come from GitLab through the glab command, and it is not on this Mac. "
+                + "Install it with brew install glab."
+        case (.gitLab, _):
+            "Jobs come from GitLab through the glab command, and it is signed out. "
+                + "Sign in to GitLab in Settings, Git Hosting."
         }
     }
 
@@ -40,6 +48,8 @@ public struct ChecksWording: Sendable, Hashable {
         case (.gitHub, _): "GitHub not connected"
         case (.bitbucket, .notInstalled): "No Bitbucket CLI"
         case (.bitbucket, _): "Bitbucket not connected"
+        case (.gitLab, .notInstalled): "No GitLab CLI"
+        case (.gitLab, _): "GitLab not connected"
         }
     }
 
@@ -50,6 +60,8 @@ public struct ChecksWording: Sendable, Hashable {
                 + "access token cannot be given that permission, so their results are unknown."
         case .bitbucket:
             "Bitbucket did not let this sign-in read the builds of this commit, so their results are unknown."
+        case .gitLab:
+            "GitLab did not let this sign-in read the jobs of this merge request's pipeline, so their results are unknown."
         }
     }
 
@@ -57,6 +69,7 @@ public struct ChecksWording: Sendable, Hashable {
         switch forge {
         case .gitHub: "GitHub has not reported a check run for this branch."
         case .bitbucket: "Bitbucket has not reported a build for this branch."
+        case .gitLab: "GitLab has not run a pipeline for this merge request."
         }
     }
 

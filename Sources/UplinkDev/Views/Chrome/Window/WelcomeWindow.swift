@@ -242,7 +242,8 @@ enum SetupRehearsal {
         grok: SetupOutcome = .missing,
         antigravity: SetupOutcome = .missing,
         gitHub: SetupOutcome = .ready(detail: "Signed in"),
-        bitbucket: SetupOutcome = .ready(detail: "Signed in")
+        bitbucket: SetupOutcome = .ready(detail: "Signed in"),
+        gitLab: SetupOutcome = .ready(detail: "Signed in")
     ) -> SetupReport {
         SetupReport(checks: [
             SetupCheck(tool: .git, outcome: git),
@@ -252,6 +253,7 @@ enum SetupRehearsal {
             SetupCheck(tool: .antigravity, outcome: antigravity),
             SetupCheck(tool: .gitHub, outcome: gitHub),
             SetupCheck(tool: .bitbucket, outcome: bitbucket),
+            SetupCheck(tool: .gitLab, outcome: gitLab),
         ])
     }
     #endif

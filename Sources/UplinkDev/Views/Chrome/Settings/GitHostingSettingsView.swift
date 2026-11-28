@@ -10,6 +10,7 @@ struct GitHostingSettingsView: View {
     @State private var confirmingSignOut: ForgeKind?
     @State private var gitHubSignIn: GitHubSignIn.Request?
     @State private var bitbucketSignIn: BitbucketSignInSheet.Request?
+    @State private var gitLabSignIn: GitLabSignInSheet.Request?
     @State private var refresh = 0
 
     private var logins: ProfileGitHubLogins? { app.store?.gitHubLogins() }
@@ -62,6 +63,12 @@ struct GitHostingSettingsView: View {
                 refresh += 1
             }
         }
+        .sheet(item: $gitLabSignIn) { pending in
+            GitLabSignInSheet(request: pending) {
+                gitLabSignIn = nil
+                refresh += 1
+            }
+        }
     }
 
     private func signIn(_ target: GitHostingSignIn, on host: ForgeKind) {
@@ -90,6 +97,8 @@ struct GitHostingSettingsView: View {
         case .bitbucket:
             guard let method else { return }
             bitbucketSignIn = BitbucketSignInSheet.Request(login: login.bitbucket, method: method, profileName: profileName)
+        case .gitLab:
+            gitLabSignIn = GitLabSignInSheet.Request(host: GitLabHosts.cloud)
         }
     }
 

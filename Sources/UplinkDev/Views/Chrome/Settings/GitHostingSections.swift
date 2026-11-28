@@ -77,7 +77,7 @@ struct GitHostingSections: View {
     @ViewBuilder
     private func signIn(_ title: String, target: @escaping (BitbucketLogin.Method?) -> GitHostingSignIn) -> some View {
         switch host {
-        case .gitHub:
+        case .gitHub, .gitLab:
             Button(title) { onSignIn(target(nil)) }
                 .disabled(isBusy)
         case .bitbucket:

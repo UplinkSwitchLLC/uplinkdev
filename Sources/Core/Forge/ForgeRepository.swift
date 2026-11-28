@@ -3,11 +3,13 @@ import Foundation
 public enum ForgeKind: String, Sendable, Hashable, CaseIterable {
     case gitHub
     case bitbucket
+    case gitLab
 
     public var displayName: String {
         switch self {
         case .gitHub: "GitHub"
         case .bitbucket: "Bitbucket"
+        case .gitLab: "GitLab"
         }
     }
 
@@ -15,6 +17,7 @@ public enum ForgeKind: String, Sendable, Hashable, CaseIterable {
         switch self {
         case .gitHub: "gh"
         case .bitbucket: Bitbucket.executable
+        case .gitLab: GitLab.executable
         }
     }
 
@@ -22,13 +25,14 @@ public enum ForgeKind: String, Sendable, Hashable, CaseIterable {
         switch self {
         case .gitHub: "check"
         case .bitbucket: "build"
+        case .gitLab: "job"
         }
     }
 
     public var buildDefinition: String {
         switch self {
         case .gitHub: "workflow"
-        case .bitbucket: "pipeline"
+        case .bitbucket, .gitLab: "pipeline"
         }
     }
 
@@ -36,6 +40,7 @@ public enum ForgeKind: String, Sendable, Hashable, CaseIterable {
         switch self {
         case .gitHub: "a workflow"
         case .bitbucket: "bitbucket-pipelines.yml"
+        case .gitLab: ".gitlab-ci.yml"
         }
     }
 }
@@ -57,7 +62,8 @@ public struct ForgeRepository: Sendable, Hashable {
 
     public static func kind(ofHost host: String) -> ForgeKind {
         let host = host.lowercased()
-        return bitbucketCloudHosts.contains(host) ? .bitbucket : .gitHub
+        if bitbucketCloudHosts.contains(host) { return .bitbucket }
+        return GitLabHosts.isGitLab(host) ? .gitLab : .gitHub
     }
 
     public static func host(ofRemote remoteURL: String) -> String? {
@@ -72,11 +78,13 @@ public struct ForgeRepository: Sendable, Hashable {
     public static func parse(remoteURL: String) -> ForgeRepository? {
         guard let parts = parts(of: remoteURL) else { return nil }
         var segments = parts.path.split(separator: "/").map(String.init)
-        guard segments.count == 2 else { return nil }
-        if segments[1].hasSuffix(".git") { segments[1].removeLast(4) }
+        let kind = kind(ofHost: parts.host)
+        guard segments.count == 2 || (kind == .gitLab && segments.count > 2) else { return nil }
+        if segments[segments.count - 1].hasSuffix(".git") { segments[segments.count - 1].removeLast(4) }
         guard segments.allSatisfy({ !$0.isEmpty && !$0.hasPrefix("-") && $0 != "." && $0 != ".." }) else { return nil }
         return ForgeRepository(
-            kind: kind(ofHost: parts.host), host: parts.host, owner: segments[0], name: segments[1]
+            kind: kind, host: parts.host,
+            owner: segments.dropLast().joined(separator: "/"), name: segments[segments.count - 1]
         )
     }
 

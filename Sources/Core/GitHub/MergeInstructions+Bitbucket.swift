@@ -5,6 +5,7 @@ public extension MergeInstructions {
         switch forge {
         case .gitHub: canonical
         case .bitbucket: bitbucketCanonical
+        case .gitLab: gitLabCanonical
         }
     }
 
@@ -12,6 +13,7 @@ public extension MergeInstructions {
         switch forge {
         case .gitHub: appOnly
         case .bitbucket: bitbucketAppOnly
+        case .gitLab: gitLabAppOnly
         }
     }
 

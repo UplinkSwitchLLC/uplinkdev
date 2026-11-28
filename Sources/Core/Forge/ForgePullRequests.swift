@@ -9,6 +9,7 @@ public enum ForgePullRequests {
         switch await Forge.kind(forDirectory: workspace.path) {
         case .gitHub: try await GitHub.pullRequest(for: workspace, maxAge: maxAge)
         case .bitbucket: try await Bitbucket.snapshot(for: workspace, maxAge: maxAge)?.pullRequest
+        case .gitLab: try await GitLab.snapshot(for: workspace, maxAge: maxAge)?.pullRequest
         }
     }
 
@@ -18,6 +19,9 @@ public enum ForgePullRequests {
             return try await GitHub.checks(for: workspace)
         case .bitbucket:
             guard let found = try await Bitbucket.snapshot(for: workspace, maxAge: .zero) else { return [] }
+            return found.readableRuns
+        case .gitLab:
+            guard let found = try await GitLab.snapshot(for: workspace, maxAge: .zero) else { return [] }
             return found.readableRuns
         }
     }
@@ -31,6 +35,11 @@ public enum ForgePullRequests {
                   let runs = found.readableRuns
             else { return nil }
             return (found.pullRequest.headCommit, runs)
+        case .gitLab:
+            guard let found = try await GitLab.snapshot(for: workspace, maxAge: .zero),
+                  let runs = found.readableRuns
+            else { return nil }
+            return (found.pullRequest.headCommit, runs)
         }
     }
 
@@ -38,6 +47,7 @@ public enum ForgePullRequests {
         switch await Forge.kind(forDirectory: directory) {
         case .gitHub: await GitHub.access(directory: directory)
         case .bitbucket: await Bitbucket.access(directory: directory)
+        case .gitLab: await GitLab.access(directory: directory)
         }
     }
 
@@ -48,6 +58,9 @@ public enum ForgePullRequests {
         if let target = BitbucketPipelineTarget.parse(detailsURL: run.detailsURL) {
             return try? await Bitbucket.pipelineLog(target, worktree: worktree)
         }
+        if let target = GitLabJobTarget.parse(detailsURL: run.detailsURL) {
+            return try? await GitLab.jobLog(target, worktree: worktree)
+        }
         return nil
     }
 
@@ -55,6 +68,7 @@ public enum ForgePullRequests {
         switch await Forge.kind(forDirectory: repoPath) {
         case .gitHub: try await GitHub.openPullRequests(repoPath: repoPath)
         case .bitbucket: try await Bitbucket.openPullRequests(repoPath: repoPath)
+        case .gitLab: try await GitLab.openPullRequests(repoPath: repoPath)
         }
     }
 
@@ -62,13 +76,14 @@ public enum ForgePullRequests {
         switch await Forge.kind(forDirectory: repoPath) {
         case .gitHub: try await GitHub.pullRequestSummary(number: number, repoPath: repoPath)
         case .bitbucket: try await Bitbucket.pullRequestSummary(number: number, repoPath: repoPath)
+        case .gitLab: try await GitLab.pullRequestSummary(number: number, repoPath: repoPath)
         }
     }
 
     public static func repositorySlug(repoPath: String) async -> String? {
         switch await Forge.kind(forDirectory: repoPath) {
         case .gitHub: await GitHub.repositorySlug(repoPath: repoPath)
-        case .bitbucket: await Forge.repository(forDirectory: repoPath).map { "\($0.owner)/\($0.name)" }
+        case .bitbucket, .gitLab: await Forge.repository(forDirectory: repoPath).map { "\($0.owner)/\($0.name)" }
         }
     }
 
@@ -80,6 +95,8 @@ public enum ForgePullRequests {
             try await GitHub.checkoutPullRequest(number: request.number, into: worktree, localBranch: localBranch)
         case .bitbucket:
             try await Bitbucket.checkoutPullRequest(request, into: worktree, localBranch: localBranch)
+        case .gitLab:
+            try await GitLab.checkoutPullRequest(request, into: worktree, localBranch: localBranch)
         }
     }
 
@@ -95,6 +112,26 @@ public enum ForgePullRequests {
                 viewer: { await Bitbucket.viewer(in: path) },
                 authors: { await Bitbucket.commitAuthors(of: pullRequest, in: path) }
             )
+        case .gitLab:
+            guard let pullRequest = try? await GitLab.snapshot(for: workspace, maxAge: .zero)?.pullRequest
+            else { return nil }
+            let path = workspace.path
+            return await PullRequestAutoFixFacts.gather(
+                pullRequest, in: path, viewer: { await GitLab.viewer(in: path) }, authors: { nil }
+            )
+        }
+    }
+
+    public static func create(
+        worktree: String, base: String, title: String, body: String, draft: Bool
+    ) async throws -> PullRequest {
+        switch await Forge.kind(forDirectory: worktree) {
+        case .gitHub:
+            try await GitHub.createPullRequest(worktree: worktree, base: base, title: title, body: body, draft: draft)
+        case .gitLab:
+            try await GitLab.createMergeRequest(worktree: worktree, base: base, title: title, body: body, draft: draft)
+        case .bitbucket:
+            throw GitHubError("UplinkDev opens a Bitbucket pull request through the agent, with bkt pr create.")
         }
     }
 }

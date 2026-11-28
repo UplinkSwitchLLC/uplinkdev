@@ -14,9 +14,9 @@ struct SetupBitbucketTests {
         })
     }
 
-    @Test("it is checked last, beside the GitHub CLI, and runs bkt")
+    @Test("it is checked beside the GitHub CLI, before the GitLab CLI, and runs bkt")
     func listed() {
-        #expect(SetupTool.displayOrder.suffix(2) == [.gitHub, .bitbucket])
+        #expect(SetupTool.displayOrder.suffix(3) == [.gitHub, .bitbucket, .gitLab])
         #expect(SetupTool.bitbucket.executableName == "bkt")
         #expect(SetupTool.bitbucket.agentKind == nil)
         #expect(SetupTool.bitbucket.isOptional)

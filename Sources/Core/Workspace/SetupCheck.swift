@@ -8,6 +8,7 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
     case antigravity
     case gitHub
     case bitbucket
+    case gitLab
 
     public var id: String { rawValue }
 
@@ -17,7 +18,7 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
         case .codex: .codex
         case .grok: .grok
         case .antigravity: .antigravity
-        case .git, .gitHub, .bitbucket: nil
+        case .git, .gitHub, .bitbucket, .gitLab: nil
         }
     }
 
@@ -30,6 +31,7 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
         case .antigravity: "Antigravity"
         case .gitHub: "GitHub CLI"
         case .bitbucket: "Bitbucket CLI"
+        case .gitLab: "GitLab CLI"
         }
     }
 
@@ -37,6 +39,7 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
         switch self {
         case .gitHub: "the GitHub CLI"
         case .bitbucket: "the Bitbucket CLI"
+        case .gitLab: "the GitLab CLI"
         case .git, .claudeCode, .codex, .grok, .antigravity: title
         }
     }
@@ -57,6 +60,8 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
             "Pull requests, checks and merges. Everything else in UplinkDev works without it."
         case .bitbucket:
             "Pull requests and builds for repositories on Bitbucket. Only needed if you use Bitbucket."
+        case .gitLab:
+            "Merge requests and pipelines for repositories on GitLab. Only needed if you use GitLab."
         }
     }
 
@@ -66,14 +71,15 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
         case .claudeCode, .codex, .grok, .antigravity: agentKind?.executableName ?? rawValue
         case .gitHub: "gh"
         case .bitbucket: Bitbucket.executable
+        case .gitLab: GitLab.executable
         }
     }
 
-    public var isOptional: Bool { self == .bitbucket }
+    public var isOptional: Bool { self == .bitbucket || self == .gitLab }
 
     public static let agentsSetUpInSettings: Set<AgentKind> = [.openCode, .pi, .kilo, .native, .custom]
 
-    public static let displayOrder: [SetupTool] = [.git, .claudeCode, .codex, .grok, .antigravity, .gitHub, .bitbucket]
+    public static let displayOrder: [SetupTool] = [.git, .claudeCode, .codex, .grok, .antigravity, .gitHub, .bitbucket, .gitLab]
 }
 
 public enum SetupOutcome: Sendable, Hashable {
@@ -189,7 +195,7 @@ public struct SetupReport: Sendable, Hashable {
         case .claudeCode, .codex, .grok, .antigravity:
             if hasRunnableAgent || agentsAreStillChecking { return .note }
             return .problem
-        case .gitHub, .bitbucket:
+        case .gitHub, .bitbucket, .gitLab:
             return .note
         }
     }
