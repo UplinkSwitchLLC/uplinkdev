@@ -87,6 +87,25 @@ security find-identity -v -p codesigning | grep 'Developer ID Application'
      ^ this
 ```
 
+### Naming the identity once on a Mac
+
+`make app`, `make dev-fast`, `make dev` and `make preview` sign ad hoc unless they are told an
+identity, and an ad hoc build is a new program to the Keychain every time it is built. A Mac that
+holds a certificate can name it once, outside the repository:
+
+```sh
+mkdir -p ~/.config/uplinkdev
+print 'UD_CODESIGN_IDENTITY=<fingerprint>' > ~/.config/uplinkdev/signing.env
+```
+
+`ud_codesign_local_identity` in `Tools/release/codesign-identity.sh` reads that one line when
+`UD_CODESIGN_IDENTITY` is not already in the environment. The file is read as text and never run,
+and `UD_SIGNING_ENV` names another path, which is how `Tools/release/tests/codesign-identity.sh`
+checks it. `Tools/release.sh` does not read it: a release names its identity itself.
+
+The first signature made with a newly installed certificate raises one Keychain prompt for
+`codesign`. Always Allow answers it for every build after.
+
 ## The notarisation credential
 
 `Tools/release/package-app.sh` takes one of three, tried in this order. None of them is ever

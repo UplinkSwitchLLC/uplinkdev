@@ -38,5 +38,16 @@ report="$(ud_codesign_identity_report 'Developer ID Application: Zo√´ Gon√�
 [[ "$report" == *"\"$name\""* ]] || fail "the report does not show what the keychain holds"
 [[ "$report" == *"c3 ab"* ]] || fail "the report does not show the keychain's bytes"
 
+print -r -- '# a note' > "$work/signing.env"
+print -r -- 'UD_CODESIGN_IDENTITY=0123456789ABCDEF0123456789ABCDEF01234567' >> "$work/signing.env"
+print -r -- 'touch "$work/ran"' >> "$work/signing.env"
+found="$(unset UD_CODESIGN_IDENTITY; UD_SIGNING_ENV="$work/signing.env"; ud_codesign_local_identity; print -r -- "${UD_CODESIGN_IDENTITY:-}")"
+[[ "$found" == 0123456789ABCDEF0123456789ABCDEF01234567 ]] || fail "the identity in the local file was not read: $found"
+[[ ! -e "$work/ran" ]] || fail "the local file was run instead of read"
+found="$(UD_CODESIGN_IDENTITY=named; UD_SIGNING_ENV="$work/signing.env"; ud_codesign_local_identity; print -r -- "$UD_CODESIGN_IDENTITY")"
+[[ "$found" == named ]] || fail "the local file overrode the environment"
+found="$(unset UD_CODESIGN_IDENTITY; UD_SIGNING_ENV="$work/absent.env"; ud_codesign_local_identity; print -r -- "${UD_CODESIGN_IDENTITY:-none}")"
+[[ "$found" == none ]] || fail "a missing local file named an identity"
+
 (( failed == 0 )) && print -r -- "codesign identity checks passed"
 exit $failed

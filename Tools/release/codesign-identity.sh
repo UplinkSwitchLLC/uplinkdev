@@ -7,6 +7,21 @@ ud_codesign_utf8() {
   export __CF_USER_TEXT_ENCODING="0x$(printf '%X' "$(id -u)"):0x8000100:0x8000100"
 }
 
+# A Mac that has a signing identity names it once, in a file outside the repository, so every
+# build made on it is signed the same way without anybody exporting anything. A stable identity
+# is what lets the Keychain's "Always Allow" survive a rebuild and App Intents run. The
+# environment still wins, and the file is read as text, never run.
+#
+#   ~/.config/uplinkdev/signing.env:   UD_CODESIGN_IDENTITY=<fingerprint or name>
+ud_codesign_local_identity() {
+  local file="${UD_SIGNING_ENV:-$HOME/.config/uplinkdev/signing.env}" line
+  [[ -z "${UD_CODESIGN_IDENTITY:-}" && -r "$file" ]] || return 0
+  line="$(grep -m1 '^UD_CODESIGN_IDENTITY=' "$file" 2>/dev/null)" || return 0
+  line="${line#UD_CODESIGN_IDENTITY=}"
+  [[ -n "$line" ]] && export UD_CODESIGN_IDENTITY="$line"
+  return 0
+}
+
 ud_codesign_identities() {
   security find-identity -p codesigning 2>/dev/null
 }

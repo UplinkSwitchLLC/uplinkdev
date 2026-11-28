@@ -354,6 +354,7 @@ fi
 # swallowed failure would surface three steps down as "launched, but no process
 # is running from ...", which is true and says nothing about the cause.
 source "$PWD/Tools/release/codesign-identity.sh"
+ud_codesign_local_identity
 ud_codesign_utf8
 if ! signing="$(codesign --force --deep --sign "${UD_CODESIGN_IDENTITY:-${BATON_CODESIGN_IDENTITY:--}}" "$BUILT" 2>&1)"; then
   print -ru2 -- "$signing"
