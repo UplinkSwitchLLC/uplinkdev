@@ -6,6 +6,14 @@ public enum ComputerUseAllowList {
     public static let explanation = "Computer use only ever sees windows of the apps ticked here. "
         + "With none ticked, nothing is reachable even with the switch on."
 
+    public static let browserWarning = "This is a web browser. The agent will be able to see and act in every site it is "
+        + "signed in to, mail, banking and password managers included. A separate browser profile kept for testing, or "
+        + "UplinkDev's own WebKit browser pane, is the safer choice."
+
+    public static func warning(for bundle: String, isTicked: Bool) -> String? {
+        isTicked && ComputerUsePolicy.isBrowser(bundle) ? browserWarning : nil
+    }
+
     static func key(workspace: WorkspaceID) -> String {
         "workspace.\(workspace).computerUseApps"
     }

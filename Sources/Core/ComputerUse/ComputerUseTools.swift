@@ -269,7 +269,9 @@ public struct ComputerKeyTool: BridgeToolHandling {
 
             Chords that reach beyond the app are refused: quitting it, logging out or locking the screen, \
             Spotlight, switching apps, pictures of the display, Force Quit, Mission Control and Spaces, and \
-            Command-Escape, which is the person's own stop key.
+            Command-Escape, which is the person's own stop key. Nothing is pressed while a password field has \
+            focus, and when the app does not say what has focus only the arrows, tab, return, escape, home, end, \
+            page up and page down are pressed.
             """,
         inputSchema: ComputerUseArgument.schema([
             "keys": .object(["type": .string("string"), "description": .string("The key or chord, such as cmd+s.")]),

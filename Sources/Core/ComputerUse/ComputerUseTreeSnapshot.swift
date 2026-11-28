@@ -13,7 +13,7 @@ public struct ComputerUseTreeSnapshot: Sendable, Equatable {
     public static func id(_ number: Int) -> String { prefix + String(number) }
 
     public static func build(_ root: ComputerUseNode, window: ComputerUseWindow, generation: Int) -> ComputerUseTreeSnapshot {
-        var builder = Builder(origin: window.frame)
+        var builder = Builder(origin: window.frame, isBrowser: ComputerUsePolicy.isBrowser(window.bundle))
         let rendered = builder.visit(root, path: [])
         return ComputerUseTreeSnapshot(
             window: window.number, generation: generation, elements: builder.elements,
@@ -60,6 +60,7 @@ public struct ComputerUseTreeSnapshot: Sendable, Equatable {
 
     private struct Builder {
         let origin: ComputerUseRect
+        let isBrowser: Bool
         var elements: [Int: ComputerUseElement] = [:]
         var isCut = false
 
@@ -73,12 +74,16 @@ public struct ComputerUseTreeSnapshot: Sendable, Equatable {
                 "id": .string(ComputerUseTreeSnapshot.id(number)),
                 "role": .string(node.role),
             ]
-            elements[number] = ComputerUseElement(path: path, role: node.role, frame: node.frame)
+            elements[number] = ComputerUseElement(
+                path: path, role: node.role, frame: node.frame, fingerprint: ComputerUseFingerprint(node)
+            )
             if let frame = node.frame { fields["frame"] = frame.relative(to: origin).json }
             if let subrole = node.subrole, !subrole.isEmpty { fields["subrole"] = .string(subrole) }
             if let title = Self.text(node.title) { fields["title"] = .string(title) }
             if ComputerUsePolicy.isSecure(role: node.role, subrole: node.subrole) {
                 fields["value"] = .string("(a password field: its value is never read)")
+            } else if isBrowser, ComputerUsePolicy.looksSensitive(node), let value = node.value, !value.isEmpty {
+                fields["value"] = .string("(hidden by UplinkDev: \(value.count) characters)")
             } else if let value = Self.text(node.value) {
                 fields["value"] = .string(value)
             }

@@ -191,6 +191,12 @@ struct ComputerUseRows: View {
                         Text(choice.bundle)
                             .font(Typo.caption)
                             .foregroundStyle(Palette.textSecondary)
+                        if let warning = ComputerUseAllowList.warning(for: choice.bundle, isTicked: ticked.contains(choice.bundle)) {
+                            Label(warning, systemImage: "exclamationmark.triangle")
+                                .font(Typo.caption)
+                                .foregroundStyle(Palette.warning)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .disabled(!isEnabled)

@@ -105,7 +105,7 @@ public actor ComputerUseControl {
         }
         running[key] = nil
         notify()
-        guard killSwitch.trips == trips else { return .refused(ComputerUseKillSwitch.stoppedMidway) }
+        guard killSwitch.trips == trips else { return .refused(ComputerUseKillSwitch.stoppedMidway(after: answer)) }
         return answer
     }
 }

@@ -25,4 +25,9 @@ public struct ComputerUseKillSwitch: Sendable, Equatable {
 
     public static let stoppedMidway = "The person stopped computer use with Command-Escape while this was running, "
         + "so it was cancelled. Some of it may have happened: look before you assume either way."
+
+    public static func stoppedMidway(after answer: ComputerUseAnswer) -> String {
+        guard case .refused(let detail) = answer, detail != stoppedMidway else { return stoppedMidway }
+        return stoppedMidway + " " + detail
+    }
 }

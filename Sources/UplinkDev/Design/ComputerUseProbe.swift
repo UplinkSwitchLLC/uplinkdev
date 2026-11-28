@@ -104,7 +104,7 @@ enum ComputerUseProbe {
             isEnabled: true,
             failure: nil,
             choices: choices,
-            ticked: .constant(shape == .off ? [] : ["com.google.Chrome"]),
+            ticked: .constant(shape == .off ? [] : ["com.google.Chrome", "com.example.Notes"]),
             granted: shape == .ready ? Set(ComputerUsePermission.allCases) : [],
             entries: shape == .ready ? entries : [],
             onRequest: { _ in },

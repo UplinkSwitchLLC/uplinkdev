@@ -26,7 +26,7 @@ final class ComputerUseModel {
     private init() {}
 
     static let drive: ComputerUseCommanding = { command, _ in
-        await ComputerUseDesk.live.perform(command)
+        await ComputerUseDesk.live.perform(command) { await ComputerUseModel.shared.control.isTripped }
     }
 
     func isOn(_ workspace: WorkspaceID) -> Bool {

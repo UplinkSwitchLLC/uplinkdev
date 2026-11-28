@@ -17,7 +17,9 @@ struct ComputerUseDesk: Sendable {
     )
 
     @concurrent
-    func perform(_ command: ComputerUseCommand) async -> ComputerUseAnswer {
+    func perform(
+        _ command: ComputerUseCommand, isStopped: @escaping @Sendable () async -> Bool
+    ) async -> ComputerUseAnswer {
         let missing = ComputerUsePermission.missing(command.needs, granted: permissions())
         if let refusal = ComputerUsePermission.refusal(missing: missing, tool: command.toolName) {
             return .refused(refusal)
@@ -59,19 +61,23 @@ struct ComputerUseDesk: Sendable {
             return .told(ComputerUseWording.clicked(aim, pressed: false))
 
         case .type(let window, let text):
-            switch accessibility.focusedIsSecure(in: window) {
-            case .some(true): return .refused(ComputerUsePolicy.secureFieldRefusal)
-            case .none:
-                return .refused(
-                    "Accessibility did not say what has focus in that app, so computer_type cannot tell it is not a "
-                        + "password field. Nothing was typed. Click the field first."
-                )
-            case .some(false):
-                events.type(text, process: window.process)
-                return .told(ComputerUseWording.typed(text.count))
+            if let refusal = ComputerUsePolicy.typeRefusal(focus: accessibility.focus(in: window)) {
+                return .refused(refusal)
             }
+            var typed = 0
+            for chunk in ComputerUseTyping.chunks(text) {
+                if Task.isCancelled { return .refused(ComputerUseTyping.stopped(typed: typed, of: text.count)) }
+                if await isStopped() { return .refused(ComputerUseTyping.stopped(typed: typed, of: text.count)) }
+                events.type(chunk, process: window.process)
+                typed += chunk.count
+                try? await Task.sleep(for: ComputerUseTyping.pause)
+            }
+            return .told(ComputerUseWording.typed(typed))
 
         case .key(let window, let chord):
+            if let refusal = ComputerUsePolicy.chordRefusal(chord, focus: accessibility.focus(in: window)) {
+                return .refused(refusal)
+            }
             events.key(chord, process: window.process)
             return .told(ComputerUseWording.pressed(chord))
 

@@ -10,7 +10,7 @@ enum ComputerUsePress: Equatable {
 protocol ComputerUseAccessibility: Sendable {
     func tree(of window: ComputerUseWindow, maxDepth: Int) -> ComputerUseNode?
     func press(_ element: ComputerUseElement, in window: ComputerUseWindow) -> ComputerUsePress
-    func focusedIsSecure(in window: ComputerUseWindow) -> Bool?
+    func focus(in window: ComputerUseWindow) -> ComputerUseFocus
 }
 
 struct SystemAccessibility: ComputerUseAccessibility {
@@ -25,21 +25,31 @@ struct SystemAccessibility: ComputerUseAccessibility {
     func press(_ element: ComputerUseElement, in window: ComputerUseWindow) -> ComputerUsePress {
         guard let root = Self.element(of: window),
               let found = Self.follow(element.path, from: root),
-              Self.string(found, kAXRoleAttribute) == element.role
+              element.fingerprint.matches(Self.fingerprint(of: found))
         else { return .gone }
         guard Self.actions(of: found).contains(kAXPressAction) else { return .cannotPress }
         return AXUIElementPerformAction(found, kAXPressAction as CFString) == .success ? .pressed : .cannotPress
     }
 
-    func focusedIsSecure(in window: ComputerUseWindow) -> Bool? {
+    func focus(in window: ComputerUseWindow) -> ComputerUseFocus {
         let app = AXUIElementCreateApplication(window.process)
         AXUIElementSetMessagingTimeout(app, Self.timeout)
         guard let focused = Self.value(app, kAXFocusedUIElementAttribute),
               CFGetTypeID(focused) == AXUIElementGetTypeID()
-        else { return nil }
+        else { return .unknown }
         let element = unsafeDowncast(focused, to: AXUIElement.self)
-        return ComputerUsePolicy.isSecure(
+        return ComputerUseFocus(isSecure: ComputerUsePolicy.isSecure(
             role: Self.string(element, kAXRoleAttribute), subrole: Self.string(element, kAXSubroleAttribute)
+        ))
+    }
+
+    private static func fingerprint(of element: AXUIElement) -> ComputerUseFingerprint {
+        ComputerUseFingerprint(
+            role: string(element, kAXRoleAttribute) ?? "AXUnknown",
+            subrole: string(element, kAXSubroleAttribute),
+            label: string(element, kAXTitleAttribute) ?? string(element, kAXDescriptionAttribute),
+            identifier: string(element, kAXIdentifierAttribute),
+            frame: frame(of: element)
         )
     }
 
@@ -74,6 +84,8 @@ struct SystemAccessibility: ComputerUseAccessibility {
             role: role,
             subrole: subrole,
             title: string(element, kAXTitleAttribute) ?? string(element, kAXDescriptionAttribute),
+            detail: string(element, kAXDescriptionAttribute),
+            identifier: string(element, kAXIdentifierAttribute),
             value: secure ? nil : text(element, kAXValueAttribute),
             frame: frame(of: element),
             isEnabled: (value(element, kAXEnabledAttribute) as? Bool) ?? true,
