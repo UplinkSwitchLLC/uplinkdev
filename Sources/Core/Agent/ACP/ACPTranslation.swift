@@ -7,19 +7,22 @@ public struct ACPTranslation: Sendable {
         public var cwd: String
         public var permissionMode: String
         public var version: String
+        public var countsAgentCost: Bool
 
         public init(
             agentKind: AgentKind,
             model: String = "",
             cwd: String = "",
             permissionMode: String = "",
-            version: String = ""
+            version: String = "",
+            countsAgentCost: Bool = false
         ) {
             self.agentKind = agentKind
             self.model = model
             self.cwd = cwd
             self.permissionMode = permissionMode
             self.version = version
+            self.countsAgentCost = countsAgentCost
         }
     }
 
@@ -32,67 +35,13 @@ public struct ACPTranslation: Sendable {
     private var tools: [String: ACPToolCall] = [:]
     private var textMessageID = ""
     private var thoughtMessageID = ""
+    private var toolNames: [String: String] = [:]
+    private var unannounced: Set<String> = []
+    private var reportedCost: Double?
+    private var costAtTurnStart: Double = 0
 
     public init(context: Context) {
         self.context = context
-    }
-
-    public static let itemKey = "grokItem"
-
-    public static func isACPCall(_ input: JSONValue) -> Bool {
-        input[itemKey] != nil
-    }
-
-    public static func toolName(for call: ACPToolCall, kind: AgentKind) -> String {
-        let raw = call.toolName.isEmpty ? call.title : call.toolName
-        switch raw {
-        case "read_file", "view_file", "Read": return "Read"
-        case "write_file", "write_to_file", "Write": return "Write"
-        case "search_replace", "str_replace", "edit_file", "Edit": return "Edit"
-        case "run_terminal_cmd", "run_command", "bash", "shell", "Bash": return "Bash"
-        case "grep", "grep_search", "Grep": return "Grep"
-        case "glob_file_search", "glob", "Glob": return "Glob"
-        case "list_dir": return "Glob"
-        case "web_search", "search_web", "WebSearch": return "WebSearch"
-        case "web_fetch", "read_url_content", "WebFetch": return "WebFetch"
-        case "todo_write", "TodoWrite": return "TodoWrite"
-        case "spawn_subagent", "Agent", "Task": return "Task"
-        default:
-            if raw.hasPrefix("mcp__") { return raw }
-            if kind == .antigravity, let named = mcpName(raw) { return named }
-            return raw.isEmpty ? "\(kind.label).\(call.kind.isEmpty ? "tool" : call.kind)" : raw
-        }
-    }
-
-    static func mcpName(_ raw: String) -> String? {
-        guard raw.hasPrefix("mcp_") else { return nil }
-        let rest = raw.dropFirst(4)
-        guard let split = rest.firstIndex(of: "_") else { return nil }
-        let server = rest[..<split]
-        let tool = rest[rest.index(after: split)...]
-        guard !server.isEmpty, !tool.isEmpty else { return nil }
-        return "mcp__\(server)__\(tool)"
-    }
-
-    private static let inputAliases: [(String, String)] = [
-        ("path", "file_path"), ("Path", "file_path"),
-        ("cmd", "command"), ("CommandLine", "command"), ("Cwd", "cwd"),
-        ("Content", "content"), ("Target", "old_string"), ("Replacement", "new_string"),
-    ]
-
-    public static func input(for call: ACPToolCall) -> JSONValue {
-        var members = call.rawInput.objectValue ?? [:]
-        for (alias, name) in inputAliases where members[name] == nil {
-            if let value = members[alias] { members[name] = value }
-        }
-        if members["file_path"] == nil, !call.path.isEmpty {
-            members["file_path"] = .string(call.path)
-        }
-        if members["query"] == nil, let query = members["search_term"] ?? members["pattern"] {
-            members["query"] = query
-        }
-        members[itemKey] = call.json
-        return .object(members)
     }
 
     public mutating func translate(_ event: ACPEvent) -> [AgentEvent] {
@@ -119,9 +68,12 @@ public struct ACPTranslation: Sendable {
         case .promptCompleted(let result):
             if !result.sessionID.isEmpty { sessionID = result.sessionID }
             usage.adopt(turnUsage: result.raw["usage"])
+            usage.costUSD = turnCost()
             var events = flushOpenBlocks()
             events.append(.result(self.result(for: result)))
             tools.removeAll()
+            toolNames.removeAll()
+            unannounced.removeAll()
             return events
 
         case .closed(let reason):
@@ -133,10 +85,23 @@ public struct ACPTranslation: Sendable {
         }
     }
 
+    public mutating func beginTurn() {
+        costAtTurnStart = reportedCost ?? costAtTurnStart
+    }
+
     public mutating func finishInterruptedTurn() -> [AgentEvent] {
         let events = flushOpenBlocks()
         tools.removeAll()
+        toolNames.removeAll()
+        unannounced.removeAll()
         return events
+    }
+
+    private mutating func turnCost() -> Double {
+        guard context.countsAgentCost, let reportedCost else { return 0 }
+        let spent = max(0, reportedCost - costAtTurnStart)
+        costAtTurnStart = reportedCost
+        return spent
     }
 
     private mutating func updateEvents(_ update: ACPSessionUpdate) -> [AgentEvent] {
@@ -156,50 +121,75 @@ public struct ACPTranslation: Sendable {
             return [.streamDelta(.thinking(chunk))]
 
         case .toolCall(let call):
-            var events = flushOpenBlocks()
+            let events = flushOpenBlocks()
             tools[call.id] = merged(call, onto: tools[call.id])
             let stored = tools[call.id] ?? call
-            let input = Self.input(for: stored)
-            let name = Self.toolName(for: stored, kind: context.agentKind)
-            let block = JSONValue.object([
-                "type": .string("tool_use"),
-                "id": .string(stored.id),
-                "name": .string(name),
-                "input": input,
-            ])
-            events.append(.toolUse(AgentToolUse(
-                id: stored.id,
-                name: name,
-                input: input,
-                raw: Self.assistantLine(
-                    blocks: [block],
-                    messageID: stored.id,
-                    model: context.model,
-                    usage: usage,
-                    sessionID: sessionID
-                ),
-                messageID: stored.id,
-                sessionID: sessionID
-            )))
-            if stored.isFinished {
-                events.append(contentsOf: toolResult(for: stored))
+            guard Self.isSpecDriven(context.agentKind) else {
+                return events + announce(stored, named: Self.toolName(for: stored, kind: context.agentKind))
             }
-            return events
+            return events + reveal(stored)
 
         case .toolCallUpdate(let call):
+            let isNew = tools[call.id] == nil
             let stored = merged(call, onto: tools[call.id])
             tools[call.id] = stored
+            if Self.isSpecDriven(context.agentKind), isNew || unannounced.contains(call.id) {
+                let events = reveal(stored)
+                return events.isEmpty ? [] : flushOpenBlocks() + events
+            }
             guard stored.isFinished else { return [] }
             return toolResult(for: stored)
 
-        case .usage(let used, let size):
+        case .usage(let used, let size, let cost):
             usage.inputTokens = used
             usage.contextTokens = size
+            if let dollars = cost?.dollars { reportedCost = dollars }
             return []
 
-        case .other:
+        case .availableCommands, .configOptions, .other:
             return []
         }
+    }
+
+    private mutating func reveal(_ stored: ACPToolCall) -> [AgentEvent] {
+        let named = Self.toolName(for: stored, kind: context.agentKind)
+        if toolNames[stored.id] == nil || toolNames[stored.id]?.hasPrefix("\(context.agentKind.label).") == true {
+            toolNames[stored.id] = named
+        }
+        guard Self.isDescribed(stored) || stored.isFinished else {
+            unannounced.insert(stored.id)
+            return []
+        }
+        unannounced.remove(stored.id)
+        return announce(stored, named: toolNames[stored.id] ?? named)
+    }
+
+    private func announce(_ stored: ACPToolCall, named name: String) -> [AgentEvent] {
+        let input = Self.input(for: stored)
+        let block = JSONValue.object([
+            "type": .string("tool_use"),
+            "id": .string(stored.id),
+            "name": .string(name),
+            "input": input,
+        ])
+        var events: [AgentEvent] = [.toolUse(AgentToolUse(
+            id: stored.id,
+            name: name,
+            input: input,
+            raw: Self.assistantLine(
+                blocks: [block],
+                messageID: stored.id,
+                model: context.model,
+                usage: usage,
+                sessionID: sessionID
+            ),
+            messageID: stored.id,
+            sessionID: sessionID
+        ))]
+        if stored.isFinished {
+            events.append(contentsOf: toolResult(for: stored))
+        }
+        return events
     }
 
     private mutating func flushOpenBlocks() -> [AgentEvent] {
@@ -283,6 +273,7 @@ public struct ACPTranslation: Sendable {
             rawOutput: incoming.rawOutput.isNull ? existing.rawOutput : incoming.rawOutput,
             contentText: incoming.contentText.isEmpty ? existing.contentText : incoming.contentText,
             path: incoming.path.isEmpty ? existing.path : incoming.path,
+            diff: incoming.diff ?? existing.diff,
             json: incoming.json
         )
     }
@@ -385,6 +376,9 @@ public struct ACPTranslation: Sendable {
             result["modelUsage"] = .object([
                 model: .object(["contextWindow": .integer(usage.contextTokens)]),
             ])
+        }
+        if usage.costUSD > 0 {
+            result["total_cost_usd"] = .number(usage.costUSD)
         }
         return line(.object(result))
     }

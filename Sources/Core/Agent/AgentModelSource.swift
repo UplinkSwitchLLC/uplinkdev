@@ -53,8 +53,8 @@ public struct AgentModelSource: Sendable {
         accounts: [AgentKind: AgentAccountHome] = [:],
         gateway: GatewayService? = nil
     ) -> [AgentKind: AgentModelSource] {
-        var sources = cliSources(store: store, accounts: accounts)
         let offered: @Sendable () -> [AgentModel] = { gateway?.agentModels() ?? [] }
+        var sources = cliSources(store: store, accounts: accounts, gatewayModels: offered)
         for kind in gatewayKinds {
             let own = sources[kind] ?? gatewayOnly(kind, store: store)
             sources[kind] = own.adding(offered)
@@ -73,12 +73,16 @@ public struct AgentModelSource: Sendable {
 
     static func cliSources(
         store: Store?,
-        accounts: [AgentKind: AgentAccountHome]
+        accounts: [AgentKind: AgentAccountHome],
+        gatewayModels: @escaping @Sendable () -> [AgentModel] = CustomAgentModelCatalog.noGateway
     ) -> [AgentKind: AgentModelSource] {
         let claude = ClaudeModelSource.live(path: accounts[.claudeCode]?.identityPath.path)
         let codex = CodexModelCatalog.live(account: accounts[.codex])
         let grok = GrokModelCatalog.live(store: store, account: accounts[.grok])
         let antigravity = AntigravityModelCatalog.live(store: store)
+        let kilo = KiloModelCatalog.live(store: store, account: accounts[.kilo])
+        let openCode = OpenCodeModelCatalog.live(store: store, account: accounts[.openCode])
+        let custom = CustomAgentModelCatalog.live(store: store, gatewayModels: gatewayModels)
         return [
             .claudeCode: AgentModelSource(
                 models: { try await claude.models() },
@@ -99,13 +103,28 @@ public struct AgentModelSource: Sendable {
                 invalidate: { await antigravity.invalidate() },
                 isInstalled: { await isInstalled(.antigravity, store: store) }
             ),
+            .kilo: AgentModelSource(
+                models: { try await kilo.models().map(\.agentModel) },
+                invalidate: { await kilo.invalidate() },
+                isInstalled: { await isInstalled(.kilo, store: store) }
+            ),
+            .openCode: AgentModelSource(
+                models: { try await openCode.models().map(\.agentModel) },
+                invalidate: { await openCode.invalidate() },
+                isInstalled: { await isInstalled(.openCode, store: store) }
+            ),
+            .custom: AgentModelSource(
+                models: { await custom.models() },
+                invalidate: { await custom.invalidate() },
+                isInstalled: { await CustomAgentList.anyInstalled(in: store) }
+            ),
         ]
     }
 
     public static func followsExecutablePath(_ kind: AgentKind) -> Bool {
         switch kind {
-        case .grok, .antigravity: true
-        case .claudeCode, .codex, .cursor, .openCode, .pi, .kilo, .native, .custom: false
+        case .grok, .antigravity, .kilo, .openCode: true
+        case .claudeCode, .codex, .cursor, .pi, .native, .custom: false
         }
     }
 

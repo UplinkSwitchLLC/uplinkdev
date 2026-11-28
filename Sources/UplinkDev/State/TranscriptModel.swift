@@ -1729,7 +1729,9 @@ final class TranscriptModel {
                 bridge: bridge?.attachment,
                 account: account,
                 gitHub: gitHub,
-                gateway: gateway
+                gateway: gateway ?? CustomAgentModel.gatewaySession(session).flatMap {
+                    GatewayModel.shared.service?.launch(for: $0)
+                }
             )
         case .pi:
             return PiRunner(

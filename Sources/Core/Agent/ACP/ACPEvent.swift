@@ -23,22 +23,38 @@ public struct ACPSession: Sendable, Hashable {
     public let id: String
     public let models: [ACPModel]
     public let currentModelID: String
+    public let configOptions: [ACPConfigOption]
     public let raw: Data
 
-    public init(id: String, models: [ACPModel] = [], currentModelID: String = "", raw: Data = Data()) {
+    public init(
+        id: String,
+        models: [ACPModel] = [],
+        currentModelID: String = "",
+        configOptions: [ACPConfigOption] = [],
+        raw: Data = Data()
+    ) {
         self.id = id
         self.models = models
         self.currentModelID = currentModelID
+        self.configOptions = configOptions
         self.raw = raw
     }
 
-    public static func decode(_ json: JSONValue, raw: Data = Data()) -> ACPSession? {
-        guard let id = json["sessionId"]?.stringValue, !id.isEmpty else { return nil }
+    public var modes: [ACPConfigOption.Choice] { configOptions.modeOption?.choices ?? [] }
+
+    public var currentModeID: String { configOptions.modeOption?.currentValue ?? "" }
+
+    public static func decode(_ json: JSONValue, raw: Data = Data(), sessionID: String? = nil) -> ACPSession? {
+        guard let id = json["sessionId"]?.stringValue ?? sessionID, !id.isEmpty else { return nil }
+        let options = ACPConfigOption.decodeList(json["configOptions"])
         let modelsJSON = json["models"] ?? json["_meta"]?["modelState"] ?? .null
+        let listed = ACPModel.decodeList(modelsJSON)
+        let modelOption = listed.isEmpty ? options.modelOption : nil
         return ACPSession(
             id: id,
-            models: ACPModel.decodeList(modelsJSON),
-            currentModelID: modelsJSON["currentModelId"]?.stringValue ?? "",
+            models: modelOption?.models ?? listed,
+            currentModelID: modelOption?.currentValue ?? modelsJSON["currentModelId"]?.stringValue ?? "",
+            configOptions: options,
             raw: raw
         )
     }
@@ -50,7 +66,9 @@ public struct ACPSessionUpdate: Sendable, Hashable {
         case thought(String)
         case toolCall(ACPToolCall)
         case toolCallUpdate(ACPToolCall)
-        case usage(used: Int, size: Int)
+        case usage(used: Int, size: Int, cost: ACPCost?)
+        case availableCommands([ACPCommand])
+        case configOptions([ACPConfigOption])
         case other(String)
     }
 
@@ -75,8 +93,13 @@ public struct ACPSessionUpdate: Sendable, Hashable {
         case "usage_update":
             kind = .usage(
                 used: update["used"]?.intValue ?? 0,
-                size: update["size"]?.intValue ?? 0
+                size: update["size"]?.intValue ?? 0,
+                cost: ACPCost.decode(update["cost"])
             )
+        case "available_commands_update":
+            kind = .availableCommands(ACPCommand.decodeList(update["availableCommands"]))
+        case "config_option_update":
+            kind = .configOptions(ACPConfigOption.decodeList(update["configOptions"]))
         default:
             kind = .other(type)
         }
@@ -98,14 +121,20 @@ public struct ACPToolCall: Sendable, Hashable {
     public let rawOutput: JSONValue
     public let contentText: String
     public let path: String
+    public let diff: ACPDiff?
     public let json: JSONValue
 
     public static func decode(_ json: JSONValue, isUpdate: Bool) -> ACPToolCall {
         let locations = json["locations"]?.arrayValue ?? []
-        let path = json["rawInput"]?["path"]?.stringValue
-            ?? json["rawInput"]?["file_path"]?.stringValue
-            ?? json["rawInput"]?["Path"]?.stringValue
+        let diff = ACPDiff.first(in: json["content"])
+        let input = json["rawInput"]
+        let path = input?["path"]?.stringValue
+            ?? input?["file_path"]?.stringValue
+            ?? input?["Path"]?.stringValue
+            ?? input?["filePath"]?.stringValue
+            ?? input?["filepath"]?.stringValue
             ?? locations.first?["path"]?.stringValue
+            ?? diff?.path
             ?? ""
         return ACPToolCall(
             id: json["toolCallId"]?.stringValue ?? "",
@@ -117,6 +146,7 @@ public struct ACPToolCall: Sendable, Hashable {
             rawOutput: json["rawOutput"] ?? .null,
             contentText: contentText(json["content"]),
             path: path,
+            diff: diff,
             json: json
         )
     }

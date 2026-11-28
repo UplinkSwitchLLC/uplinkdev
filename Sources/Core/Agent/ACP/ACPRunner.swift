@@ -19,6 +19,8 @@ public actor ACPRunner: SessionRunner {
     private var connectionGeneration: UInt64 = 0
     private var permissionConnectionID = UUID()
     private var launchedAlwaysApproving = false
+    private var launchedKey: ACPLaunchKey?
+    private var speaking: ACPDialect
 
     private let grants: SessionGrants
     private var orchestrates = false
@@ -27,7 +29,7 @@ public actor ACPRunner: SessionRunner {
     private var lastContextWindow: Int?
     private let gateway: GatewayLaunch?
     private var wireModel: String {
-        gateway.map(dialect.model(for:)) ?? ModelIdentifier.resolve(session.model).model
+        gateway.map(speaking.model(for:)) ?? speaking.wireModel(fromSessionModel: session.model)
     }
 
     private var approvals: [String: ACPPermissionRequest] = [:]
@@ -59,6 +61,7 @@ public actor ACPRunner: SessionRunner {
     ) {
         self.gateway = gateway
         self.dialect = dialect
+        self.speaking = dialect
         self.workspacePath = workspacePath
         self.sessionID = session.id
         self.session = session
@@ -71,9 +74,10 @@ public actor ACPRunner: SessionRunner {
         self.grants = SessionGrants(store: store, workspaceID: session.workspaceID)
         self.translation = ACPTranslation(context: ACPTranslation.Context(
             agentKind: dialect.kind,
-            model: ModelIdentifier.resolve(session.model).model,
+            model: dialect.wireModel(fromSessionModel: session.model),
             cwd: workspacePath,
-            permissionMode: session.permissionMode.cliValue
+            permissionMode: session.permissionMode.cliValue,
+            countsAgentCost: gateway == nil && ACPTranslation.isSpecDriven(dialect.kind)
         ))
     }
 
@@ -110,6 +114,9 @@ public actor ACPRunner: SessionRunner {
         guard sendsInFlight == 0, !session.state.isMidTurn, pending.isEmpty,
               !sink.hasBackgroundWork, sink.lastActivity == lastActivity else { return false }
         wasEvicted = true
+        if ACPTranslation.isSpecDriven(dialect.kind), let acpSessionID {
+            await client?.closeSession(acpSessionID)
+        }
         terminateNow()
         return true
     }
@@ -162,6 +169,7 @@ public actor ACPRunner: SessionRunner {
         )
         announcesRole = false
         segment.promptSent(asSteer: false, carriedDelta: prompt != sidePrompt)
+        translation.beginTurn()
         let promptID = try await client.beginPrompt(sessionID: acpSessionID, text: spoken)
         if let deliveryID { try await store.acceptDelivery(id: deliveryID, providerTurnID: promptID.turnID) }
         guard handle.begin(turnID: promptID.turnID, generation: generation) else {
@@ -238,17 +246,24 @@ public actor ACPRunner: SessionRunner {
     private func connected() async throws -> ACPClient {
         let alwaysApproves = permissionMode == .bypassPermissions
         if let client {
-            if client.isProcessAlive, await client.isClosed == false, launchedAlwaysApproving == alwaysApproves {
+            if client.isProcessAlive, await client.isClosed == false, launchedKey == launchKey(alwaysApproves) {
                 return client
             }
             await dropConnection()
         }
 
+        if dialect.kind == .custom {
+            let registered = await CustomAgentList.load(from: store)
+            guard let agent = registered.agent(forModel: session.model) else {
+                throw CustomAgentError.notRegistered(model: session.model)
+            }
+            speaking = .custom(agent)
+        }
         await LoginShellPath.ready()
         let stored = try? await store.setting(AgentCatalog.executablePathSettingKey(dialect.kind))
         let client = makeClient(ACPClient.Configuration(
-            dialect: dialect,
-            executable: AgentCatalog.executable(for: dialect.kind, override: stored),
+            dialect: speaking,
+            executable: speaking.executable(override: stored),
             cwd: workspacePath,
             account: account,
             clientName: "UplinkDev",
@@ -258,10 +273,13 @@ public actor ACPRunner: SessionRunner {
             effort: session.effort,
             alwaysApprove: alwaysApproves,
             asksEveryCall: orchestrates,
-            extraEnvironment: dialect.environment(for: gateway)
+            extraEnvironment: speaking.environment(
+                for: gateway, permissionMode: permissionMode, asksEveryCall: orchestrates
+            )
         ))
         self.client = client
         launchedAlwaysApproving = alwaysApproves
+        launchedKey = launchKey(alwaysApproves)
         permissionConnectionID = UUID()
         connection.attach(client)
         let events = client.events
@@ -327,16 +345,26 @@ public actor ACPRunner: SessionRunner {
         OrchestratorToolGuard.permissionMode(session.permissionMode, orchestrates: orchestrates)
     }
 
+    private func launchKey(_ alwaysApproves: Bool) -> ACPLaunchKey {
+        ACPLaunchKey(
+            alwaysApproves: alwaysApproves,
+            permission: speaking.inlinePermissions
+                ? ACPInlineConfiguration.permission(for: permissionMode, asksEveryCall: orchestrates)
+                : nil,
+            flagModel: speaking.modelSelection == .launchFlag ? wireModel : nil
+        )
+    }
+
     private func applyComposerSettings(on client: ACPClient, sessionID: String) async throws {
         let model = wireModel
-        if !model.isEmpty {
+        if speaking.modelSelection == .configOption, !model.isEmpty {
             try await applyConfigOption(on: client, sessionID: sessionID, configID: "model", value: model)
             translation.context.model = model
         }
-        if let effortOption = dialect.effortOption, !session.effort.isEmpty {
+        if let effortOption = speaking.effortOption, !session.effort.isEmpty {
             try await applyConfigOption(on: client, sessionID: sessionID, configID: effortOption, value: session.effort)
         }
-        if let mode = dialect.mode(for: permissionMode, asksEveryCall: orchestrates) {
+        if let mode = speaking.mode(for: permissionMode, asksEveryCall: orchestrates) {
             try await applyConfigOption(
                 on: client, sessionID: sessionID, configID: "mode", value: mode, isRequired: orchestrates
             )
@@ -410,6 +438,7 @@ public actor ACPRunner: SessionRunner {
             session = session.with {
                 $0.inputTokens += result.usage.inputTokens
                 $0.outputTokens += result.usage.outputTokens
+                $0.costUSD += result.usage.costUSD
                 if result.usage.contextTokens > 0 { $0.contextTokens = result.usage.contextTokens }
             }
             await save(session)
@@ -433,6 +462,12 @@ public actor ACPRunner: SessionRunner {
 
     private func ask(_ request: ACPPermissionRequest) async {
         let ask = ACPPermission.ask(for: request, kind: dialect.kind, connectionID: permissionConnectionID)
+        let bypassed = speaking.answersAsksWhenBypassing && launchedAlwaysApproving && !orchestrates
+        if bypassed, await grants.refusal(toolName: ask.toolName, input: ask.input) == nil {
+            await persist(kind: .system, payload: ask.raw)
+            await write(answerTo: ask, decision: .allow(scope: .once), request: request)
+            return
+        }
         if await grants.answersItself(toolName: ask.toolName, input: ask.input) {
             await persist(kind: .system, payload: ask.raw)
             await write(answerTo: ask, decision: .allow(scope: .once), request: request)
@@ -555,6 +590,7 @@ public actor ACPRunner: SessionRunner {
                 $0.state = session.state
                 $0.inputTokens = session.inputTokens
                 $0.outputTokens = session.outputTokens
+                $0.costUSD = session.costUSD
                 $0.contextTokens = session.contextTokens
                 $0.updatedAt = session.updatedAt
             }

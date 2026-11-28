@@ -76,6 +76,10 @@ public actor ACPClient {
     private var closedReason: String?
     private var advertised: [ACPModel] = []
     private var currentModelID = ""
+    private var capabilities = ACPAgentCapabilities()
+    private var options: [ACPConfigOption] = []
+    private var commands: [ACPCommand] = []
+    private var replaying: Set<String> = []
 
     private var stderrTail: [String] = []
     private static let stderrTailLimit = 40
@@ -118,6 +122,16 @@ public actor ACPClient {
 
     public func advertisedModels() -> [ACPModel] { advertised }
 
+    public func agentCapabilities() -> ACPAgentCapabilities { capabilities }
+
+    public func configOptions() -> [ACPConfigOption] { options }
+
+    public func availableCommands() -> [ACPCommand] { commands }
+
+    public var currentModel: String { currentModelID }
+
+    public var currentMode: String { options.modeOption?.currentValue ?? "" }
+
     public static let requestTimeout = Duration.seconds(120)
 
     public func start(timeout: Duration = ACPClient.requestTimeout) async throws {
@@ -147,6 +161,7 @@ public actor ACPClient {
         let modelState = result["_meta"]?["modelState"] ?? .null
         advertised = ACPModel.decodeList(modelState)
         currentModelID = modelState["currentModelId"]?.stringValue ?? ""
+        capabilities = ACPAgentCapabilities.decode(result)
         notify("initialized", params: .object([:]))
         handshakeCompleted = true
     }
@@ -224,8 +239,22 @@ public actor ACPClient {
         guard let session = ACPSession.decode(result) else {
             throw ACPClientError.unexpectedResult(method: "session/new")
         }
-        if !session.models.isEmpty { advertised = session.models }
+        adopt(session)
         return session
+    }
+
+    private func adopt(_ session: ACPSession) {
+        if !session.models.isEmpty { advertised = session.models }
+        if !session.currentModelID.isEmpty { currentModelID = session.currentModelID }
+        if !session.configOptions.isEmpty { options = session.configOptions }
+    }
+
+    private func adopt(_ configOptions: [ACPConfigOption]) {
+        guard !configOptions.isEmpty else { return }
+        options = configOptions
+        guard let model = configOptions.modelOption else { return }
+        if !model.choices.isEmpty { advertised = model.models }
+        if !model.currentValue.isEmpty { currentModelID = model.currentValue }
     }
 
     public func resumeSession(
@@ -234,25 +263,32 @@ public actor ACPClient {
         mcpServers: [JSONValue] = [],
         permissionMode: PermissionMode = .auto
     ) async throws -> ACPSession {
-        let result = try await send("session/resume", params: sessionParams(
+        let method = capabilities.resumeMethod
+        if method == .load { replaying.insert(sessionID) }
+        defer { replaying.remove(sessionID) }
+        let result = try await send(method.rawValue, params: sessionParams(
             sessionID: sessionID,
             cwd: cwd,
             mcpServers: mcpServers,
             permissionMode: permissionMode
         ))
-        if let session = ACPSession.decode(result) {
-            if !session.models.isEmpty { advertised = session.models }
+        if let session = ACPSession.decode(result, sessionID: sessionID) {
+            adopt(session)
             return session
         }
-        return ACPSession(id: sessionID, models: advertised, currentModelID: currentModelID)
+        return ACPSession(id: sessionID, models: advertised, currentModelID: currentModelID, configOptions: options)
     }
 
-    public func setConfigOption(sessionID: String, configID: String, value: String) async throws {
-        _ = try await send("session/set_config_option", params: .object([
+    @discardableResult
+    public func setConfigOption(sessionID: String, configID: String, value: String) async throws -> [ACPConfigOption] {
+        let result = try await send("session/set_config_option", params: .object([
             "sessionId": .string(sessionID),
             "configId": .string(configID),
             "value": configuration.dialect.configValue(value),
         ]))
+        let echoed = ACPConfigOption.decodeList(result["configOptions"])
+        adopt(echoed)
+        return echoed
     }
 
     @discardableResult
@@ -281,6 +317,7 @@ public actor ACPClient {
     }
 
     public func closeSession(_ sessionID: String) async {
+        guard capabilities.closesSessions || !ACPTranslation.isSpecDriven(configuration.dialect.kind) else { return }
         _ = try? await send("session/close", params: .object(["sessionId": .string(sessionID)]))
     }
 
@@ -368,6 +405,12 @@ public actor ACPClient {
         case .notification(let notification):
             if notification.method == "session/update",
                let update = ACPSessionUpdate.decode(params: notification.params) {
+                switch update.kind {
+                case .availableCommands(let listed): commands = listed
+                case .configOptions(let listed): adopt(listed)
+                default: break
+                }
+                if replaying.contains(update.sessionID) { return }
                 sink.yield(.update(update))
             } else {
                 sink.yield(.unknown(method: notification.method, raw: notification.raw))
