@@ -51,6 +51,7 @@ struct WireInspectorBody: View {
                 if let record = records.first(where: { $0.id == selected }) {
                     Hairline()
                     WireRequestDetail(record: record, isCapturing: isCapturing)
+                        .equatable()
                         .frame(minHeight: 180, idealHeight: 280)
                 }
             }
@@ -153,7 +154,7 @@ private struct WireRequestRow: View {
     }
 }
 
-private struct WireRequestDetail: View {
+private struct WireRequestDetail: View, Equatable {
     let record: GatewayRequestRecord
     let isCapturing: Bool
 
@@ -166,8 +167,13 @@ private struct WireRequestDetail: View {
         var id: String { rawValue }
     }
 
+    nonisolated static func == (left: WireRequestDetail, right: WireRequestDetail) -> Bool {
+        left.record == right.record && left.isCapturing == right.isCapturing
+    }
+
     var body: some View {
         let row = WireInspectorRow(record)
+        let text = WireInspectorRow.pretty(side == .request ? record.requestBody : record.responseBody)
         VStack(alignment: .leading, spacing: 0) {
             if !row.detail.isEmpty {
                 VStack(alignment: .leading, spacing: Metrics.spacingSmall) {
@@ -205,10 +211,6 @@ private struct WireRequestDetail: View {
                     .padding(InspectorLayout.inset)
             }
         }
-    }
-
-    private var text: String {
-        WireInspectorRow.pretty(side == .request ? record.requestBody : record.responseBody)
     }
 
     private var placeholder: String {

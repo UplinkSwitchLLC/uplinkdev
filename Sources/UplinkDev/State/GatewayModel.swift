@@ -32,9 +32,13 @@ final class GatewayModel {
 
     func start(on store: Store) async {
         guard service == nil else { return }
-        let service = await GatewayService.stored(in: store)
-        self.service = service
         self.store = store
+        await attach(await GatewayService.stored(in: store))
+    }
+
+    func attach(_ service: GatewayService) async {
+        guard self.service == nil else { return }
+        self.service = service
         configuration = service.configuration
         ownerToken = service.tokens.ownerToken
         keyed = Set(configuration.providers.filter { service.secrets.has($0.apiKeyRef) }.map(\.id))
@@ -50,19 +54,23 @@ final class GatewayModel {
         watching.append(Task { [weak self] in
             for await _ in service.telemetry.updates() {
                 try? await Task.sleep(for: .milliseconds(250))
-                self?.revision += 1
-                self?.activeWorkspaces = Set(await service.telemetry.all().compactMap(\.caller.workspaceID))
-                await self?.refreshSpend()
+                let active = Set(await service.telemetry.all().compactMap(\.caller.workspaceID))
+                guard let self else { return }
+                revision += 1
+                if active != activeWorkspaces { activeWorkspaces = active }
+                await refreshSpend()
             }
         })
     }
 
-    func stop() {
+    func stop() async {
         for task in watching { task.cancel() }
         watching = []
+        let service = service
+        self.service = nil
         service?.stop()
-        service = nil
         status = GatewayStatus(preferredPort: configuration.port)
+        await service?.spend.flush()
     }
 
     func dismissSaveFailure() {
@@ -200,6 +208,7 @@ final class GatewayModel {
 
     private func refreshSpend() async {
         guard let service else { return }
-        spentToday = await service.spend.snapshot().spent(on: GatewayBudgetLedger.day(of: Date()))
+        let spent = await service.spend.snapshot().spent(on: GatewayBudgetLedger.day(of: Date()))
+        if spent != spentToday { spentToday = spent }
     }
 }
