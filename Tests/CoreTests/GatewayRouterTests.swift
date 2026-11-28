@@ -218,16 +218,40 @@ struct GatewayRouterTests {
         #expect(GatewayBudget.dollars(0.0042) == "$0.0042")
     }
 
-    @Test("spend is persisted through the closure it was given each time something is charged")
+    @Test("spend is persisted through the closure it was given, and a flush writes what is not yet saved")
     func spendPersists() async {
         let saved = SavedLedgers()
-        let spend = GatewaySpend(persist: { await saved.add($0) })
+        let spend = GatewaySpend(persistAfter: .seconds(60), persist: { await saved.add($0) })
         await spend.charge(0.5, to: .workspace(WorkspaceID("w1")), day: "d")
         await spend.charge(0, to: .workspace(WorkspaceID("w1")), day: "d")
         await spend.charge(0.25, to: .owner, day: "d")
-        #expect(await saved.all.count == 2)
+        #expect(await saved.all.isEmpty)
+        #expect(await spend.hasUnsavedSpend)
+        await spend.flush()
+        let snapshot = await spend.snapshot()
+        #expect(await saved.all == [snapshot])
+        #expect(await spend.hasUnsavedSpend == false)
+        await spend.flush()
+        #expect(await saved.all.count == 1)
         #expect(await spend.snapshot().spent(on: "d") == 0.75)
         #expect(await spend.snapshot().spent(by: GatewayBudgetLedger.ownerKey, on: "d") == 0.25)
+    }
+
+    @Test("a burst of charged requests is one settings write, not one per request, and the write holds all of them")
+    func spendWritesCoalesce() async {
+        let saved = SavedLedgers()
+        let spend = GatewaySpend(persistAfter: .milliseconds(100), persist: { await saved.add($0) })
+        for index in 0 ..< 400 {
+            await spend.charge(0.01, to: .workspace(WorkspaceID("w\(index % 8)")), day: "d")
+        }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while await saved.all.isEmpty, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
+        try? await Task.sleep(for: .milliseconds(300))
+        let writes = await saved.all
+        let snapshot = await spend.snapshot()
+        #expect(writes.count == 1)
+        #expect(writes.last == snapshot)
+        #expect(abs((writes.last?.spent(on: "d") ?? 0) - 4) < 1e-9)
     }
 
     @Test("a workspace token names its workspace, is stable until revoked, and no two are alike")
