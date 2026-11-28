@@ -118,7 +118,7 @@ enum GatewayProbe {
         let configuration = configuration
         let list = records
         return [
-            Scene(name: "settings", size: CGSize(width: 720, height: 1_180), view: AnyView(
+            Scene(name: "settings", size: CGSize(width: 720, height: 1_620), view: AnyView(
                 GatewaySettingsView().environment(AppModel())
             )),
             Scene(name: "provider-editor", size: CGSize(width: 560, height: 680), view: AnyView(

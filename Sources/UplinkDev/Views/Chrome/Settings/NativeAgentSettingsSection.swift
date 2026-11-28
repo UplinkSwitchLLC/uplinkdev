@@ -4,7 +4,7 @@ import SwiftUI
 struct NativeAgentSettingsSection: View {
     @Environment(AppModel.self) private var app
 
-    @State private var prompt = ""
+    @State private var prompt = NativeSystemPrompt.defaultText
     @State private var rounds = NativeRoundLimit.defaultLimit
     @State private var isLoaded = false
     @State private var failure: String?
