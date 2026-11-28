@@ -300,6 +300,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     Spend/          what the agents cost: the transcripts, the prices, and the board over them
     System/         this Mac: the shell, notifications, updates, other applications
     Support/        small things with no subject of their own
+    ComputerUse/    an agent seeing and acting in another app's window: the switch, the policy, the tools
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,

@@ -371,6 +371,11 @@ struct AppCommands: Commands {
                 (composerTranscript ?? subjectModel?.activeTranscript)?.stop()
             }
             .disabled((composerTranscript ?? subjectModel?.activeTranscript)?.isRunning != true)
+
+            MenuCommand(.stopComputerUse) {
+                Task { await ComputerUseModel.shared.stopEverywhere() }
+            }
+            .disabled(ComputerUseModel.shared.on.isEmpty)
         }
 
         Group {

@@ -11,6 +11,8 @@ extension AppModel {
             guard let self else { return .refused("UplinkDev is still starting up.") }
             return await self.driveTerminalForBridge(command, in: workspaceID)
         }
+        let computer = ComputerUseModel.shared.control
+        let desk = ComputerUseModel.drive
 
         return BridgeToolbox(handlers: BridgeToolbox.standard.handlers + [
             WorkspaceStartTool { [weak self] order, project, identity, origin in
@@ -119,6 +121,13 @@ extension AppModel {
                 guard let self else { return .refused("UplinkDev is still starting up.") }
                 return await self.deliverWorkspaceMessage(message)
             },
+            ComputerWindowsTool(computer, desk),
+            ComputerScreenshotTool(computer, desk),
+            ComputerTreeTool(computer, desk),
+            ComputerClickTool(computer, desk),
+            ComputerTypeTool(computer, desk),
+            ComputerKeyTool(computer, desk),
+            ComputerScrollTool(computer, desk),
         ])
     }
 
