@@ -223,9 +223,14 @@ Mac that holds the Developer ID and the `notarytool` profile, from a commit alre
 ./Tools/release.sh --no-dmg                      # signed, notarised and stapled dist/UplinkDev-<version>.zip
 cp dist/UplinkDev-<version>.zip dist/uplinkdev_<version>_aarch64.zip
 shasum -a 256 dist/uplinkdev_<version>_aarch64.zip
-gh release create v<version> dist/uplinkdev_<version>_aarch64.zip \
-  --repo UplinkSwitchLLC/uplinkdev --target <full sha on main> --title "UplinkDev <version>" --notes-file <notes>
+git tag -a v<version> <sha on main> -m "UplinkDev <version>" && git push origin v<version>
+~/.ops/bin/github-mirror-sync uplinkdev            # or wait for the half-hourly run
+gh release create v<version> dist/uplinkdev_<version>_aarch64.zip --verify-tag \
+  --repo UplinkSwitchLLC/uplinkdev --title "UplinkDev <version>" --notes-file <notes>
 ```
+
+The tag is pushed to GitLab first and reaches GitHub through the mirror, which deletes on GitHub any
+tag GitLab does not have; a tag made by `gh release create` alone would be pruned on the next run.
 
 The version is `CFBundleShortVersionString` in `Resources/Info.plist`, raised in the merge request
 before the release. The notes say what changed, the requirements, the checksum, and that macOS
