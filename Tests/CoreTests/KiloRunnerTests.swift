@@ -113,6 +113,8 @@ struct KiloRunnerTests {
         #expect(configValues(box).map(\.1) == [.string("easycli/gpt-6-sol"), .string("code")])
 
         box.process.emit(KiloWire.availableCommands)
+        await waitUntil("the commands kept", within: .seconds(2)) { await !runner.availableCommands().isEmpty }
+        #expect(await runner.availableCommands().map(\.name) == ["21st-ui", "accessibility-review"])
         box.process.emit(KiloWire.update(.object([
             "sessionUpdate": .string("agent_thought_chunk"), "content": .object(["type": .string("text"), "text": .string("Look first.")]),
         ])))

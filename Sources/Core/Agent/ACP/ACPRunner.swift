@@ -95,6 +95,10 @@ public actor ACPRunner: SessionRunner {
 
     public var currentSession: Session { session }
 
+    public func availableCommands() async -> [ACPCommand] {
+        await client?.availableCommands() ?? []
+    }
+
     public var lastPersistenceFailure: String? { trouble.lastSentence }
 
     public var persistenceFailureCount: Int { trouble.failures }
