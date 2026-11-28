@@ -109,6 +109,7 @@ The window:
 - [docs/PROFILES.md](docs/PROFILES.md): the groups of projects the window shows one at a time
 - [docs/PREVIEW-APPS.md](docs/PREVIEW-APPS.md): the preview app every worktree can build, and how it
   and the `make dev` copy stay apart from the app you are running
+- [docs/WINDOW-GROUND.md](docs/WINDOW-GROUND.md): the Liquid Glass behind the main window
 - [docs/EDITOR.md](docs/EDITOR.md), [docs/MENUS.md](docs/MENUS.md), [docs/CRASH-REPORTING.md](docs/CRASH-REPORTING.md): the code editor, the menus, crash reporting
 - [RELEASING.md](RELEASING.md): signing, notarising and publishing a release
 

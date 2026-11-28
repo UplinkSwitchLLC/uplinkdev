@@ -4,6 +4,7 @@ import Core
 
 struct AppearanceSettingsView: View {
     @AppStorage("appearance") private var appearance = "system"
+    @AppStorage(WindowGround.defaultsKey) private var windowGround = WindowGround.standard.rawValue
     @AppStorage(ChatTextSize.defaultsKey) private var chatTextSize = ChatTextSize.defaultChoice
     @AppStorage(ChatFont.defaultsKey) private var chatFontID = ChatFont.standardID
     @AppStorage(ChatLineHeight.defaultsKey) private var chatLineHeight = ChatLineHeight.defaultChoice
@@ -16,6 +17,16 @@ struct AppearanceSettingsView: View {
                     Text("Dark").tag("dark")
                 }
                 .pickerStyle(.segmented)
+
+                Picker("Window background", selection: $windowGround) {
+                    ForEach(WindowGround.allCases) { ground in
+                        Text(ground.title).tag(ground.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Text(WindowGround.footnote)
+                    .settingsFootnote()
             }
 
             FileIconsSettingsSection()

@@ -1,0 +1,33 @@
+import Testing
+@testable import Core
+
+@Suite("The window's ground: glass or solid")
+struct WindowGroundTests {
+    @Test("nothing stored is Liquid Glass, a stored choice is kept, and an unknown one falls back")
+    func stored() {
+        #expect(WindowGround.shown(stored: nil, reduceTransparency: false) == .glass)
+        #expect(WindowGround.shown(stored: "glass", reduceTransparency: false) == .glass)
+        #expect(WindowGround.shown(stored: "solid", reduceTransparency: false) == .solid)
+        #expect(WindowGround.shown(stored: "mirror", reduceTransparency: false) == .glass)
+    }
+
+    @Test("Reduce Transparency always gives the solid ground")
+    func reduceTransparency() {
+        for ground in WindowGround.allCases {
+            #expect(WindowGround.shown(stored: ground.rawValue, reduceTransparency: true) == .solid)
+        }
+        #expect(WindowGround.allCases.filter(\.isSeeThrough) == [.glass])
+    }
+
+    @Test("a ground that shows stripes behind it sees through, and one flat colour does not")
+    func reading() {
+        let flat = Array(repeating: WindowGroundSample(red: 0.15, green: 0.15, blue: 0.15), count: 6)
+        #expect(!WindowGroundReading.seesThrough(flat))
+        let tinted = [
+            WindowGroundSample(red: 0.42, green: 0.16, blue: 0.15),
+            WindowGroundSample(red: 0.16, green: 0.17, blue: 0.44),
+        ]
+        #expect(WindowGroundReading.seesThrough(tinted))
+        #expect(WindowGroundReading.spread([]) == 0)
+    }
+}

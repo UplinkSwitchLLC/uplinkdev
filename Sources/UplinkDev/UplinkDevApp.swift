@@ -16,6 +16,7 @@ struct UplinkDevApp: App {
         if MarkdownTableProbe.isRequested { MarkdownTableProbe.runAndExit() }
         if MarkdownSelectionProbe.isRequested { MarkdownSelectionProbe.runAndExit() }
         if MenuBarSpendProbe.isRequested { MenuBarSpendProbe.schedule() }
+        if WindowGroundProbe.isRequested { WindowGroundProbe.schedule() }
         if SpendScreenProbe.isRequested { SpendScreenProbe.runAndExit() }
         if AgentAccountProbe.isRequested { AgentAccountProbe.runAndExit() }
         if MergeConfirmationProbe.isRequested { MergeConfirmationProbe.runAndExit() }
@@ -124,6 +125,7 @@ struct UplinkDevApp: App {
                     minWidth: Self.widths.minimum(withInspector: model.isInspectorPresented),
                     minHeight: 620
                 )
+                .glassWindowGround()
                 .handlesAppURLs(using: model)
                 .reportsAgentActivity(model)
                 .runsBusyPulse(model)
