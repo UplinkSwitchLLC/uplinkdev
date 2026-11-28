@@ -17,6 +17,46 @@ Files are grouped by subject, not into generic helpers or services. Extract a co
 owns a coherent responsibility or removes repeated behaviour. Do not split a file merely to meet
 a line count, or expose private mutable state just to make an extension possible.
 
+## What the fork adds, and where each part lives
+
+Everything below is in `Core` and tested there; the app target holds only its Settings pages, panes
+and the main-actor models that watch it. Each has a document of its own.
+
+| Subsystem | Core directory | What it owns | Document |
+| --- | --- | --- | --- |
+| Embedded gateway | `Gateway/` | the loopback HTTP and SSE server, providers and their Keychain keys, aliases, fallbacks and sticky routing, the four wire codecs, workspace tokens, budgets, the wire inspector's records | `GATEWAY.md` |
+| Harness engine | `Agent/` (`Pi/`, `Native/`, `ACP/`, `Codex/`) | one runner per harness behind `SessionRunner`: Claude Code, Codex, Grok, Antigravity, Cursor, OpenCode, Pi, Kilo, the built-in agent and any ACP agent the owner registers; the Claude account pool | `AGENTS-INTEGRATION.md`, `PI.md`, `KILO.md`, `OPENCODE.md`, `ACP-AGENTS.md`, `NATIVE-AGENT.md`, `ACCOUNT-POOL.md` |
+| MCP hub | `MCP/` | the owner's MCP servers, defined once, switched per workspace, and what each harness is handed at launch | `MCP-HUB.md` |
+| Skills and plugins | `Skills/`, `Transcript/SlashCommand*` | the skills library, importing a Claude plugin from a link, and which slash commands each harness is offered | `SKILLS.md` |
+| Launch presets | `Agent/LaunchPlan*`, `Agent/ModelPreset*` | a saved harness, model, account, MCP servers, skills, base branch and count, and the plan that turns one into N workspaces | `PRESETS.md` |
+| Hand-off | `Transcript/ConversationHandoff*` | moving a chat to another harness in the same worktree with its history and uncommitted diff, verbatim | `CHAT-SEGMENTS.md` |
+| Orchestration | `Orchestration/`, `Bridge/` | a lead starting workers, running their tests, and the cross-model review loop | `ORCHESTRATION.md`, `BRIDGE.md` |
+| Overnight queue | `Queue/` | queued tasks with dependencies, a verification command, retries and account failover, and the Fleet window's briefing | `QUEUE.md` |
+| GitLab | `Forge/GitLab*` | merge requests, pipelines and job logs through `glab`, beside GitHub and Bitbucket | `GITLAB.md` |
+| Computer use | `ComputerUse/` | an agent seeing and acting in another app's window, behind a switch per workspace that is off by default, an allow list and a kill switch | `COMPUTER-USE.md` |
+| Visual checks | `VisualCheck/` | before and after pictures of a page or a window, their comparison, and the report for a description | `VISUAL-CHECKS.md` |
+
+Three rules hold across all of them.
+
+**The gateway changes nothing it was not asked to change.** A request whose client and provider speak
+the same protocol is forwarded as it was written, with only the model name replaced. A translated
+request keeps every tool schema, thinking block and cache marker, and what one protocol cannot say
+in another is named in the request's notes instead of being dropped quietly. No runner and no gateway
+path adds a system prompt of its own or shortens a conversation. `GATEWAY.md` lists the two fields
+the protocols themselves require the gateway to add.
+
+**The fork adds no table and no migration.** Upstream owns the schema and its numbering, and a
+migration here would take the number its next one is going to use. Everything the fork persists is
+JSON under a settings key (`gateway.configuration`, `gateway.spend`, `mcp.servers`,
+`mcp.workspace.<id>`, `agents.claudePool`, `skills.imported`, `queue.tasks`, `queue.result.<id>`,
+`orchestration.review.<id>`, `visual.<id>`), read and written by one type in `Core` each. Secrets
+are never among them: provider keys, the owner's gateway token and MCP secrets are in the Keychain.
+
+**A switch an agent must not flip is saved from exactly one view.** Computer use per workspace, a
+profile's reach over the bridge and commands without asking are each a `Core` type with a private
+key, saved from one settings view, held there by a block in `Tools/house-rules.sh`, and covered by
+the reach suite, which calls every bridge tool and proves the switch is still off.
+
 ## State and concurrency
 
 Lifecycle rules belong in value types with explicit events and outcomes. Existing examples are
@@ -29,6 +69,12 @@ after suspension. The delivery drain has one owner and coalesces competing reque
 conditionally claims each pending delivery. Codex startup uses a cancellation generation so Stop
 cannot be undone by a late connection or turn-start reply. Process factories make these races
 testable without running a paid agent.
+
+The gateway does no work on the main actor. Its listener, connections, router, telemetry and spend
+ledger are actors or value types in `Core`, and the window learns of traffic through a stream that
+keeps only the newest change. A slow client holds its provider back rather than filling memory, and a
+client that goes away cancels the provider. `PERFORMANCE.md` has the measurements under eight
+streaming workspaces and how to rerun them.
 
 ## Database structure
 
