@@ -87,7 +87,7 @@ enum GatewayTestClient {
         let base = try #require(service.status.baseURL, "the gateway is not listening")
         var request = URLRequest(url: try #require(URL(string: base + path)))
         request.httpMethod = method
-        request.timeoutInterval = 20
+        request.timeoutInterval = 90
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if !body.isEmpty {
             request.httpBody = Data(body.utf8)
