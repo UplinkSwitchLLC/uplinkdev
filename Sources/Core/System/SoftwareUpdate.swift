@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SoftwareUpdate {
-    public static let repository = "UplinkSwitchLLC/uplinkdev"
+    public static let repository = AppRepository.slug
 
     public static let latestReleaseURL = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
 
@@ -11,7 +11,7 @@ public enum SoftwareUpdate {
 
     public static let skippedVersionKey = "updates.skippedVersion"
 
-    public static let checksAutomaticallyByDefault = false
+    public static let checksAutomaticallyByDefault = true
 
     public static let checkInterval: TimeInterval = 86_400
 
