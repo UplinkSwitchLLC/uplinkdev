@@ -118,6 +118,13 @@ public actor AgentCatalog {
     }
 
     static func detect(_ kind: AgentKind, override: String?) async -> AgentStatus {
+        if kind.isBuiltIn {
+            return AgentStatus(
+                kind: kind,
+                connection: .connected,
+                details: [AgentDetail(label: "Runs", value: "Inside UplinkDev, on the models of Providers & Gateway")]
+            )
+        }
         await LoginShellPath.ready()
         let configPath = resolvedPath(kind.configPath)
 
@@ -167,6 +174,7 @@ public actor AgentCatalog {
     public static func installedKinds(overrides: [AgentKind: String] = [:]) async -> [AgentKind] {
         await LoginShellPath.ready()
         return AgentKind.allCases.filter { kind in
+            if kind.isBuiltIn { return true }
             let override = overrides[kind]?.trimmingCharacters(in: .whitespaces)
             if let override, !override.isEmpty {
                 return Shell.which(expandingTilde(override)) != nil
@@ -210,7 +218,7 @@ public actor AgentCatalog {
                 timeout: AntigravityModelList.timeout
             )
             details = antigravityDetails(reading: result.map(AntigravityModelList.read), version: version)
-        case .cursor, .openCode:
+        case .cursor, .openCode, .pi, .kilo, .native, .custom:
             details = []
         }
 

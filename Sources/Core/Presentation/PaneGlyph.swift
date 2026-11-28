@@ -27,6 +27,10 @@ public enum PaneGlyph {
         case .antigravity: "atom"
         case .cursor: "cursorarrow"
         case .openCode: "chevron.left.forwardslash.chevron.right"
+        case .pi: "circle.dotted.circle"
+        case .kilo: "k.circle"
+        case .native: "bolt.horizontal.circle"
+        case .custom: "terminal"
         }
     }
 }

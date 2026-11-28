@@ -71,6 +71,8 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
 
     public var isOptional: Bool { self == .bitbucket }
 
+    public static let agentsSetUpInSettings: Set<AgentKind> = [.openCode, .pi, .kilo, .native, .custom]
+
     public static let displayOrder: [SetupTool] = [.git, .claudeCode, .codex, .grok, .antigravity, .gitHub, .bitbucket]
 }
 

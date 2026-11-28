@@ -65,10 +65,17 @@ private func codexAuthFile(
 struct AgentCatalogTests {
     @Test("describes every agent kind")
     func describesKinds() {
-        #expect(AgentKind.allCases.map(\.label) == ["Claude Code", "Codex", "Grok", "Antigravity", "Cursor", "OpenCode"])
-        #expect(AgentKind.allCases.map(\.executableName) == ["claude", "codex", "grok", "agy", "cursor-agent", "opencode"])
-        #expect(AgentKind.allCases.filter(\.canRunWorkspaces) == [.claudeCode, .codex, .grok, .antigravity])
-        #expect(AgentKind.runnableSentence == "Claude Code, Codex, Grok and Antigravity")
+        #expect(AgentKind.allCases.map(\.label) == [
+            "Claude Code", "Codex", "Grok", "Antigravity", "Cursor", "OpenCode", "Pi", "Kilo", "UplinkDev Agent", "Custom agent",
+        ])
+        #expect(AgentKind.allCases.map(\.executableName) == [
+            "claude", "codex", "grok", "agy", "cursor-agent", "opencode", "pi", "kilo", "", "",
+        ])
+        #expect(AgentKind.allCases.filter(\.canRunWorkspaces) == [
+            .claudeCode, .codex, .grok, .antigravity, .openCode, .pi, .kilo, .native, .custom,
+        ])
+        #expect(AgentKind.runnableSentence
+            == "Claude Code, Codex, Grok, Antigravity, OpenCode, Pi, Kilo, UplinkDev Agent and Custom agent")
         #expect(AgentKind.claudeCode.loginCommand == "claude auth login")
         #expect(AgentKind.codex.loginCommand == "codex login")
         #expect(AgentKind.grok.loginCommand == "grok login")

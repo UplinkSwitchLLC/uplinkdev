@@ -58,7 +58,7 @@ public enum TranscriptSources {
             TranscriptSource(
                 provider: provider, home: home, root: home.appending(path: "sessions"), namePrefix: "rollout-"
             )
-        case .grok, .antigravity, .cursor, .openCode:
+        case .grok, .antigravity, .cursor, .openCode, .pi, .kilo, .native, .custom:
             nil
         }
     }

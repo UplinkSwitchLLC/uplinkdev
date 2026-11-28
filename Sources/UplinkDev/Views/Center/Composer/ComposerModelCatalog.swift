@@ -34,7 +34,7 @@ final class ComposerModelCatalog {
     func configure(store: Store) {
         self.store = store
         Task { await ComposerPlanningSupport.shared.refresh(from: store) }
-        sources = AgentModelSource.live(store: store, accounts: accounts)
+        sources = AgentModelSource.live(store: store, accounts: accounts, gateway: GatewayModel.shared.service)
         guard accountsAreKnown else { return }
         followClaudeReports(in: store)
         refresh()
@@ -45,7 +45,7 @@ final class ComposerModelCatalog {
         accountsAreKnown = true
         accounts = adopted
         self.store = store
-        sources = AgentModelSource.live(store: store, accounts: adopted)
+        sources = AgentModelSource.live(store: store, accounts: adopted, gateway: GatewayModel.shared.service)
         followClaudeReports(in: store)
         refresh()
     }

@@ -166,7 +166,8 @@ struct ProfileAccountWordsTests {
         #expect(footer(.grok, in: .initial) == "Unified has no Grok account of its own, "
             + "so its projects run Grok under this Mac's own login.")
         #expect(footer(.cursor, in: akira.id) == nil)
-        #expect(footer(.openCode, in: .initial) == nil)
+        #expect(footer(.openCode, in: .initial) == "Unified has no OpenCode account of its own, "
+            + "so its projects run OpenCode under this Mac's own login.")
     }
 
     @Test("the panel lists only the active profile's accounts and names the projects that chose each")

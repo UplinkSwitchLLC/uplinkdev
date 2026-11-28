@@ -1367,7 +1367,8 @@ final class TranscriptModel {
             bridge: bridge,
             account: account,
             gitHub: gitHub,
-            usesChrome: usesChrome
+            usesChrome: usesChrome,
+            gateway: GatewayModel.shared.service?.launch(for: session)
         )
         self.runner = runner
         runnerFingerprint = AgentRunnerFingerprint(
@@ -1693,7 +1694,8 @@ final class TranscriptModel {
         bridge: BridgeHandle? = nil,
         account: AgentAccountHome? = nil,
         gitHub: GitHubLogin = .thisMac,
-        usesChrome: Bool = false
+        usesChrome: Bool = false,
+        gateway: GatewayLaunch? = nil
     ) -> any SessionRunner {
         switch session.agentKind {
         case .codex:
@@ -1704,21 +1706,32 @@ final class TranscriptModel {
                 segmentID: segmentID,
                 bridge: bridge?.attachment,
                 account: account,
-                gitHub: gitHub
+                gitHub: gitHub,
+                gateway: gateway
             )
-        case .grok, .antigravity:
-            guard let dialect = ACPDialect.speaking(session.agentKind) else { fallthrough }
+        case .grok, .antigravity, .kilo, .openCode, .custom:
             return ACPRunner(
-                dialect: dialect,
+                dialect: ACPDialect.speaking(session.agentKind) ?? .unregistered,
                 workspacePath: workspacePath,
                 session: session,
                 store: store,
                 segmentID: segmentID,
                 bridge: bridge?.attachment,
                 account: account,
-                gitHub: gitHub
+                gitHub: gitHub,
+                gateway: gateway
             )
-        case .claudeCode, .cursor, .openCode:
+        case .pi:
+            return PiRunner(
+                workspacePath: workspacePath, session: session, store: store, segmentID: segmentID,
+                bridge: bridge, gitHub: gitHub, gateway: gateway
+            )
+        case .native:
+            return NativeAgentRunner(
+                workspacePath: workspacePath, session: session, store: store, segmentID: segmentID,
+                bridge: bridge, gitHub: gitHub, gateway: gateway
+            )
+        case .claudeCode, .cursor:
             return AgentRunner(
                 workspacePath: workspacePath,
                 session: session,
@@ -1727,7 +1740,8 @@ final class TranscriptModel {
                 mcpConfigPath: bridge?.mcpConfigPath,
                 account: account,
                 gitHub: gitHub,
-                usesChrome: usesChrome
+                usesChrome: usesChrome,
+                gateway: gateway
             )
         }
     }

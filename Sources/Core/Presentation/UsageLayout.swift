@@ -252,7 +252,7 @@ extension AgentKind {
     public var publishesUsage: Bool {
         switch self {
         case .claudeCode, .codex, .grok, .antigravity: true
-        case .cursor, .openCode: false
+        case .cursor, .openCode, .pi, .kilo, .native, .custom: false
         }
     }
 }

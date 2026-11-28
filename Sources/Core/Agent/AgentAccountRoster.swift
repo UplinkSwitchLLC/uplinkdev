@@ -84,6 +84,14 @@ public enum AgentAccountRoster {
             "Cursor can move its configuration to another directory, but its login is not documented to move with it."
         case .openCode:
             "Whether a directory of its own keeps an OpenCode login apart has not been measured yet."
+        case .pi:
+            "Pi keeps its logins under its own agent directory, and a second one has not been measured to keep them apart."
+        case .kilo:
+            "Whether a directory of its own keeps a Kilo login apart has not been measured yet."
+        case .native:
+            "The UplinkDev Agent has no login of its own: it uses the gateway's providers."
+        case .custom:
+            "A custom agent's login is whatever its own command keeps, which UplinkDev does not know."
         }
     }
 

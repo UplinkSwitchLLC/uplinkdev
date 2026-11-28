@@ -14,7 +14,7 @@ public extension ComposerControls {
         case .codex:
             if let codexSpeed { return codexSpeed.supportsFast ? .available : .unavailable }
             return codexSpeedFailed ? .unavailable : .loading
-        case .grok, .antigravity, .cursor, .openCode:
+        case .grok, .antigravity, .cursor, .openCode, .pi, .kilo, .native, .custom:
             return .unavailable
         }
     }

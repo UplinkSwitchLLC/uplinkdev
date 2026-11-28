@@ -6,7 +6,7 @@ public extension PermissionMode {
         case .codex: codexLabel
         case .grok: grokLabel
         case .antigravity: antigravityLabel
-        case .claudeCode, .cursor, .openCode: claudeCodeLabel
+        case .claudeCode, .cursor, .openCode, .pi, .kilo, .native, .custom: claudeCodeLabel
         }
     }
 
@@ -15,7 +15,7 @@ public extension PermissionMode {
         case .codex: codexSummary
         case .grok: grokSummary
         case .antigravity: antigravitySummary
-        case .claudeCode, .cursor, .openCode: claudeCodeSummary
+        case .claudeCode, .cursor, .openCode, .pi, .kilo, .native, .custom: claudeCodeSummary
         }
     }
 

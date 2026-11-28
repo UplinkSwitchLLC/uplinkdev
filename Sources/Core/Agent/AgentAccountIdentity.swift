@@ -30,7 +30,7 @@ public struct AgentAccountIdentity: Sendable, Hashable {
         case .claudeCode: readClaude(identity: identity, credential: credential)
         case .codex: readCodex(credential: credential)
         case .grok: readGrok(credential: credential)
-        case .antigravity, .cursor, .openCode: AgentAccountIdentity()
+        case .antigravity, .cursor, .openCode, .pi, .kilo, .native, .custom: AgentAccountIdentity()
         }
     }
 

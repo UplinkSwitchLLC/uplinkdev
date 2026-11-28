@@ -28,9 +28,52 @@ public struct AgentModelSource: Sendable {
         AgentKind.runnable.filter { sources[$0] != nil && (loaded[$0] ?? []).isEmpty }
     }
 
+    public static let gatewayKinds: [AgentKind] = [.claudeCode, .codex, .pi, .kilo, .openCode, .native]
+
+    public func adding(_ extra: @escaping @Sendable () -> [AgentModel]) -> AgentModelSource {
+        let own = models
+        return AgentModelSource(
+            models: {
+                let offered = extra()
+                do {
+                    let listed = try await own()
+                    return listed + offered.filter { model in !listed.contains { $0.id == model.id } }
+                } catch {
+                    guard !offered.isEmpty else { throw error }
+                    return offered
+                }
+            },
+            invalidate: invalidate,
+            isInstalled: isInstalled
+        )
+    }
+
     public static func live(
         store: Store? = nil,
-        accounts: [AgentKind: AgentAccountHome] = [:]
+        accounts: [AgentKind: AgentAccountHome] = [:],
+        gateway: GatewayService? = nil
+    ) -> [AgentKind: AgentModelSource] {
+        var sources = cliSources(store: store, accounts: accounts)
+        let offered: @Sendable () -> [AgentModel] = { gateway?.agentModels() ?? [] }
+        for kind in gatewayKinds {
+            let own = sources[kind] ?? gatewayOnly(kind, store: store)
+            sources[kind] = own.adding(offered)
+        }
+        return sources
+    }
+
+    private static func gatewayOnly(_ kind: AgentKind, store: Store?) -> AgentModelSource {
+        let installed: @Sendable () async -> Bool = { await isInstalled(kind, store: store) }
+        let noModels: @Sendable () async throws -> [AgentModel] = { [] }
+        let nothing: @Sendable () async -> Void = {}
+        return AgentModelSource(
+            models: noModels, invalidate: nothing, isInstalled: kind == .native ? alwaysInstalled : installed
+        )
+    }
+
+    static func cliSources(
+        store: Store?,
+        accounts: [AgentKind: AgentAccountHome]
     ) -> [AgentKind: AgentModelSource] {
         let claude = ClaudeModelSource.live(path: accounts[.claudeCode]?.identityPath.path)
         let codex = CodexModelCatalog.live(account: accounts[.codex])
@@ -62,7 +105,7 @@ public struct AgentModelSource: Sendable {
     public static func followsExecutablePath(_ kind: AgentKind) -> Bool {
         switch kind {
         case .grok, .antigravity: true
-        case .claudeCode, .codex, .cursor, .openCode: false
+        case .claudeCode, .codex, .cursor, .openCode, .pi, .kilo, .native, .custom: false
         }
     }
 

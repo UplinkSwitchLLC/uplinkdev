@@ -37,6 +37,7 @@ public actor AgentRunner {
     public nonisolated let sessionID: SessionID
 
     private let store: Store
+    private let gateway: GatewayLaunch?
     private let shutdownBudget: Duration
     private let makeProcess: @Sendable (AgentLaunch) -> any AgentProcessing
     private let sink = AgentPresentationFeed()
@@ -92,12 +93,14 @@ public actor AgentRunner {
         account: AgentAccountHome? = nil,
         gitHub: GitHubLogin = .thisMac,
         usesChrome: Bool = false,
+        gateway: GatewayLaunch? = nil,
         inheritedEnvironment: [String: String]? = nil,
         shutdownBudget: Duration = AgentRunner.defaultShutdownBudget,
         activity: ClaudeAccountActivity = .shared,
         makeProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = AgentRunner.spawn
     ) {
         self.activity = activity
+        self.gateway = gateway
         self.workspacePath = workspacePath
         self.sessionID = session.id
         self.session = session
@@ -134,6 +137,7 @@ public actor AgentRunner {
         orchestrates: Bool = false,
         chrome: Bool = false
     ) -> [String] {
+        let model = GatewayModelName.name(in: session.model) ?? ModelAlias.cliValue(for: session.model)
         let orchestrating = orchestrates && session.workspaceID != nil
         var arguments = [
             "-p",
@@ -148,7 +152,7 @@ public actor AgentRunner {
         }
         arguments += [
             "--permission-prompt-tool", "stdio",
-            "--model", ModelAlias.cliValue(for: session.model),
+            "--model", model,
         ]
         let effort = session.effort.trimmingCharacters(in: .whitespacesAndNewlines)
         if !effort.isEmpty {
@@ -211,7 +215,7 @@ public actor AgentRunner {
                 launching: .claudeCode, as: account, to: BitbucketCredentialHelper.environment(
                     over: gitHub.everySignIn(appliedTo: inheritedEnvironment ?? Shell.environment())
                 )
-            )
+            ).merging(gateway?.claudeEnvironment ?? [:]) { _, ours in ours }
         )
     }
 

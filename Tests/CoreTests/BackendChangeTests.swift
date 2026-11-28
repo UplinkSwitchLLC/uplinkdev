@@ -31,8 +31,8 @@ import Foundation
 
     @Test func providerThatCannotRunWorkspacesIsUnchanged() {
         #expect(decide(to: .cursor) == .unchanged)
-        #expect(decide(to: .openCode, hasSpoken: true) == .unchanged)
-        #expect(decide(to: .openCode, hasSpoken: true, terminal: true) == .unchanged)
+        #expect(decide(to: .cursor, hasSpoken: true) == .unchanged)
+        #expect(decide(to: .cursor, hasSpoken: true, terminal: true) == .unchanged)
     }
 
     @Test func aChatWhoseHistoryHasNotBeenReadCountsAsHavingSpoken() {

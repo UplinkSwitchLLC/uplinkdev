@@ -14,6 +14,7 @@ public actor ACPClient {
         public var effort: String
         public var alwaysApprove: Bool
         public var asksEveryCall: Bool
+        public var extraEnvironment: [String: String]
 
         public init(
             dialect: ACPDialect,
@@ -26,7 +27,8 @@ public actor ACPClient {
             model: String = "",
             effort: String = "",
             alwaysApprove: Bool = false,
-            asksEveryCall: Bool = false
+            asksEveryCall: Bool = false,
+            extraEnvironment: [String: String] = [:]
         ) {
             self.dialect = dialect
             self.executable = executable
@@ -39,6 +41,7 @@ public actor ACPClient {
             self.effort = effort
             self.alwaysApprove = alwaysApprove
             self.asksEveryCall = asksEveryCall
+            self.extraEnvironment = extraEnvironment
         }
     }
 
@@ -54,6 +57,7 @@ public actor ACPClient {
             environment: AgentAccountEnvironment.apply(
                 launching: configuration.dialect.kind, as: configuration.account, to: configuration.environment
             ).merging(configuration.dialect.quietEnvironment) { _, ours in ours }
+                .merging(configuration.extraEnvironment) { _, ours in ours }
         )
     }
 

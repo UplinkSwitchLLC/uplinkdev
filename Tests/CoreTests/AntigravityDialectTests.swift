@@ -63,9 +63,11 @@ struct AntigravityDialectTests {
         #expect(ACPDialect.speaking(.grok) == .grok)
         #expect(ACPDialect.speaking(.claudeCode) == nil)
         #expect(ACPDialect.speaking(.codex) == nil)
-        for kind in AgentKind.runnable where kind != .claudeCode && kind != .codex {
-            #expect(ACPDialect.speaking(kind) != nil, "\(kind) runs over ACP and needs a dialect")
+        for kind in [AgentKind.grok, .antigravity, .kilo, .openCode] {
+            #expect(ACPDialect.speaking(kind)?.kind == kind, "\(kind) runs over ACP and needs a dialect")
         }
+        #expect(ACPDialect.speaking(.pi) == nil)
+        #expect(ACPDialect.speaking(.native) == nil)
     }
 
     @Test("session/new carries no Grok _meta and set_config_option sends a plain string")

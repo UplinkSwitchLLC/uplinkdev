@@ -250,7 +250,7 @@ extension AppModel {
         } else {
             let account = try await account(for: agent, in: AccountScope(workspaceID: nil, repoID: repo.id))
             guard let source = AgentModelSource.live(
-                store: store, accounts: account.map { [agent: $0] } ?? [:]
+                store: store, accounts: account.map { [agent: $0] } ?? [:], gateway: GatewayModel.shared.service
             )[agent] else {
                 throw BridgeWorkspaceModelFailure.noneAvailable(agent)
             }

@@ -25,7 +25,10 @@ public actor ACPRunner: SessionRunner {
     private var announcesRole = false
     private let segment: RunnerSegment
     private var lastContextWindow: Int?
-    private var wireModel: String { ModelIdentifier.resolve(session.model).model }
+    private let gateway: GatewayLaunch?
+    private var wireModel: String {
+        gateway.map(dialect.model(for:)) ?? ModelIdentifier.resolve(session.model).model
+    }
 
     private var approvals: [String: ACPPermissionRequest] = [:]
 
@@ -51,8 +54,10 @@ public actor ACPRunner: SessionRunner {
         bridge: BridgeAttachment? = nil,
         account: AgentAccountHome? = nil,
         gitHub: GitHubLogin = .thisMac,
+        gateway: GatewayLaunch? = nil,
         makeClient: @escaping @Sendable (ACPClient.Configuration) -> ACPClient = ACPRunner.spawn
     ) {
+        self.gateway = gateway
         self.dialect = dialect
         self.workspacePath = workspacePath
         self.sessionID = session.id
@@ -252,7 +257,8 @@ public actor ACPRunner: SessionRunner {
             model: wireModel,
             effort: session.effort,
             alwaysApprove: alwaysApproves,
-            asksEveryCall: orchestrates
+            asksEveryCall: orchestrates,
+            extraEnvironment: dialect.environment(for: gateway)
         ))
         self.client = client
         launchedAlwaysApproving = alwaysApproves

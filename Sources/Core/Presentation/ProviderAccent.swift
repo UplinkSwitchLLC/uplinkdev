@@ -9,6 +9,10 @@ public enum ProviderAccent {
         case .antigravity: Accent.all[0]
         case .cursor: Accent.all[3]
         case .openCode: Accent.all[8]
+        case .pi: Accent.all[4]
+        case .kilo: Accent.all[5]
+        case .native: Accent.all[6]
+        case .custom: Accent.all[9]
         }
     }
 }

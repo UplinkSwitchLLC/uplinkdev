@@ -167,7 +167,7 @@ public enum UsageCatalogue {
             case .weekly: return name.map { "\($0) Weekly" } ?? "Weekly"
             case .other: return name.map { "\($0) \(window.label)" } ?? window.label
             }
-        case .grok, .antigravity, .cursor, .openCode:
+        case .grok, .antigravity, .cursor, .openCode, .pi, .kilo, .native, .custom:
             return window.label
         }
     }

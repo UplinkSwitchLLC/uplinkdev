@@ -4,11 +4,13 @@ public struct ModelIdentifier: Equatable, Sendable {
     public var model: String
     public var kind: AgentKind?
     public var namesBackend: Bool
+    public var routesThroughGateway: Bool
 
-    public init(model: String, kind: AgentKind? = nil, namesBackend: Bool = false) {
+    public init(model: String, kind: AgentKind? = nil, namesBackend: Bool = false, routesThroughGateway: Bool = false) {
         self.model = model
         self.kind = kind
         self.namesBackend = namesBackend
+        self.routesThroughGateway = routesThroughGateway
     }
 
     public static func resolve(
@@ -17,6 +19,9 @@ public struct ModelIdentifier: Equatable, Sendable {
     ) -> ModelIdentifier {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return ModelIdentifier(model: raw) }
+        if let name = GatewayModelName.name(in: trimmed) {
+            return ModelIdentifier(model: name, routesThroughGateway: true)
+        }
 
         guard let (named, rest) = namespaced(trimmed) else {
             if ClaudeModelRank.recognises(trimmed) {
@@ -44,6 +49,7 @@ public struct ModelIdentifier: Equatable, Sendable {
         models: [AgentKind: [AgentModel]] = [:]
     ) -> ModelIdentifier? {
         let resolved = resolve(raw, models: models)
+        guard !resolved.routesThroughGateway else { return nil }
         let moved = !hasSpoken && resolved.namesBackend ? resolved.kind : nil
         let settled = moved ?? kind
         guard resolved.model != raw || settled != kind else { return nil }

@@ -25,6 +25,10 @@ public enum SystemReadings {
         case .antigravity: "antigravity"
         case .cursor: "cursor"
         case .openCode: "opencode"
+        case .pi: "pi"
+        case .kilo: "kilo"
+        case .native: "native"
+        case .custom: "custom"
         }
     }
 

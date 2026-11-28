@@ -7,7 +7,7 @@ public enum ProviderMark {
         case .codex: codex
         case .grok: grok
         case .antigravity: antigravity
-        case .cursor, .openCode: nil
+        case .cursor, .openCode, .pi, .kilo, .native, .custom: nil
         }
     }
 

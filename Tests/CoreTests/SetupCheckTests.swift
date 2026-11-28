@@ -259,7 +259,8 @@ struct SetupToolTests {
     @Test("every agent UplinkDev can drive has a row, so a new backend cannot be forgotten")
     func everyRunnableAgentIsListed() {
         let listed = Set(SetupTool.displayOrder.compactMap(\.agentKind))
-        #expect(listed == Set(AgentKind.runnable))
+        #expect(listed.isDisjoint(with: SetupTool.agentsSetUpInSettings))
+        #expect(listed.union(SetupTool.agentsSetUpInSettings) == Set(AgentKind.runnable))
     }
 
     @Test("the display order holds every tool exactly once")

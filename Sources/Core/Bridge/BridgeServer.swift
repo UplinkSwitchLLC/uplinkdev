@@ -119,7 +119,7 @@ public final class BridgeServer: Sendable {
         }
         let attachment = attach(session: session, workspace: workspace, shimPath: shimPath, orchestrates: orchestrates)
         switch session.agentKind {
-        case .claudeCode, .cursor, .openCode:
+        case .claudeCode, .cursor, .openCode, .pi, .kilo, .native, .custom:
             do {
                 let path = try BridgeRegistration.writeClaudeConfig(
                     attachment,

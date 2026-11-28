@@ -35,7 +35,7 @@ struct AgentModelSourceTests {
     @Test("an agent with no source, or one that cannot run a workspace, is not asked")
     func skipWhatCannotAnswer() {
         let awaiting = AgentModelSource.kindsAwaitingModels(
-            sources: [.cursor: source, .openCode: source],
+            sources: [.cursor: source],
             loaded: [:]
         )
         #expect(awaiting.isEmpty)
@@ -47,6 +47,6 @@ struct AgentModelSourceTests {
             sources: [.antigravity: source, .grok: source, .codex: source, .claudeCode: source],
             loaded: [:]
         )
-        #expect(awaiting == AgentKind.runnable)
+        #expect(awaiting == [.claudeCode, .codex, .grok, .antigravity])
     }
 }

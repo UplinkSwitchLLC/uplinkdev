@@ -496,6 +496,10 @@ public enum AgentKind: String, Sendable, Codable, CaseIterable, Identifiable {
     case antigravity
     case cursor
     case openCode
+    case pi
+    case kilo
+    case native
+    case custom
 
     public var id: String { rawValue }
 
@@ -507,10 +511,16 @@ public enum AgentKind: String, Sendable, Codable, CaseIterable, Identifiable {
         case .antigravity: "Antigravity"
         case .cursor: "Cursor"
         case .openCode: "OpenCode"
+        case .pi: "Pi"
+        case .kilo: "Kilo"
+        case .native: "UplinkDev Agent"
+        case .custom: "Custom agent"
         }
     }
 
     public var offersOutputStyle: Bool { self == .claudeCode }
+
+    public var isBuiltIn: Bool { self == .native }
 
     public var executableName: String {
         switch self {
@@ -520,6 +530,9 @@ public enum AgentKind: String, Sendable, Codable, CaseIterable, Identifiable {
         case .antigravity: "agy"
         case .cursor: "cursor-agent"
         case .openCode: "opencode"
+        case .pi: "pi"
+        case .kilo: "kilo"
+        case .native, .custom: ""
         }
     }
 
@@ -531,7 +544,10 @@ public enum AgentKind: String, Sendable, Codable, CaseIterable, Identifiable {
         case .grok: return "\(home)/.grok/config.toml"
         case .antigravity: return "\(home)/.gemini/config"
         case .cursor: return "\(home)/.cursor"
-        case .openCode: return "\(home)/.opencode"
+        case .openCode: return "\(home)/.config/opencode/opencode.json"
+        case .pi: return "\(home)/.pi/agent/settings.json"
+        case .kilo: return "\(home)/.config/kilo/kilo.jsonc"
+        case .native, .custom: return ""
         }
     }
 
@@ -543,29 +559,29 @@ public enum AgentKind: String, Sendable, Codable, CaseIterable, Identifiable {
         switch self {
         case .claudeCode: ["auth", "login"]
         case .codex, .grok, .cursor: ["login"]
-        case .antigravity: []
-        case .openCode: ["auth", "login"]
+        case .antigravity, .native, .custom: []
+        case .openCode, .kilo, .pi: ["auth", "login"]
         }
     }
 
     public var canRunWorkspaces: Bool {
         switch self {
-        case .claudeCode, .codex, .grok, .antigravity: true
-        case .cursor, .openCode: false
+        case .claudeCode, .codex, .grok, .antigravity, .openCode, .pi, .kilo, .native, .custom: true
+        case .cursor: false
         }
     }
 
     public var announcesModelEfforts: Bool {
         switch self {
         case .codex, .grok: true
-        case .claudeCode, .antigravity, .cursor, .openCode: false
+        case .claudeCode, .antigravity, .cursor, .openCode, .pi, .kilo, .native, .custom: false
         }
     }
 
     public var acceptsMidTurnMessage: Bool {
         switch self {
-        case .claudeCode, .codex: true
-        case .grok, .antigravity, .cursor, .openCode: false
+        case .claudeCode, .codex, .pi: true
+        case .grok, .antigravity, .cursor, .openCode, .kilo, .native, .custom: false
         }
     }
 

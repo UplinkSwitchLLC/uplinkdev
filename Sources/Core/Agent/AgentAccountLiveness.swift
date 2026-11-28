@@ -31,7 +31,7 @@ public struct AgentAccountLiveness: Sendable {
             case .claudeCode: self = .claudeAuthStatus
             case .codex: self = .codexLoginStatus
             case .grok: self = .grokModels
-            case .antigravity, .cursor, .openCode: return nil
+            case .antigravity, .cursor, .openCode, .pi, .kilo, .native, .custom: return nil
             }
         }
 
