@@ -57,8 +57,7 @@ public protocol GatewayUpstream: Sendable {
 public final class URLSessionUpstream: NSObject, GatewayUpstream, URLSessionDataDelegate {
     private struct Pending {
         var head: CheckedContinuation<GatewayUpstreamResponse, Error>?
-        var body: AsyncThrowingStream<Data, Error>.Continuation
-        var stream: AsyncThrowingStream<Data, Error>
+        var body: GatewayUpstreamBody
     }
 
     private let pending = Mutex<[Int: Pending]>([:])
@@ -77,6 +76,8 @@ public final class URLSessionUpstream: NSObject, GatewayUpstream, URLSessionData
         queue.maxConcurrentOperationCount = 1
         session.withLock { $0 = URLSession(configuration: configuration, delegate: self, delegateQueue: queue) }
     }
+
+    var inFlight: Int { pending.withLock { $0.count } }
 
     public func invalidate() {
         session.withLock { held in
@@ -97,11 +98,10 @@ public final class URLSessionUpstream: NSObject, GatewayUpstream, URLSessionData
         let identifier = task.taskIdentifier
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let (stream, body) = AsyncThrowingStream<Data, Error>.makeStream()
-                body.onTermination = { reason in
-                    if case .cancelled = reason { task.cancel() }
-                }
-                pending.withLock { $0[identifier] = Pending(head: continuation, body: body, stream: stream) }
+                let body = GatewayUpstreamBody(
+                    pause: { task.suspend() }, resume: { task.resume() }, cancel: { task.cancel() }
+                )
+                pending.withLock { $0[identifier] = Pending(head: continuation, body: body) }
                 task.resume()
             }
         } onCancel: {
@@ -115,38 +115,36 @@ public final class URLSessionUpstream: NSObject, GatewayUpstream, URLSessionData
         didReceive response: URLResponse,
         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
     ) {
-        let waiting = pending.withLock { held -> (CheckedContinuation<GatewayUpstreamResponse, Error>, AsyncThrowingStream<Data, Error>)? in
+        let waiting = pending.withLock { held -> (CheckedContinuation<GatewayUpstreamResponse, Error>, GatewayUpstreamBody)? in
             guard var entry = held[dataTask.taskIdentifier], let head = entry.head else { return nil }
             entry.head = nil
             held[dataTask.taskIdentifier] = entry
-            return (head, entry.stream)
+            return (head, entry.body)
         }
-        if let (head, stream) = waiting {
+        if let (head, body) = waiting {
             let http = response as? HTTPURLResponse
             var headers = GatewayHTTPHeaders()
             for (name, value) in http?.allHeaderFields ?? [:] {
                 headers.fields.append(.init(String(describing: name), String(describing: value)))
             }
             head.resume(returning: GatewayUpstreamResponse(
-                status: http?.statusCode ?? 502, headers: headers, body: stream, cancel: { dataTask.cancel() }
+                status: http?.statusCode ?? 502, headers: headers, body: body.stream, cancel: { dataTask.cancel() }
             ))
         }
         completionHandler(.allow)
     }
 
     public func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        pending.withLock { $0[dataTask.taskIdentifier]?.body }?.yield(data)
+        pending.withLock { $0[dataTask.taskIdentifier]?.body }?.push(data)
     }
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let entry = pending.withLock({ $0.removeValue(forKey: task.taskIdentifier) }) else { return }
         if let head = entry.head {
             head.resume(throwing: error ?? URLError(.badServerResponse))
-            entry.body.finish()
-        } else if let error {
-            entry.body.finish(throwing: error)
+            entry.body.end()
         } else {
-            entry.body.finish()
+            entry.body.end(error)
         }
     }
 }

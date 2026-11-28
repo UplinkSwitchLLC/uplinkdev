@@ -116,6 +116,10 @@ public final class GatewayService: Sendable {
         state.withLock { $0.status }
     }
 
+    var openConnections: Int {
+        state.withLock { $0.listener?.openConnections ?? 0 }
+    }
+
     public func statusUpdates() -> AsyncStream<GatewayStatus> {
         statusChanges.stream()
     }

@@ -30,6 +30,8 @@ public final class GatewayListener: Sendable {
 
     public var usedFallback: Bool { preferredPort != 0 && port != preferredPort }
 
+    var openConnections: Int { connections.withLock { $0.count } }
+
     private init(listener: NWListener, port: UInt16, preferredPort: UInt16) {
         self.listener = listener
         self.port = port

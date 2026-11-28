@@ -16,7 +16,7 @@ harness is routed through it, `docs/PI.md` for Pi's JSONL rpc mode, `docs/KILO.m
 `docs/ACCOUNT-POOL.md` for the pool of Claude Code accounts, `docs/PREVIEW-APPS.md` for the
 preview app every worktree can build and the scenario it is seeded with, `docs/CHAT-SEGMENTS.md` for how one chat
 is run by several agents in turn and what the agent that comes in is told, `docs/BRIDGE.md` for the MCP
-bridge an agent calls back in through and which callers may call what, `docs/PROFILES.md` for the groups of projects the window shows one at a time, `docs/PLAN.md` for what was
+bridge an agent calls back in through and which callers may call what, `docs/PROFILES.md` for the groups of projects the window shows one at a time, `docs/PERFORMANCE.md` for the load the app is measured under and how to rerun it, `docs/PLAN.md` for what was
 built and in what order, `docs/start-from.html` for the design note the create sheet's source picker
 was drawn from, which is a page to open in a browser rather than to read here.
 `docs/GITLAB.md` is the GitLab CLI and how a merge request there is read.

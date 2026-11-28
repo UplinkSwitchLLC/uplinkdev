@@ -385,6 +385,11 @@ extension GatewayService {
                 : "\(target.provider.title) stopped mid-answer: \(error.readableMessage)"
         }
 
+        if broke == nil, Task.isCancelled {
+            response.cancel()
+            broke = "The client went away while the answer was streaming."
+        }
+
         var tail: [GatewayStreamEvent] = []
         for line in parser.finish() { tail += decoder.decode(line) }
         tail += decoder.finish()

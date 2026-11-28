@@ -376,7 +376,7 @@ final class AppModel {
         archiveRetentionTask = nil
         bridge?.stop()
         bridge = nil
-        GatewayModel.shared.stop()
+        await GatewayModel.shared.stop()
 
         let models = Array(workspaceModels.values)
         for model in models { model.stopEverything() }

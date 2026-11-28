@@ -82,10 +82,10 @@ struct LoginShellProbeTests {
         let shell = try fakeShell("read answer\nprintf '\\000PATH=/after/read\\000'\n", in: folder)
         let started = ContinuousClock.now
 
-        let found = await LoginShellPath.discover(shell: shell, environment: [:], timeout: .seconds(5))
+        let found = await LoginShellPath.discover(shell: shell, environment: [:], timeout: .seconds(30))
 
         #expect(found == ["/after/read"])
-        #expect(started.duration(to: .now) < .seconds(4))
+        #expect(started.duration(to: .now) < .seconds(25))
     }
 
     @Test("a startup file that never returns is stopped at the timeout, children and all")

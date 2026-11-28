@@ -147,7 +147,7 @@ public actor GatewayTelemetry {
     public var isCapturing: Bool { capturesBodies }
 
     public nonisolated func updates() -> AsyncStream<GatewayRequestID> {
-        changes.stream()
+        changes.stream(bufferingPolicy: .bufferingNewest(1))
     }
 
     public func begin(_ record: GatewayRequestRecord, body: Data?) {

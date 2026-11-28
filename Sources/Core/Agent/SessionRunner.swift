@@ -58,9 +58,11 @@ public final class EventFanout<Element: Sendable>: Sendable {
 
     public init() {}
 
-    public func stream() -> AsyncStream<Element> {
+    public func stream(
+        bufferingPolicy: AsyncStream<Element>.Continuation.BufferingPolicy = .unbounded
+    ) -> AsyncStream<Element> {
         let id = UUID()
-        return AsyncStream(bufferingPolicy: .unbounded) { continuation in
+        return AsyncStream(bufferingPolicy: bufferingPolicy) { continuation in
             let registered = state.withLock { state -> Bool in
                 guard !state.finished else { return false }
                 state.continuations[id] = continuation
