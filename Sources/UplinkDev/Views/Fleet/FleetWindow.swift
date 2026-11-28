@@ -57,6 +57,12 @@ struct FleetView: View {
             createPullRequest: { row, title, body in
                 await fleet.openPullRequest(row, title: title, body: body)
             },
+            visualChecks: { row in
+                guard let id = row.workspaceID, let workspace = app.workspaces.first(where: { $0.id == id }),
+                      let store = app.store
+                else { return nil }
+                return await VisualCheckModel.shared.shelf.report(for: workspace, store: store)
+            },
             markSeen: { fleet.perform { await $0.markSeen() } },
             add: { task in await fleet.add(task) },
             cancel: { id in fleet.perform { _ = await $0.cancel(id) } },

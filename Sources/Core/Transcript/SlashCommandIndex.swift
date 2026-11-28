@@ -14,39 +14,54 @@ public enum SlashCommandIndex {
         codexHome: String? = nil,
         claudeHome: String? = nil
     ) -> [SlashCommand] {
+        SlashCommandOffer.latest(entries(
+            home: home, project: project, codexSkills: codexSkills, codexHome: codexHome, claudeHome: claudeHome
+        ))
+    }
+
+    public static func entries(
+        home: String,
+        project: String?,
+        codexSkills: [SlashCommand]? = nil,
+        codexHome: String? = nil,
+        claudeHome: String? = nil
+    ) -> [SlashCommand] {
         let claudeRoot = claudeHome ?? "\(home)/.claude"
-        var byName: [String: SlashCommand] = [:]
-
-        func add(_ commands: [SlashCommand]) {
-            for command in commands { byName[command.name] = command }
-        }
-
-        add(builtIns)
-        add(commands(in: "\(claudeRoot)/commands", namespace: nil, scope: .user))
-        add(skills(in: "\(claudeRoot)/skills", namespace: nil, scope: .user))
-        add(pluginEntries(claudeRoot: claudeRoot, project: project))
-
         let codexRoot = codexHome ?? "\(home)/.codex"
-        if let codexSkills {
-            add(codexSkills.filter { $0.scope != .project })
-        } else {
-            add(skills(in: "\(codexRoot)/skills/.system", namespace: nil, scope: .user))
-            add(skills(in: "\(codexRoot)/skills", namespace: nil, scope: .user))
-            add(skills(in: "\(home)/.agents/skills", namespace: nil, scope: .user))
+        let codexOnDisk = codexSkills == nil
+        let listedCodex = (codexSkills ?? []).map { skill in
+            var codex = skill
+            codex.harnesses = [.codex]
+            return codex
         }
 
+        var found = builtIns
+        found += pluginEntries(claudeRoot: claudeRoot, project: project)
+        found += SlashCommandRoots.user(home: home, claudeRoot: claudeRoot, codexRoot: codexRoot, codexOnDisk: codexOnDisk)
+            .flatMap(read)
+        found += listedCodex.filter { $0.scope != .project }
         if let project {
-            add(commands(in: "\(project)/.claude/commands", namespace: nil, scope: .project))
-            add(skills(in: "\(project)/.claude/skills", namespace: nil, scope: .project))
-            if codexSkills == nil {
-                add(skills(in: "\(project)/.codex/skills", namespace: nil, scope: .project))
-                add(skills(in: "\(project)/.agents/skills", namespace: nil, scope: .project))
-            }
+            found += SlashCommandRoots.project(project, codexOnDisk: codexOnDisk).flatMap(read)
         }
+        found += listedCodex.filter { $0.scope == .project }
+        return found
+    }
 
-        add(codexSkills?.filter { $0.scope == .project } ?? [])
+    static func read(_ root: SlashCommandRoot) -> [SlashCommand] {
+        let found: [SlashCommand] = switch root.layout {
+        case .commands: commands(in: root.directory, namespace: nil, scope: root.scope)
+        case .skills: skills(in: root.directory, namespace: nil, scope: root.scope)
+        case .prompts: prompts(in: root.directory, scope: root.scope)
+        }
+        return found.map { entry in
+            var marked = entry
+            marked.harnesses = root.harnesses
+            return marked
+        }
+    }
 
-        return byName.values.sorted { $0.name < $1.name }
+    static func prompts(in directory: String, scope: SlashCommand.Scope) -> [SlashCommand] {
+        commands(in: directory, namespace: nil, scope: scope).filter { !$0.name.contains(":") }
     }
 
     public static let builtIns: [SlashCommand] = [
@@ -105,7 +120,11 @@ public enum SlashCommandIndex {
             kind: .command,
             scope: .builtIn
         ),
-    ]
+    ].map { builtIn in
+        var marked = builtIn
+        marked.harnesses = SlashCommandRoots.harnesses(ofBuiltIn: builtIn.name)
+        return marked
+    }
 
     static func commands(
         in directory: String,
@@ -188,7 +207,11 @@ public enum SlashCommandIndex {
                 scope: .plugin(namespace)
             )
         }
-        return found
+        return found.map { entry in
+            var marked = entry
+            marked.harnesses = [.claudeCode]
+            return marked
+        }
     }
 
     static func enabledPluginKeys(claudeRoot: String, project: String?) -> Set<String> {

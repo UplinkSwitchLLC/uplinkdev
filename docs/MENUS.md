@@ -48,11 +48,12 @@ contribute for free.
 | New Terminal Tab | `⇧⌘T` | a workspace is selected |
 | New Browser Tab | `⇧⌘B` | a workspace is selected |
 | Show Changes | `⇧⌘D` | a workspace is selected |
-| Show Notes | `⇧⌘N` | a workspace is selected |
+| Show Notes | `⌃⌘N` | a workspace is selected |
 | Rename Tab | | the tab in front has a name to change |
 | Close Tab | `⌘W` | main window is key and a tab is closable |
 | Start a Project… | `⌥⌘N` | always |
 | Save | `⌘S` | a window has published a `SaveAction` |
+| Quick Launch… | `⇧⌘N` | a project exists; opens Quick Search already in launch mode (`docs/PRESETS.md`) |
 
 ### Edit
 
@@ -62,7 +63,7 @@ contribute for free.
 | Find > Find… | `⌘F` | falls through to Search when nothing in front can find |
 | Find > Find Next | `⌘G` | |
 | Find > Find Previous | `⇧⌘G` | |
-| Quick Search… | `⌘K` | always, but a focused terminal keeps the key |
+| Quick Search… | `⌘K` | always, but a focused terminal keeps the key; a query naming a launch preset lists it first, launchable with Return |
 | Search | `⇧⌘F` | a project exists |
 
 ### View
@@ -121,6 +122,7 @@ contribute for free.
 | Run > (each run script) | | the project has run scripts |
 | Stop Agent | `⌘.` | a turn is running |
 | Hand Off to Another Harness… | | the chat in front is a workspace chat that has spoken; opens the hand-off sheet, see `docs/CHAT-SEGMENTS.md` |
+| Stop Computer Use | `⌘⎋` | some workspace has computer use on. The same chord is a global hot key while it is on |
 
 ### Window
 
@@ -372,6 +374,7 @@ a menu item.
 | `⌘G` `⇧⌘G` | Find Next / Previous | the browser find bar's own buttons | the bar, while it is up |
 | `⌘E` | none | inspector toggles diff and edit | the hidden button |
 | `⌘S` | Save | `FileEditPane`, `RepoSettingsSaveBar` | the button, and Save is greyed for the first |
+| `⌘1`…`⌘8` | Go to Tab | Quick Search in launch mode sets the count | the search field, only in launch mode; elsewhere it falls through to the menu |
 
 `⌥⇥` is the one key here that a view loses on purpose. Cycling the tabs has to work with the
 terminal in front, so the key is read by `CentreTabCycleShortcut`, a local `.keyDown` monitor

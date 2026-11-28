@@ -82,15 +82,9 @@ public struct ModelPresetList: Codable, Equatable, Sendable {
     }
 
     private static func normalised(_ preset: ModelPreset) -> ModelPreset {
-        ModelPreset(
-            id: preset.id,
-            name: preset.name,
-            model: preset.model,
-            effort: preset.effort,
-            backend: preset.backend,
-            outputStyle: preset.outputStyle,
-            permissionMode: preset.permissionMode
-        )
+        var settled = preset
+        settled.permissionMode = preset.permissionMode.nearest(on: preset.backend)
+        return settled
     }
 
     public func encoded() -> String? {

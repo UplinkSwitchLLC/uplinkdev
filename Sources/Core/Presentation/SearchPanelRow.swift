@@ -5,6 +5,7 @@ public enum SearchPanelRow: Equatable, Sendable, Identifiable {
     case transcript(SearchPanelTranscriptHit)
     case command(SearchPanelCommandHit)
     case profile(SearchPanelProfileHit)
+    case preset(SearchPanelPresetHit)
 
     public var id: String {
         switch self {
@@ -12,6 +13,7 @@ public enum SearchPanelRow: Equatable, Sendable, Identifiable {
         case .transcript(let hit): "transcript:\(hit.result.workspaceID.rawValue)"
         case .command(let hit): "command:\(hit.item.action.rawValue)"
         case .profile(let hit): "profile:\(hit.profile.id.rawValue)"
+        case .preset(let hit): "preset:\(hit.preset.id.rawValue)"
         }
     }
 
@@ -19,7 +21,7 @@ public enum SearchPanelRow: Equatable, Sendable, Identifiable {
         switch self {
         case .workspace(let hit): hit.workspace.id
         case .transcript(let hit): hit.result.workspaceID
-        case .command, .profile: nil
+        case .command, .profile, .preset: nil
         }
     }
 }

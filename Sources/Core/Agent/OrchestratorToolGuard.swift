@@ -16,6 +16,13 @@ public enum OrchestratorToolGuard {
         "terminal_write": "driving a terminal",
         "terminal_send_key": "driving a terminal",
         "canvas_edit": "changing a canvas file",
+        "computer_windows": "using computer use",
+        "computer_screenshot": "using computer use",
+        "computer_tree": "using computer use",
+        "computer_click": "using computer use",
+        "computer_type": "using computer use",
+        "computer_key": "using computer use",
+        "computer_scroll": "using computer use",
     ]
 
     public static let claudeAskingMode = "default"

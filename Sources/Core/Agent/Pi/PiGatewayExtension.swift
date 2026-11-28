@@ -17,6 +17,10 @@ public enum PiGatewayExtension {
     }
 
     public static func text(baseURL: String, models: [String], maxTokens: Int = PiGatewayExtension.maxTokens) -> String {
+        PiSessionExtension.text(registering: [registration(baseURL: baseURL, models: models, maxTokens: maxTokens)])
+    }
+
+    public static func registration(baseURL: String, models: [String], maxTokens: Int = PiGatewayExtension.maxTokens) -> String {
         let configuration = GatewayJSON.fields([
             "name": .string("UplinkDev gateway"),
             "baseUrl": .string(baseURL),
@@ -36,16 +40,15 @@ public enum PiGatewayExtension {
                 ])
             }),
         ])
-        return """
-        export default function (pi) {
-          pi.registerProvider(\(GatewayJSON.string(provider).text), \(configuration.text));
-        }
-
-        """
+        return "pi.registerProvider(\(GatewayJSON.string(provider).text), \(configuration.text));"
     }
 
     public static func text(for gateway: GatewayLaunch, maxTokens: Int? = nil) -> String {
-        text(
+        PiSessionExtension.text(registering: [registration(for: gateway, maxTokens: maxTokens)])
+    }
+
+    public static func registration(for gateway: GatewayLaunch, maxTokens: Int? = nil) -> String {
+        registration(
             baseURL: gateway.environment.openAIBaseURL, models: modelNames(for: gateway),
             maxTokens: maxTokens ?? gateway.definition?.maxOutputTokens ?? PiGatewayExtension.maxTokens
         )

@@ -6,11 +6,13 @@ public struct WorkspaceStartChoice: Sendable, Equatable {
     public var effort: String?
     public var permissionMode: PermissionMode?
     public var note: String?
+    public var preset: ModelPresetID?
 
     public init(
         agent: AgentKind? = nil, model: String? = nil, effort: String? = nil,
-        permissionMode: PermissionMode? = nil, note: String? = nil
+        permissionMode: PermissionMode? = nil, note: String? = nil, preset: ModelPresetID? = nil
     ) {
+        self.preset = preset
         self.agent = agent
         self.model = model
         self.effort = effort
@@ -44,7 +46,8 @@ public enum WorkspaceStartPreset {
             model: explicit.model ?? (sameHarness ? preset.model : nil),
             effort: explicit.effort ?? (sameHarness ? preset.effort : nil),
             permissionMode: explicit.permissionMode ?? preset.permissionMode,
-            note: note
+            note: note,
+            preset: preset.id
         )
     }
 }

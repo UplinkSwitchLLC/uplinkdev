@@ -53,6 +53,7 @@ public actor AgentRunner {
     private var stderrTail: [String] = []
     private var launchedCommand = ""
     private let mcpConfigPath: String?
+    private let mcpEnvironment: [String: String]
     private let account: AgentAccountHome?
     private let gitHub: GitHubLogin
     private let inheritedEnvironment: [String: String]?
@@ -90,6 +91,8 @@ public actor AgentRunner {
         store: Store,
         segmentID: SessionSegmentID,
         mcpConfigPath: String? = nil,
+        bridge: BridgeAttachment? = nil,
+        mcpServers: [MCPServerLaunch] = [],
         account: AgentAccountHome? = nil,
         gitHub: GitHubLogin = .thisMac,
         usesChrome: Bool = false,
@@ -105,7 +108,9 @@ public actor AgentRunner {
         self.sessionID = session.id
         self.session = session
         self.store = store
-        self.mcpConfigPath = mcpConfigPath
+        let hub = Self.hubConfig(bridge: bridge, bridgeConfigPath: mcpConfigPath, servers: mcpServers, sessionID: session.id)
+        self.mcpConfigPath = hub?.path ?? mcpConfigPath
+        self.mcpEnvironment = hub?.environment ?? [:]
         self.account = account
         self.segment = RunnerSegment(sessionID: session.id, store: store, id: segmentID)
         self.gitHub = gitHub
@@ -114,6 +119,21 @@ public actor AgentRunner {
         self.shutdownBudget = shutdownBudget
         self.makeProcess = makeProcess
         self.grants = SessionGrants(store: store, workspaceID: session.workspaceID)
+    }
+
+    static func hubConfig(
+        bridge: BridgeAttachment?, bridgeConfigPath: String?, servers: [MCPServerLaunch], sessionID: SessionID
+    ) -> (path: String, environment: [String: String])? {
+        guard !servers.isEmpty else { return nil }
+        do {
+            return try MCPInjection.writeClaudeConfig(
+                bridge: bridge, servers: servers, sessionID: sessionID,
+                directory: MCPInjection.claudeDirectory(bridgeConfigPath: bridgeConfigPath)
+            )
+        } catch {
+            log.error("could not write the MCP servers for \(sessionID, privacy: .public): \(error.readableMessage, privacy: .public)")
+            return nil
+        }
     }
 
     public static let spawn: @Sendable (AgentLaunch) -> any AgentProcessing = { launch in
@@ -216,6 +236,7 @@ public actor AgentRunner {
                     over: gitHub.everySignIn(appliedTo: inheritedEnvironment ?? Shell.environment())
                 )
             ).merging(gateway?.claudeEnvironment ?? [:]) { _, ours in ours }
+                .merging(mcpEnvironment) { _, ours in ours }
         )
     }
 

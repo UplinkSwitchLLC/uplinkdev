@@ -64,5 +64,11 @@ struct FleetPullRequestSheet: View {
             title = FleetBriefing.pullRequestTitle(row)
             text = FleetBriefing.pullRequestBody(row: row, extra: nil)
         }
+        .task {
+            guard let checks = await actions.visualChecks(row),
+                  text == FleetBriefing.pullRequestBody(row: row, extra: nil)
+            else { return }
+            text = FleetBriefing.pullRequestBody(row: row, extra: checks)
+        }
     }
 }

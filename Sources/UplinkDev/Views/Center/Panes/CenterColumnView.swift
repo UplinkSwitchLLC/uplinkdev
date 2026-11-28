@@ -10,6 +10,7 @@ struct CenterColumnView: View {
             VStack(spacing: 0) {
                 WorkspaceBranchNotice(workspaceID: model.workspace.id)
                 WorkspaceSettingsNotices(model: model)
+                ComputerUseBanner(workspace: model.workspace)
             }
         }
         .task(id: model.workspace.id) {

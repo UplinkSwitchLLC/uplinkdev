@@ -12,7 +12,8 @@ extension QueueRunner {
         await saveQueue()
         if task.openPullRequest, let workspaceID = result.workspaceID,
            let workspace = try? await store.workspace(id: workspaceID) {
-            let body = FleetBriefing.pullRequestBody(task: task, result: result, extra: nil)
+            let checks = await VisualCheckShelf().report(for: workspace, store: store)
+            let body = FleetBriefing.pullRequestBody(task: task, result: result, extra: checks)
             switch await effects.openPullRequest(in: workspace, title: task.title, body: body) {
             case .success(let url): result.pullRequestURL = url
             case .failure(let trouble): result.pullRequestTrouble = trouble.sentence

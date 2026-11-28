@@ -11,6 +11,8 @@ extension AppModel {
             guard let self else { return .refused("UplinkDev is still starting up.") }
             return await self.driveTerminalForBridge(command, in: workspaceID)
         }
+        let computer = ComputerUseModel.shared.control
+        let desk = ComputerUseModel.drive
 
         return BridgeToolbox(handlers: BridgeToolbox.standard.handlers + [
             WorkspaceStartTool { [weak self] order, project, identity, origin in
@@ -125,6 +127,16 @@ extension AppModel {
             QueueAddTool(runner: Self.queueRunner),
             QueueListTool(runner: Self.queueRunner),
             QueueCancelTool(runner: Self.queueRunner),
+            ComputerWindowsTool(computer, desk),
+            ComputerScreenshotTool(computer, desk),
+            ComputerTreeTool(computer, desk),
+            ComputerClickTool(computer, desk),
+            ComputerTypeTool(computer, desk),
+            ComputerKeyTool(computer, desk),
+            ComputerScrollTool(computer, desk),
+            VisualCheckCaptureTool(VisualCheckModel.shared.shelf, visualCheckCameraForBridge()),
+            VisualCheckListTool(VisualCheckModel.shared.shelf),
+            VisualCheckCompareTool(VisualCheckModel.shared.shelf),
         ])
     }
 
@@ -213,24 +225,41 @@ extension AppModel {
         let resolved = try await workspaceControls(for: order, in: repo, inheriting: controls)
         controls = resolved.controls
 
+        let id = WorkspaceID.new()
+        var extras: LaunchExtras?
+        if let wanted = order.preset,
+           let preset = await ModelPresetList.load(from: store).presets.first(where: { $0.id == wanted }) {
+            let found = LaunchPlan.extras(
+                of: preset, running: controls.agentKind, repo: repo, prompt: order.prompt,
+                facts: await launchFacts(for: repo)
+            )
+            try await found.mcpSelection?.save(for: id, to: store)
+            extras = found
+        }
+        var baseBranch = order.source.baseBranch
+        if case .newBranch(nil) = order.source { baseBranch = extras?.baseBranch }
+
         let workspace = try await startWorkspace(
             in: repo,
-            prompt: order.prompt,
-            baseBranch: order.source.baseBranch,
+            prompt: extras?.prompt ?? order.prompt,
+            baseBranch: baseBranch,
             branch: nil,
             controls: controls,
             select: false,
             origin: origin,
             name: order.name,
-            checkout: order.source.checkout
+            checkout: order.source.checkout,
+            id: id,
+            account: extras?.account
         )
 
+        let notes = [resolved.note].compactMap(\.self) + (extras?.notes ?? [])
         return StartedWorkspaceSummary(
             workspaceID: workspace.id,
             name: workspace.name,
             branch: workspace.branch,
             path: workspace.path,
-            note: resolved.note
+            note: notes.isEmpty ? nil : notes.joined(separator: " ")
         )
     }
 

@@ -153,7 +153,9 @@ review pane), the cost (the session's own cost and the gateway's spend for the w
 "unpriced" where the model has no price), the review result, and Open, Create Pull Request or Create
 Merge Request (a confirmation with title, target branch and body, opened as a draft; disabled with the
 reason when the project has no GitHub or GitLab remote, is on Bitbucket, or a request exists, in which
-case the row shows it with its checks) and Archive. Totals at the top. **Queue**: add, reorder, cancel,
+case the row shows it with its checks) and Archive. When the workspace has visual checks, their
+report (`docs/VISUAL-CHECKS.md`) is the last section of the body, both here and on the draft the queue
+opens by itself, with the pictures as paths in the worktree. Totals at the top. **Queue**: add, reorder, cancel,
 run again, remove, live state per task, and the settings.
 
 `FleetBriefing.pullRequestBody(task:result:extra:)` takes an optional extra section for a later report

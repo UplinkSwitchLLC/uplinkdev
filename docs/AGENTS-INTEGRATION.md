@@ -321,6 +321,22 @@ Measured on this Mac on 28 November 2026 with `UD_LIVE_GATEWAY=1 ./Tools/test-co
 neither Anthropic's nor reached over Responses upstream. That run also found that Claude Code now
 sends `system` entries inside `messages`, which `AnthropicMessagesCodec` accepts.
 
+## MCP servers every harness is given
+
+Beside the bridge, every chat is handed the MCP servers the owner lists in Settings, Agents, MCP
+Servers, resolved per workspace, through each harness's own per-launch route: an `--mcp-config` file for
+Claude Code and Cursor, `-c mcp_servers.*` overrides for Codex, the `mcpServers` of `session/new` for an
+ACP agent, a generated extension for Pi and a direct connection for the UplinkDev Agent. Secrets stay in
+the keychain until launch and then travel in the child's environment only. Which transports each
+harness takes, and what it leaves out, is in `docs/MCP-HUB.md`.
+
+## Skills and slash commands for every harness
+
+The composer offers each chat only the slash commands its own harness can run: the skills and commands
+discovered on disk are marked with the harnesses that read their directory, an ACP agent's advertised
+commands are merged in, and a skill chosen for the UplinkDev Agent becomes a visible first line naming the
+skill's file. The directories, the per-harness table and the GitHub plugin import are in `docs/SKILLS.md`.
+
 ## The agents UplinkDev adds
 
 | Agent | Executable | Protocol | Runner |

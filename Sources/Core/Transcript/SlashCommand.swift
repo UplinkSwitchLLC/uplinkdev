@@ -6,6 +6,7 @@ public struct SlashCommand: Identifiable, Hashable, Sendable {
         case user
         case project
         case plugin(String)
+        case advertised
     }
 
     public enum Kind: Hashable, Sendable {
@@ -18,15 +19,19 @@ public struct SlashCommand: Identifiable, Hashable, Sendable {
     public var kind: Kind
     public var scope: Scope
     public var path: String?
+    public var harnesses: Set<AgentKind>
 
     public var id: String { name }
 
-    public init(name: String, detail: String, kind: Kind, scope: Scope, path: String? = nil) {
+    public init(
+        name: String, detail: String, kind: Kind, scope: Scope, path: String? = nil, harnesses: Set<AgentKind> = []
+    ) {
         self.name = name
         self.detail = detail
         self.kind = kind
         self.scope = scope
         self.path = path
+        self.harnesses = harnesses
     }
 
     public var badge: String? {

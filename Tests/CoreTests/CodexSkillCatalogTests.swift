@@ -78,6 +78,9 @@ struct CodexSkillCatalogTests {
         try tree.skill(".claude/skills/review", name: "review", description: "User")
         let skill = SlashCommand(name: "review", detail: "Workspace", kind: .skill, scope: .project)
         let found = SlashCommandIndex.discover(home: tree.home, project: tree.project, codexSkills: [skill])
-        #expect(found.filter { $0.name == "review" } == [skill])
+        let review = found.filter { $0.name == "review" }
+        #expect(review.map(\.detail) == ["Workspace"])
+        #expect(review.first?.scope == .project)
+        #expect(review.first?.harnesses == [.codex])
     }
 }

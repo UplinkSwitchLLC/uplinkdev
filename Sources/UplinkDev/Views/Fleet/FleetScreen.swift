@@ -6,6 +6,7 @@ struct FleetActions {
     var review: @MainActor (FleetRow) -> Void = { _ in }
     var archive: @MainActor (FleetRow) -> Void = { _ in }
     var createPullRequest: @MainActor (FleetRow, String, String) async -> String? = { _, _, _ in nil }
+    var visualChecks: @MainActor (FleetRow) async -> String? = { _ in nil }
     var markSeen: @MainActor () -> Void = {}
     var add: @MainActor (QueuedTask) async -> String? = { _ in nil }
     var cancel: @MainActor (QueuedTaskID) -> Void = { _ in }

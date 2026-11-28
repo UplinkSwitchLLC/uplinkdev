@@ -104,7 +104,8 @@ struct ComposerView: View {
                 queues: transcript.queuesNextMessage,
                 onStop: transcript.stop,
                 onSideConversation: canOpenSideConversation ? openSideConversation : nil,
-                onOpenInNewChat: hasSpoken ? openInNewChat : nil
+                onOpenInNewChat: hasSpoken ? openInNewChat : nil,
+                advertisedCommands: transcript.advertisedCommands
             ),
             onOpenAttachment: open(attachment:),
             onEscape: escape

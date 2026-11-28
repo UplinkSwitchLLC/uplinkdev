@@ -16,6 +16,7 @@ public struct WorkspaceStartRequest: Sendable {
     public var acceptsStaleBase: Bool
     public var orchestrates: Bool
     public var announcesToOrchestrator: Bool
+    public var account: AgentAccountID?
 
     public init(
         id: WorkspaceID = .new(),
@@ -32,7 +33,8 @@ public struct WorkspaceStartRequest: Sendable {
         setupPolicy: WorkspaceSetupPolicy = .deferred,
         acceptsStaleBase: Bool = true,
         orchestrates: Bool = false,
-        announcesToOrchestrator: Bool = true
+        announcesToOrchestrator: Bool = true,
+        account: AgentAccountID? = nil
     ) {
         self.id = id
         self.repo = repo
@@ -49,6 +51,7 @@ public struct WorkspaceStartRequest: Sendable {
         self.acceptsStaleBase = acceptsStaleBase
         self.orchestrates = orchestrates
         self.announcesToOrchestrator = announcesToOrchestrator
+        self.account = account
     }
 
     public var cutsItsOwnBranch: Bool { checkout == nil }
@@ -128,7 +131,7 @@ extension WorkspaceManager {
             let backend = controls?.agentKind ?? .claudeCode
             let mode = (controls?.permissionMode ?? AppDefaults.fallbackPermissionMode)
                 .nearest(on: backend)
-            let opened = try await store.upsert(Session(
+            var fresh = Session(
                 workspaceID: workspace.id,
                 title: PaneNaming.chat,
                 agentSessionID: request.resuming,
@@ -137,7 +140,9 @@ extension WorkspaceManager {
                 agentKind: backend,
                 permissionMode: mode,
                 interactionMode: controls?.interactionMode ?? .build
-            ))
+            )
+            if backend == .claudeCode { fresh.accountID = request.account }
+            let opened = try await store.upsert(fresh)
             await controls?.store(sessionID: opened.id, in: store)
             session = opened
         }

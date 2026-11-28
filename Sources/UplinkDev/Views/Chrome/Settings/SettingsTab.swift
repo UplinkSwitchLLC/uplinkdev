@@ -15,6 +15,8 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
     case commandLine
     case gitHosting
     case gateway
+    case mcp
+    case skills
 
     var title: String {
         switch self {
@@ -25,13 +27,15 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
         case .notifications: "Notifications"
         case .agents: "Agents"
         case .sessions: "Sessions"
-        case .presets: "Model Presets"
+        case .presets: LaunchPresetEditorWording.pageTitle
         case .permissions: "Permissions"
         case .prompts: "Prompts"
         case .terminal: "Terminal"
         case .commandLine: "Command Line"
         case .gitHosting: GitHostingWording.paneTitle
         case .gateway: "Providers & Gateway"
+        case .mcp: MCPHubWording.pageTitle
+        case .skills: SkillsWording.pageTitle
         }
     }
 
@@ -51,6 +55,8 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
         case .commandLine: "link"
         case .gitHosting: "server.rack"
         case .gateway: "point.3.connected.trianglepath.dotted"
+        case .mcp: "puzzlepiece.extension"
+        case .skills: "wand.and.stars"
         }
     }
 
@@ -70,6 +76,8 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
         case .commandLine: .green
         case .gitHosting: .cyan
         case .gateway: .brown
+        case .mcp: .indigo
+        case .skills: .orange
         }
     }
 
@@ -77,7 +85,7 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
 
     static let sections = [
         SettingsSidebarSection("UplinkDev", pages: [SettingsTab.general, .workspaces, .appearance, .menuBar, .notifications]),
-        SettingsSidebarSection("Agents", pages: [SettingsTab.agents, .gateway, .sessions, .presets, .permissions, .prompts]),
+        SettingsSidebarSection("Agents", pages: [SettingsTab.agents, .gateway, .sessions, .presets, .permissions, .prompts, .mcp, .skills]),
         SettingsSidebarSection("Terminal & connections", pages: [SettingsTab.terminal, .commandLine, .gitHosting]),
     ]
 }

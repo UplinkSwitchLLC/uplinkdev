@@ -114,14 +114,15 @@ extension AgentAccountProbe {
             pane("cursor", .cursor, [], height: 160),
             Scene(
                 name: "preset-editor",
-                size: CGSize(width: 480, height: 300),
+                size: CGSize(width: 560, height: 640),
                 view: AnyView(ModelPresetEditor(
                     draft: ModelPresetDraft(preset: ModelPreset(
                         name: "Opus 5 High", model: "opus", effort: "high", backend: .claudeCode, permissionMode: .auto
                     )),
+                    loads: false,
                     onSave: { _ in },
                     onCancel: {}
-                ))
+                ).environment(AppModel()))
             ),
         ]
     }

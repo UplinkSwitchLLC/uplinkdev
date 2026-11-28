@@ -747,6 +747,14 @@ if hits="$(git grep --untracked -n -I -e 'ProfileBridgeSwitch\.save' -e 'Profile
   report "ProfileBridgeSwitch is saved from ProfileBridgeSection and, in a seeded preview, by the scenario seeder, and nowhere else."
 fi
 
+echo "==> only the workspace's computer use settings turn computer use on or choose its apps"
+# Computer use lets an agent see and act in the owner's own apps, so the switch
+# and the list of apps it may touch are saved from one view and nowhere else.
+if hits="$(git grep --untracked -n -I -e 'ComputerUseSwitch\.save' -e 'ComputerUseSwitch\.key' -e 'ComputerUseAllowList\.save' -e 'ComputerUseAllowList\.key' -e 'computerUse"' -e 'computerUseApps"' -- 'Sources' ':!Sources/Core/ComputerUse/ComputerUseSwitch.swift' ':!Sources/Core/ComputerUse/ComputerUseAllowList.swift' ':!Sources/UplinkDev/System/ComputerUse/ComputerUseSection.swift' || true)" && [ -n "$hits" ]; then
+  echo "$hits" | show
+  report "ComputerUseSwitch and ComputerUseAllowList are saved from ComputerUseSection and nowhere else."
+fi
+
 echo "==> no async closure literal is a default argument in the core"
 async_default='\)[[:space:]]*async([[:space:]]+throws)?([[:space:]]*->[^={]+)?[[:space:]]*=[[:space:]]*\{'
 stored='^[^:]+:[0-9]+:[[:space:]]*((public|private|fileprivate|internal|nonisolated|static|lazy)[[:space:]]+)*(let|var)[[:space:]]'

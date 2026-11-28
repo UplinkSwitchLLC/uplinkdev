@@ -9,6 +9,7 @@ public struct AgentWorkspaceOrder: Sendable, Hashable {
     public let model: String?
     public let effort: String?
     public let permissionMode: PermissionMode?
+    public let preset: ModelPresetID?
 
     public var baseBranch: String? { source.baseBranch }
 
@@ -19,8 +20,10 @@ public struct AgentWorkspaceOrder: Sendable, Hashable {
         agent: AgentKind? = nil,
         model: String? = nil,
         effort: String? = nil,
-        permissionMode: PermissionMode? = nil
+        permissionMode: PermissionMode? = nil,
+        preset: ModelPresetID? = nil
     ) {
+        self.preset = preset
         self.prompt = prompt
         self.name = name
         self.source = source

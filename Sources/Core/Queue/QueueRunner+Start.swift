@@ -24,7 +24,8 @@ extension QueueRunner {
             agent: choice.agent,
             model: choice.model,
             effort: choice.effort,
-            permissionMode: task.cappedMode(choice.permissionMode, on: agent)
+            permissionMode: task.cappedMode(choice.permissionMode, on: agent),
+            preset: choice.preset
         )
         await save(result)
         let summary: StartedWorkspaceSummary

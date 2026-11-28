@@ -11,10 +11,11 @@ public struct AgentRunnerFingerprint: Sendable, Equatable {
     public let segment: SessionSegmentID
     public let gitHub: GitHubLogin
     public let usesChrome: Bool
+    public let mcpServers: [MCPServerLaunch]
 
     public init(
         session: Session, account: AgentAccountHome?, orchestrates: Bool, segment: SessionSegmentID,
-        gitHub: GitHubLogin = .thisMac, usesChrome: Bool = false
+        gitHub: GitHubLogin = .thisMac, usesChrome: Bool = false, mcpServers: [MCPServerLaunch] = []
     ) {
         model = session.model
         effort = session.effort
@@ -26,5 +27,6 @@ public struct AgentRunnerFingerprint: Sendable, Equatable {
         self.segment = segment
         self.gitHub = gitHub
         self.usesChrome = usesChrome
+        self.mcpServers = mcpServers
     }
 }

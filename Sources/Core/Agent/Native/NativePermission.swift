@@ -36,6 +36,7 @@ public enum NativePermission {
         case .deleteFile?: "Delete \(input["file_path"]?.stringValue ?? "a file")"
         case .editFile?, .writeFile?: "Change \(input["file_path"]?.stringValue ?? "a file")"
         case .bridge(let name)?: "Call the workspace bridge tool \(name)"
+        case .hub(let name)?: "Call the MCP tool \(name)"
         case .readFile?, .glob?, .grep?, nil: call.name
         }
     }

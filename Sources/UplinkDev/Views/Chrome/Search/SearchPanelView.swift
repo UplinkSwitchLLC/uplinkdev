@@ -23,6 +23,10 @@ struct SearchPanelView: View {
 
             list
 
+            if let footer = panel.launchFooter(app: app) {
+                QuickLaunchFooterView(footer: footer)
+            }
+
             SearchPanelFooter(
                 keys: SearchPanelKeys.footer(
                     for: panel.field.mode, isSearching: !panel.field.isEmpty
@@ -55,6 +59,8 @@ struct SearchPanelView: View {
                     panel.caretAtEnd = atEnd
                     return handle(.right)
                 },
+                onOptionReturn: { handle(.optionReturn) },
+                onCommandDigit: { handle(.commandDigit($0)) },
                 selectAllToken: panel.selectAllToken
             )
             .frame(height: Metrics.controlHeight)
@@ -75,6 +81,7 @@ struct SearchPanelView: View {
         case .things: nil
         case .commands: SearchPanelMode.commands.pill
         case .actions: panel.drilledWorkspace(app: app)?.name ?? SearchPanelMode.actions(WorkspaceID("")).pill
+        case .launch: SearchPanelMode.launch.pill
         }
     }
 
@@ -88,6 +95,7 @@ struct SearchPanelView: View {
         case .things: "Search workspaces, profiles, transcripts and commands"
         case .commands: "Run a command"
         case .actions: "Act on this workspace"
+        case .launch: QuickLaunchFooter.placeholder
         }
     }
 
@@ -182,6 +190,14 @@ struct SearchPanelView: View {
                 onPick: { open(row) },
                 onHover: { panel.highlighted = index }
             )
+
+        case .preset(let hit):
+            SearchPanelPresetRow(
+                hit: hit,
+                isSelected: isSelected,
+                onPick: { open(row) },
+                onHover: { panel.highlighted = index }
+            )
         }
     }
 
@@ -244,6 +260,16 @@ struct SearchPanelView: View {
             return true
         case .ignored:
             return false
+        case .openInPlace:
+            guard let hit = panel.highlightedPreset else { return true }
+            panel.launch(hit, select: false, app: app)
+            return true
+        case .count(let count):
+            panel.setLaunchCount(count, app: app)
+            return true
+        case .complete:
+            panel.complete(app: app)
+            return true
         }
     }
 }

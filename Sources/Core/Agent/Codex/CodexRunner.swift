@@ -44,6 +44,7 @@ public actor CodexRunner: SessionRunner {
 
     private let bridge: BridgeAttachment?
     private let gateway: GatewayLaunch?
+    private let mcpServers: [MCPServerLaunch]
     private let account: AgentAccountHome?
     private let gitHub: GitHubLogin
 
@@ -56,9 +57,11 @@ public actor CodexRunner: SessionRunner {
         account: AgentAccountHome? = nil,
         gitHub: GitHubLogin = .thisMac,
         gateway: GatewayLaunch? = nil,
+        mcpServers: [MCPServerLaunch] = [],
         makeClient: @escaping @Sendable (CodexClient.Configuration) -> CodexClient = CodexRunner.spawn
     ) {
         self.gateway = gateway
+        self.mcpServers = mcpServers
         self.workspacePath = workspacePath
         self.sessionID = session.id
         self.session = session
@@ -326,7 +329,8 @@ public actor CodexRunner: SessionRunner {
             environment: BitbucketCredentialHelper.environment(over: gitHub.everySignIn(appliedTo: Shell.environment())),
             bridge: bridge,
             contextWindow: contextWindow,
-            gateway: gateway
+            gateway: gateway,
+            mcpServers: mcpServers
         ))
         self.client = client
         connection.attach(client)

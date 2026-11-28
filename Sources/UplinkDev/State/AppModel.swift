@@ -275,6 +275,8 @@ final class AppModel {
             Log.launchStep("gateway listening")
             await reload()
             Log.launchStep("reloaded")
+            let known = workspaces.map(\.id)
+            Task { await MCPHubModel.shared.load(from: store, workspaces: known) }
             await loadDrafts()
             restoreLastSelection()
             isLoaded = true

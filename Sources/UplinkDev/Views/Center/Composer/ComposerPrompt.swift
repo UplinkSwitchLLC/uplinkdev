@@ -29,6 +29,8 @@ struct ComposerPrompt<Footer: View>: View {
     var isBusy = false
     var isDraftLoaded = true
     var accountHomes: ComposerAccountHomes?
+    var agentKind: AgentKind = .claudeCode
+    var advertisedCommands: (@MainActor () async -> [ACPCommand])?
     @ViewBuilder var footer: (ComposerPromptActions) -> Footer
 
     @Environment(AppModel.self) private var app
@@ -42,6 +44,7 @@ struct ComposerPrompt<Footer: View>: View {
     @State private var editor = ComposerEditorHandle()
 
     @State private var slashCatalog = SlashCommandCatalog()
+    @State private var advertised: [ACPCommand] = []
     @State private var isCommandPreviewed = false
     @State private var fileMatches: [FileMatch] = []
     @State private var menuIndex = 0
@@ -57,7 +60,8 @@ struct ComposerPrompt<Footer: View>: View {
         let draft = command
         let menu = ComposerMenu.resolve(draft: draft.body, caret: caret)
         let openMenu = isMenuDismissed ? ComposerMenu.none : menu
-        let named = draft.name.flatMap { slashCatalog.command(named: $0) }
+        let offered = offeredCommands
+        let named = draft.name.flatMap { name in offered.first { $0.name == name } }
         let attachments = self.attachments
         let typedLineBottom = typedLineBottom(hasCommand: draft.name != nil)
         let placement = menuPlacement(typedLineBottom: typedLineBottom)
@@ -179,7 +183,9 @@ struct ComposerPrompt<Footer: View>: View {
             await catalog.load(workspacePath: mentionRoot)
         }
         .task(id: openMenu.kind == .slash) {
-            guard openMenu.kind == .slash, accountHomes != nil else { return }
+            guard openMenu.kind == .slash else { return }
+            if let advertisedCommands { advertised = await advertisedCommands() }
+            guard accountHomes != nil else { return }
             await slashCatalog.refreshIfStale(workspacePath: mentionRoot)
         }
         .task(id: openMenu.mention?.query) { await refreshFileMatches() }
@@ -313,7 +319,11 @@ struct ComposerPrompt<Footer: View>: View {
 
     private func slashResults(in menu: ComposerMenu) -> [SlashCommandMatch] {
         guard let token = menu.slash else { return [] }
-        return slashCatalog.matches(token.query)
+        return SlashCommand.rank(offeredCommands, query: token.query)
+    }
+
+    private var offeredCommands: [SlashCommand] {
+        SlashCommandOffer.commands(for: agentKind, discovered: slashCatalog.commands, advertised: advertised)
     }
 
     private var menuCount: Int {
@@ -358,7 +368,7 @@ struct ComposerPrompt<Footer: View>: View {
 
     private func pick(command picked: SlashCommand) {
         guard let token = activeMenu.slash else { return }
-        let insertion = command.picking(command: picked.name, token: token)
+        let insertion = SlashCommandOffer.picking(picked, for: agentKind, in: command, token: token)
         text = insertion.draft.text
         caret = insertion.caret
         isFocused = true

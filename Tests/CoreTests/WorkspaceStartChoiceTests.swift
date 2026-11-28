@@ -51,7 +51,9 @@ struct WorkspaceStartChoiceTests {
     func presetOverrides() {
         let codex = presets.presets[0]
         let taken = WorkspaceStartPreset.apply(codex, to: WorkspaceStartChoice())
-        #expect(taken == WorkspaceStartChoice(agent: .codex, model: "gpt-5.5", effort: "xhigh", permissionMode: .acceptEdits))
+        #expect(taken == WorkspaceStartChoice(
+            agent: .codex, model: "gpt-5.5", effort: "xhigh", permissionMode: .acceptEdits, preset: codex.id
+        ))
 
         let overridden = WorkspaceStartPreset.apply(codex, to: WorkspaceStartChoice(model: "gpt-5", permissionMode: .plan))
         #expect(overridden.model == "gpt-5" && overridden.effort == "xhigh" && overridden.permissionMode == .plan)

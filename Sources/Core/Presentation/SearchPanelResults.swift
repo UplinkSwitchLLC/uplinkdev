@@ -11,7 +11,9 @@ public enum SearchPanelResults {
         commands: [MenuBarItem] = MenuBarCatalogue.commands,
         profiles: [Profile] = [],
         activeProfile: ProfileID = .initial,
-        reach: SearchPanelReach = .live
+        reach: SearchPanelReach = .live,
+        presets: [ModelPreset] = [],
+        defaultPreset: ModelPresetID? = nil
     ) -> SearchPanelListing {
         let needle = WorkspaceSearch.needle(query)
         guard !needle.isEmpty else { return .empty }
@@ -141,6 +143,11 @@ public enum SearchPanelResults {
                     rows: shownTranscripts.map { .transcript($0) }
                 )
             )
+        }
+
+        if scope == .all {
+            let launch = SearchPanelLaunch.inline(query, presets: presets, repos: repos, defaultID: defaultPreset)
+            sections.insert(contentsOf: launch, at: 0)
         }
 
         return SearchPanelListing(

@@ -79,7 +79,8 @@ final class WorkspaceModel {
             for: pullRequest,
             hasTasks: hasBackgroundTasks || ReviewPassModel.shared.hasLoops(for: workspace.id),
             hasSideConversation: inspectorSideConversation != nil,
-            hasGatewayTraffic: GatewayModel.shared.activeWorkspaces.contains(workspace.id)
+            hasGatewayTraffic: GatewayModel.shared.activeWorkspaces.contains(workspace.id),
+            hasVisualChecks: VisualCheckModel.shared.hasChecks(workspace.id)
         )
     }
 

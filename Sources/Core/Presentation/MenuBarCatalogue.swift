@@ -32,7 +32,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.newBrowserTab, in: .file, "New Browser Tab", key: .init("b", .command, .shift), availability: .needsWorkspace),
         MenuBarItem(.showChanges, in: .file, "Show Changes", key: .init("d", .command, .shift), availability: .needsWorkspace),
         MenuBarItem(.reviewAllFiles, in: .file, "Review All Files", availability: .needsWorkspace),
-        MenuBarItem(.showNotes, in: .file, "Show Notes", key: .init("n", .command, .shift), availability: .needsWorkspace),
+        MenuBarItem(.showNotes, in: .file, "Show Notes", key: .init("n", .command, .control), availability: .needsWorkspace),
         MenuBarItem(.renameTab, in: .file, "Rename Tab", availability: .needsTab),
         MenuBarItem(.closeTab, in: .file, "Close Tab", key: .command("w"), availability: .needsTab),
         MenuBarItem(.startProject, in: .file, "Start a Project…", key: .init("n", .command, .option)),
@@ -95,6 +95,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.runSetup, in: .workspace, "Run Setup", availability: .absentWhenUnavailable),
         MenuBarItem(.runScripts, in: .workspace, "Run", availability: .absentWhenUnavailable),
         MenuBarItem(.stopAgent, in: .workspace, "Stop Agent", key: .command("."), availability: .sometimes),
+        MenuBarItem(.stopComputerUse, in: .workspace, ComputerUseWording.stopTitle, key: .init(.escape, .command), availability: .sometimes),
 
         MenuBarItem(.help, in: .help, "UplinkDev Help", key: .command("?")),
         MenuBarItem(.welcome, in: .help, "Welcome to UplinkDev…"),
@@ -102,6 +103,8 @@ public enum MenuBarCatalogue {
         MenuBarItem(.submitPrompt, in: .help, "Submit a Prompt…"),
         MenuBarItem(.handOffChat, in: .workspace, "Hand Off to Another Harness…", availability: .sometimes),
         MenuBarItem(.fleet, in: .view, "Fleet", key: .init("l", .command, .option)),
+
+        MenuBarItem(.quickLaunch, in: .file, "Quick Launch…", key: .init("n", .command, .shift), availability: .needsProject),
     ]
 }
 
@@ -183,6 +186,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     case runSetup
     case runScripts
     case stopAgent
+    case stopComputerUse
 
     case help
     case welcome
@@ -190,6 +194,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     case submitPrompt
     case handOffChat
     case fleet
+    case quickLaunch
 }
 
 public struct MenuBarItem: Equatable, Sendable, Identifiable {

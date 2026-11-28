@@ -10,7 +10,6 @@ final class SlashCommandCatalog {
 
     private var loadedPath: String?
     private var loadedAt: Date?
-    private var byName: [String: SlashCommand] = [:]
     private var running: Task<[SlashCommand], Never>?
     private var runningPath: String?
     private var codexCatalog: CodexSkillCatalog?
@@ -69,14 +68,6 @@ final class SlashCommandCatalog {
         await scan(workspacePath: workspacePath)
     }
 
-    func command(named name: String) -> SlashCommand? {
-        byName[name]
-    }
-
-    func matches(_ query: String) -> [SlashCommandMatch] {
-        SlashCommand.rank(commands, query: query)
-    }
-
     private func scan(workspacePath: String) async {
         let task: Task<[SlashCommand], Never>
         if let running, runningPath == workspacePath {
@@ -92,7 +83,7 @@ final class SlashCommandCatalog {
             let codex = codexCatalog
             task = Task.detached(priority: .utility) {
                 let skills = await codex?.skills()
-                return SlashCommandIndex.discover(
+                return SlashCommandIndex.entries(
                     home: home, project: workspacePath, codexSkills: skills,
                     codexHome: codexHome, claudeHome: claudeHome
                 )
@@ -111,6 +102,5 @@ final class SlashCommandCatalog {
         isLoaded = true
         guard found != commands else { return }
         commands = found
-        byName = Dictionary(found.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
     }
 }

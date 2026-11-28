@@ -254,7 +254,8 @@ public struct WorkspaceStartTool: BridgeToolHandling {
             agent: chosen.agent,
             model: chosen.model,
             effort: chosen.effort,
-            permissionMode: chosen.permissionMode
+            permissionMode: chosen.permissionMode,
+            preset: chosen.preset
         )
         let origin = origin(of: order, project: project, parent: parent)
 

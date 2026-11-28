@@ -146,6 +146,11 @@ struct AppCommands: Commands {
             MenuCommand(.startProject) {
                 NotificationCenter.default.post(name: .udNewProject, object: nil)
             }
+
+            MenuCommand(.quickLaunch) {
+                SearchPanelModel.shared.openLaunch(app: model)
+            }
+            .disabled(model.profileRepos.isEmpty)
         }
 
         CommandGroup(replacing: .saveItem) {
@@ -381,6 +386,10 @@ struct AppCommands: Commands {
                 HandoffSheetCenter.shared.open(chat: chat)
             }
             .disabled(handOffChat == nil)
+            MenuCommand(.stopComputerUse) {
+                Task { await ComputerUseModel.shared.stopEverywhere() }
+            }
+            .disabled(ComputerUseModel.shared.on.isEmpty)
         }
 
         Group {
