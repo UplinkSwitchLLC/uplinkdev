@@ -207,6 +207,7 @@ final class AppModel {
     private(set) var accountChoices = AgentAccountChoiceBook()
     @ObservationIgnored var selectedAccountHomes: [AgentKind: AgentAccountHome] = [:]
     let agentAccounts = AgentAccountsModel()
+    let claudeAccountPool = ClaudeAccountPoolModel()
     let notificationInbox = NotificationInboxModel()
     var accountMarks = AgentAccountMarks()
     private var identityTask: Task<Void, Never>?

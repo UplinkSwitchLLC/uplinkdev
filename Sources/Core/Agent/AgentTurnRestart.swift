@@ -19,6 +19,7 @@ public struct AgentTurnRestart: Sendable, Equatable {
         public var isTurnInFlight: Bool
         public var switchRefusal: String?
         public var usesInteractiveTerminal: Bool
+        public var keepsProjectChoice: Bool
 
         public init(
             isWorkspaceArchiving: Bool,
@@ -27,7 +28,8 @@ public struct AgentTurnRestart: Sendable, Equatable {
             target: AgentAccountHome,
             isTurnInFlight: Bool,
             switchRefusal: String?,
-            usesInteractiveTerminal: Bool
+            usesInteractiveTerminal: Bool,
+            keepsProjectChoice: Bool = false
         ) {
             self.isWorkspaceArchiving = isWorkspaceArchiving
             self.session = session
@@ -36,6 +38,7 @@ public struct AgentTurnRestart: Sendable, Equatable {
             self.isTurnInFlight = isTurnInFlight
             self.switchRefusal = switchRefusal
             self.usesInteractiveTerminal = usesInteractiveTerminal
+            self.keepsProjectChoice = keepsProjectChoice
         }
     }
 
@@ -76,7 +79,8 @@ public struct AgentTurnRestart: Sendable, Equatable {
         guard let destination = plan.destination(of: input.target) else {
             return refused("This chat already runs on that account.")
         }
-        return .success(AgentTurnRestart(steps: [.chooseAccount, .switchAgent], destination: destination))
+        let steps: [Step] = input.keepsProjectChoice ? [.switchAgent] : [.chooseAccount, .switchAgent]
+        return .success(AgentTurnRestart(steps: steps, destination: destination))
     }
 
     private static func refused(_ sentence: String) -> Result<AgentTurnRestart, Refused> {

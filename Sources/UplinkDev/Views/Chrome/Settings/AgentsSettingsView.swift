@@ -82,6 +82,9 @@ struct AgentsSettingsView: View {
 
                 if selection == .claudeCode {
                     ClaudeChromeSettingsSection()
+                    ClaudeAccountPoolSection(canSignIn: status.executablePath != nil) {
+                        accountsFlow.isNamingAccount = true
+                    }
                 }
 
                 AgentAccountsSection(

@@ -24,6 +24,7 @@ public struct QuotaAccountOffer: Equatable, Sendable {
         public var lastTurnEndedCleanly: Bool
         public var projectName: String
         public var now: Date
+        public var pool: PoolHint?
 
         public init(
             session: Session,
@@ -34,7 +35,8 @@ public struct QuotaAccountOffer: Equatable, Sendable {
             isTurnInFlight: Bool,
             lastTurnEndedCleanly: Bool,
             projectName: String,
-            now: Date
+            now: Date,
+            pool: PoolHint? = nil
         ) {
             self.session = session
             self.current = current
@@ -45,6 +47,15 @@ public struct QuotaAccountOffer: Equatable, Sendable {
             self.lastTurnEndedCleanly = lastTurnEndedCleanly
             self.projectName = projectName
             self.now = now
+            self.pool = pool
+        }
+    }
+
+    public struct PoolHint: Equatable, Sendable {
+        public var next: AgentAccountID?
+
+        public init(next: AgentAccountID?) {
+            self.next = next
         }
     }
 
@@ -66,9 +77,9 @@ public struct QuotaAccountOffer: Equatable, Sendable {
             .filter(\.plan.relaunch)
         let resumes = isAllowanceSpent(trouble) && (input.isTurnInFlight || !input.lastTurnEndedCleanly)
         let movesOnly = isAllowanceSpent(trouble) && !resumes
-        let choices = candidates.filter { $0.standing.cliReport != .claimsNoSession }.map {
+        let choices = poolFirst(candidates.filter { $0.standing.cliReport != .claimsNoSession }.map {
             choice(for: $0.standing, plan: $0.plan, among: input.standings, movesOnly: movesOnly)
-        }
+        }, next: input.pool?.next)
         if case .allowanceSpent = trouble, choices.isEmpty { return nil }
 
         return QuotaAccountOffer(
@@ -77,6 +88,13 @@ public struct QuotaAccountOffer: Equatable, Sendable {
             notes: notes(candidates: candidates, choices: choices, resumes: resumes, in: input),
             resumesTask: resumes
         )
+    }
+
+    static func poolFirst(_ choices: [Choice], next: AgentAccountID?) -> [Choice] {
+        guard let next, let index = choices.firstIndex(where: { $0.id == next }) else { return choices }
+        var ordered = choices
+        ordered.insert(ordered.remove(at: index), at: 0)
+        return ordered
     }
 
     public static func readsLastTurn(
@@ -155,8 +173,13 @@ public struct QuotaAccountOffer: Equatable, Sendable {
             }
             notes.append(AgentAccountSignOut.recovery(provider: input.session.agentKind, standing: current))
         } else {
-            let stays = "Every workspace and chat in the \(input.projectName) project moves to that account too, "
-                + "until you choose another one for it. The transcript here stays."
+            let stays = input.pool == nil
+                ? "Every workspace and chat in the \(input.projectName) project moves to that account too, "
+                    + "until you choose another one for it. The transcript here stays."
+                : "Only this chat moves: the account pool keeps the other chats where they are. The transcript here stays."
+            if let next = input.pool?.next, let standing = input.standings.first(where: { $0.home.id == next }) {
+                notes.append("The account pool would pick \(AgentAccountNames.reference(to: standing, among: input.standings)).")
+            }
             notes.append(
                 resumes
                     ? "Moves this chat to that account, tells it what the conversation held so far and asks it to "

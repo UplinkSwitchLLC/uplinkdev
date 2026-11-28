@@ -4,18 +4,21 @@ public struct AgentAccountResolution: Sendable {
     public let standings: [AgentAccountStanding]
     public let choices: [AgentKind: AgentAccountChoice]
     public let runsOutsideProfile: Bool
+    public let holder: ProfileID
     let stored: AgentAccountChoices
 
     public init(
         standings: [AgentAccountStanding],
         choices: [AgentKind: AgentAccountChoice],
         stored: AgentAccountChoices = .none,
-        runsOutsideProfile: Bool = false
+        runsOutsideProfile: Bool = false,
+        holder: ProfileID = .initial
     ) {
         self.standings = standings
         self.choices = choices
         self.stored = stored
         self.runsOutsideProfile = runsOutsideProfile
+        self.holder = holder
     }
 
     public func choice(for provider: AgentKind) -> AgentAccountChoice {
@@ -90,7 +93,8 @@ public enum AgentAccountResolver {
             standings: standings,
             choices: resolve(stored: stored, standings: standings),
             stored: stored,
-            runsOutsideProfile: book.accounts.keepsOwnAccounts(profile)
+            runsOutsideProfile: book.accounts.keepsOwnAccounts(profile),
+            holder: ClaudeAccountPool.holder(of: profile, accounts: book.accounts)
         )
     }
 

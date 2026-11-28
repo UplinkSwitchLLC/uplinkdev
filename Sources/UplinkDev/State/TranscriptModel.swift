@@ -1291,7 +1291,7 @@ final class TranscriptModel {
         let scope = accountScope
         let resolved: AgentAccountHome?
         do {
-            resolved = try await app.account(for: session.agentKind, in: scope)
+            resolved = try await app.account(for: session.agentKind, in: scope, session: session)
         } catch {
             runnerFailure = AgentSessionSettlement.resolutionFailure(error)
             return nil
@@ -1419,11 +1419,13 @@ final class TranscriptModel {
         runnerIsSettled = false
     }
 
-    func restartTurn(on target: AgentAccountHome, resume origin: InterruptedTurnResume.Origin) async -> String? {
+    func restartTurn(
+        on target: AgentAccountHome, resume origin: InterruptedTurnResume.Origin, keepsProjectChoice: Bool = false
+    ) async -> String? {
         await refreshSession()
         let resolution: AgentTurnRestart.Resolution
         do {
-            resolution = .resolved(try await app.accounts(in: accountScope)?.home(for: session.agentKind))
+            resolution = .resolved(try await app.runningHome(of: session, in: accountScope))
         } catch {
             resolution = .failed(error.readableMessage)
         }
@@ -1434,7 +1436,8 @@ final class TranscriptModel {
             target: target,
             isTurnInFlight: isRunning,
             switchRefusal: agentSwitchRefusal,
-            usesInteractiveTerminal: usesInteractiveTerminal
+            usesInteractiveTerminal: usesInteractiveTerminal,
+            keepsProjectChoice: keepsProjectChoice
         ))
         switch decision {
         case .failure(let refused): return refused.sentence
@@ -1666,6 +1669,13 @@ final class TranscriptModel {
         app.notice = Notice(
             message: AgentSwitch.failure(to: wanted, detail: error.readableMessage), tone: .error
         )
+    }
+
+    private func moveToPoolAccount(_ target: AgentAccountHome) async {
+        if let complaint = await restartTurn(on: target, resume: .providerSwitch, keepsProjectChoice: true) {
+            app.notice = Notice(message: complaint, tone: .error)
+            await drain()
+        }
     }
 
     private func noteAccountStanding(after result: AgentResult) {
@@ -2047,10 +2057,20 @@ final class TranscriptModel {
             if wasStoppedByHand { subagents.agentExited() }
             await refreshSession()
             noteAccountStanding(after: result)
+            var poolMove = ClaudeAccountPool.Move.nothing
+            if !isReconcilingPresentation, !isReplayingPastTurn {
+                poolMove = await app.claudeAccountPoolMove(
+                    after: result, in: session, on: runnerFingerprint?.account, scope: accountScope
+                )
+            }
             await notifyFinished(result: result)
             history.isFinalisingTurn = false
             if !isReconcilingPresentation { endCanvasCommentTurn() }
-            if !isReconcilingPresentation { await continueAfterTurn() }
+            if let target = poolMove.target {
+                Task { [weak self] in await self?.moveToPoolAccount(target) }
+            } else if !isReconcilingPresentation {
+                await continueAfterTurn()
+            }
             if !isReconcilingPresentation, !isRunning {
                 await reportToOrchestrator(
                     CrewMessage.stopped(name: session.title, lastMessage: result.summary)

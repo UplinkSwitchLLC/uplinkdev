@@ -58,8 +58,21 @@ extension AppModel {
         )
     }
 
-    func account(for provider: AgentKind, in scope: AccountScope) async throws -> AgentAccountHome? {
-        try await accounts(in: scope)?.launchHome(for: provider)
+    func account(
+        for provider: AgentKind, in scope: AccountScope, session: Session? = nil
+    ) async throws -> AgentAccountHome? {
+        guard let resolution = try await accounts(in: scope) else { return nil }
+        let base = try resolution.launchHome(for: provider)
+        guard let session, session.agentKind == provider else { return base }
+        return await claudeAccountPool.seat(
+            for: session, resolution: resolution, base: base, quotas: storedQuotas, store: store
+        )
+    }
+
+    func runningHome(of session: Session, in scope: AccountScope) async throws -> AgentAccountHome? {
+        guard let resolution = try await accounts(in: scope) else { return nil }
+        return claudeAccountPool.pool.kept(session: session, resolution: resolution)
+            ?? resolution.home(for: session.agentKind)
     }
 
     func accountOptions(in scope: AccountScope) async -> AgentAccountOptions? {
@@ -125,13 +138,35 @@ extension AppModel {
         accountMarks = marks
     }
 
+    func poolOfferSeat(at now: Date) -> ClaudeAccountPool.OfferSeat? {
+        guard let workspace = selectedWorkspace,
+              let transcript = existingModel(for: workspace.id)?.activeTranscript,
+              let base = selectedAccountHomes[transcript.session.agentKind]
+        else { return nil }
+        let book = agentAccounts.book
+        return claudeAccountPool.pool.offerSeat(ClaudeAccountPool.OfferFacts(
+            session: transcript.session,
+            base: base,
+            holder: ClaudeAccountPool.holder(
+                of: book.profile(of: workspace.repoID, otherwise: activeProfileID), accounts: book.accounts
+            ),
+            projectChose: book.repos[workspace.repoID]?[transcript.session.agentKind] != nil,
+            standings: book.reachable(agentAccounts.standings, forRepo: workspace.repoID, otherwise: activeProfileID),
+            quotas: storedQuotas,
+            shown: MenuBarPanelContent.limitNotices(quotas, at: now),
+            activity: claudeAccountPool.activity,
+            now: now
+        ))
+    }
+
     func quotaAccountOffers(at now: Date) -> [AgentKind: QuotaAccountOffer] {
         guard let workspace = selectedWorkspace,
               let transcript = existingModel(for: workspace.id)?.activeTranscript,
-              let current = selectedAccountHomes[transcript.session.agentKind]
+              let seat = poolOfferSeat(at: now)
         else { return [:] }
         let session = transcript.session
-        let notices = MenuBarPanelContent.limitNotices(quotas, at: now)
+        let current = seat.current
+        let notices = seat.notices
         let signedOut = accountMarks.cause(for: current.id)
         let offer = QuotaAccountOffer.make(QuotaAccountOffer.Input(
             session: session,
@@ -146,7 +181,8 @@ extension AppModel {
                 provider: session.agentKind, notices: notices, signedOut: signedOut, isTurnInFlight: transcript.isRunning
             ) && transcript.lastTurnEndedCleanly,
             projectName: repos.first { $0.id == workspace.repoID }?.name ?? workspace.name,
-            now: now
+            now: now,
+            pool: seat.hint
         ))
         return offer.map { [session.agentKind: $0] } ?? [:]
     }
@@ -156,12 +192,32 @@ extension AppModel {
               let transcript = existingModel(for: workspace.id)?.activeTranscript,
               transcript.session.agentKind == account.provider
         else { return }
-        let asksForResume = quotaAccountOffers(at: Date())[account.provider]?.resumesTask == true
+        let now = Date()
+        let asksForResume = quotaAccountOffers(at: now)[account.provider]?.resumesTask == true
         if let complaint = await transcript.restartTurn(
-            on: account, resume: asksForResume ? .quotaAccount : .accountOnly
+            on: account, resume: asksForResume ? .quotaAccount : .accountOnly,
+            keepsProjectChoice: poolOfferSeat(at: now)?.keepsProjectChoice == true
         ) {
             notice = Notice(message: complaint, tone: .error)
         }
         await adoptSelectedAccounts()
+    }
+}
+
+extension AppModel {
+    func claudeAccountPoolMove(
+        after result: AgentResult, in session: Session, on account: AgentAccountID?, scope: AccountScope
+    ) async -> ClaudeAccountPool.Move {
+        let cause = await claudeAccountPool.settleTurn(
+            of: session, on: account, succeeded: result.succeeded, quotas: storedQuotas, store: store
+        )
+        guard cause == .usageLimit, let account, let resolution = try? await accounts(in: scope) else { return .nothing }
+        let move = await claudeAccountPool.move(
+            after: .usageLimit, of: session, on: account, resolution: resolution, quotas: storedQuotas, store: store
+        )
+        if let sentence = move.sentence {
+            notice = Notice(message: sentence, tone: move.target == nil ? .warning : .information)
+        }
+        return move
     }
 }
