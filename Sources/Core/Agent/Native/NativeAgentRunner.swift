@@ -22,6 +22,7 @@ public actor NativeAgentRunner: SessionRunner {
 
     public static let noPrice: @Sendable (String) -> ModelPrice? = { _ in nil }
     public static let systemClock: @Sendable () -> Date = { Date() }
+    public static let sharedUpstream = URLSessionUpstream()
 
     private var session: Session
     private let store: Store
@@ -60,7 +61,7 @@ public actor NativeAgentRunner: SessionRunner {
         bridge: BridgeHandle? = nil,
         gitHub: GitHubLogin = .thisMac,
         gateway: GatewayLaunch? = nil,
-        upstream: any GatewayUpstream = URLSessionUpstream(),
+        upstream: any GatewayUpstream = NativeAgentRunner.sharedUpstream,
         price: @escaping @Sendable (String) -> ModelPrice? = NativeAgentRunner.noPrice,
         makeProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = ACPClient.spawn,
         makeShellProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = NativeShellTool.spawn,
