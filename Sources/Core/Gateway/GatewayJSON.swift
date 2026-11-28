@@ -342,7 +342,7 @@ struct GatewayJSONReader {
     private mutating func hexQuad() -> UInt32? {
         guard position + 4 <= bytes.count else { return nil }
         let text = String(decoding: bytes[position ..< position + 4], as: UTF8.self)
-        guard let value = UInt32(text, radix: 16) else { return nil }
+        guard text.allSatisfy({ $0.isASCII && $0.isHexDigit }), let value = UInt32(text, radix: 16) else { return nil }
         position += 4
         return value
     }

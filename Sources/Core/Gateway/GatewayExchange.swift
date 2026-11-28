@@ -332,6 +332,7 @@ public struct GatewayResponseAssembler: Sendable {
             flushText()
             thinking += delta
         case .thinkingSignature(let value):
+            flushText()
             signature = (signature ?? "") + value
         case .redactedThinking(let data):
             flushText()
