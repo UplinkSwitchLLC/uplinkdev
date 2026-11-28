@@ -1,9 +1,9 @@
 import Foundation
 
 public enum WorktreeScratch {
-    public static let attachments = ".unifieddev/attachments"
+    public static let attachments = ".uplinkdev/attachments"
 
-    public static let generated = ".unifieddev/scratch"
+    public static let generated = ".uplinkdev/scratch"
 
     public static let folders = [attachments, generated]
 

@@ -233,7 +233,7 @@ struct ClaudeQuotaSourceTests {
     @Test("an executable that is not on PATH is reported as not installed, with its last report")
     func standingNamesWhatIsThere() async {
         let path = accountFile(fetchedAtMs: fetchedAtMs)
-        let absent = ClaudeCodeQuotaSource(executable: "unifieddev-no-such-agent", accountPath: path, loginShellReady: {})
+        let absent = ClaudeCodeQuotaSource(executable: "uplinkdev-no-such-agent", accountPath: path, loginShellReady: {})
         let standing = await absent.standing()
 
         #expect(!standing.isInstalled)
@@ -251,7 +251,7 @@ struct ClaudeQuotaSourceTests {
 
     @Test("Codex is asked only when its own executable is there, and carries no last report")
     func codexStanding() async {
-        let absent = await CodexQuotaSource(executable: "unifieddev-no-such-agent", loginShellReady: {}).standing()
+        let absent = await CodexQuotaSource(executable: "uplinkdev-no-such-agent", loginShellReady: {}).standing()
         let installed = await CodexQuotaSource(executable: "/bin/sh", loginShellReady: {}).standing()
 
         #expect(!absent.isInstalled)

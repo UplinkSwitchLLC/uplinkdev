@@ -1,8 +1,8 @@
 import Foundation
 
 public enum BannerUserInfo {
-    private static let workspaceKey = "unifieddevWorkspaceID"
-    private static let sessionKey = "unifieddevSessionID"
+    private static let workspaceKey = "uplinkdevWorkspaceID"
+    private static let sessionKey = "uplinkdevSessionID"
 
     public static func encode(workspaceID: WorkspaceID, sessionID: SessionID? = nil) -> [String: String] {
         var info = [workspaceKey: workspaceID.rawValue]

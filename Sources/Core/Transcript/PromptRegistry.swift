@@ -139,7 +139,7 @@ public enum PromptRegistry {
         id: .createPullRequest,
         title: "Create pull request",
         summary: """
-        Sent when you press Create pull request, with the project's `.unifieddev/pr-instructions.md` \
+        Sent when you press Create pull request, with the project's `.uplinkdev/pr-instructions.md` \
         attached when the branch is confirmed as the owner's.
         """,
         variables: [
@@ -168,7 +168,7 @@ public enum PromptRegistry {
         title: "Commit and push",
         summary: """
         Sent when you press Commit and push in the pull request strip. The agent writes the \
-        commit message, not Unified Dev.
+        commit message, not UplinkDev.
         """,
         variables: [
             PromptVariable(name: PushLocalWork.workspace, summary: "The workspace's name."),
@@ -231,9 +231,9 @@ public enum PromptRegistry {
         id: .mergePullRequest,
         title: "Merge a pull request",
         summary: """
-        Sent when you confirm Merge, with Unified Dev's own merge steps under it and the project's own \
+        Sent when you confirm Merge, with UplinkDev's own merge steps under it and the project's own \
         instructions attached when it has any and the branch is confirmed as the owner's. The agent runs `gh pr merge`, or \
-        `bkt pr merge` on Bitbucket, in front of you, not Unified Dev. When the host refuses for a conflict or a failed \
+        `bkt pr merge` on Bitbucket, in front of you, not UplinkDev. When the host refuses for a conflict or a failed \
         check, it fixes that, pushes to the pull request's branch and merges again, three times at most.
         """,
         variables: [
@@ -264,7 +264,7 @@ public enum PromptRegistry {
         id: .fixConflicts,
         title: "Fix merge conflicts",
         summary: """
-        Sent when you press Fix merge conflicts, with Unified Dev's own steps attached. It \
+        Sent when you press Fix merge conflicts, with UplinkDev's own steps attached. It \
         resolves against the base branch here and pushes the result; it never merges the pull \
         request.
         """,

@@ -10,17 +10,17 @@ Gemini CLI 0.68.0 was measured first and refuses a personal Google sign in. `gem
 `initialize`, but `session/new` fails with `-32000` and `gemini -p` with `IneligibleTierError`,
 `reasonCode: UNSUPPORTED_CLIENT`, tier `free-tier` ("Gemini Code Assist for individuals"): "This
 client is no longer supported ... please migrate to the Antigravity suite of products". No turn can
-run through it on that account, so Unified Dev drives the Antigravity CLI instead, which serves the
+run through it on that account, so UplinkDev drives the Antigravity CLI instead, which serves the
 Gemini models and more under the same sign in.
 
-## How Unified Dev invokes it
+## How UplinkDev invokes it
 
 ```
 agy acp [--dangerously-skip-permissions]
 ```
 
 `acp` is a subcommand, not a flag, and `--stdio` is its default transport. The Homebrew wrapper
-sets `AGY_CLI_DISABLE_AUTO_UPDATE=true` before it execs the binary; Unified Dev sets it in the child
+sets `AGY_CLI_DISABLE_AUTO_UPDATE=true` before it execs the binary; UplinkDev sets it in the child
 environment as well, so a binary installed some other way cannot print an update banner on stdout.
 
 Working directory is the worktree. Input is JSON-RPC on stdin, output JSON-RPC on stdout, one
@@ -66,14 +66,14 @@ Without a sign in, `session/new` answers `{"code":-32000,"message":"Authenticati
 
 `agy models` prints the same list as `availableModels`, one `id<TAB>name` per line after a
 `Fetching available models...` line, and exits 0. Signed out it prints "Please sign in to view
-available models" and exits 1. Unified Dev reads its list from `agy models`, because opening a
+available models" and exits 1. UplinkDev reads its list from `agy models`, because opening a
 session to read it would add an empty conversation to the owner's history on every refresh. The
 first line is the model `session/new` reports as `currentModelId`, so it is the default.
 
 The ids fold the thinking level into the model: `gemini-3.8-flash-low` is Gemini 3.8 Flash at
 `thought_level` low. `session/set_config_option` with `configId: "model"` takes either form: a
 folded id sets the model and the level together, and choosing a model with no levels removes the
-`thought_level` option from the reply. So Unified Dev offers the folded ids as models and announces
+`thought_level` option from the reply. So UplinkDev offers the folded ids as models and announces
 no separate effort.
 
 `value` is a plain string. Grok takes `{"value": "<id>"}`; Antigravity answers that with `-32602`
@@ -85,7 +85,7 @@ no separate effort.
 
 `default` asks before edits and commands, `accept-edits` approves file edits in the workspace,
 `auto` approves edits and safe commands and asks before irreversible ones, `plan` plans before
-acting. Unified Dev sets the mode with `set_config_option` `mode`, mapping its own permission modes
+acting. UplinkDev sets the mode with `set_config_option` `mode`, mapping its own permission modes
 onto these four, and launches with `--dangerously-skip-permissions` for bypass.
 
 ## A turn
@@ -133,7 +133,7 @@ payload is the pending tool call and two options:
            {"optionId":"deny","name":"Deny","kind":"reject_once"}]
 ```
 
-There is no `allow_always`, so Unified Dev offers no "always" from the agent and keeps its own
+There is no `allow_always`, so UplinkDev offers no "always" from the agent and keeps its own
 grants. An edit's request carries a `diff` content item with `path`, `oldText` and `newText`.
 Answering `deny` marks the tool call `failed` and the turn ends with `end_turn` and no message.
 
@@ -154,15 +154,15 @@ prompt saw the earlier turns: asked what an earlier command printed, it answered
 `mcpServers` on `session/new` or `session/resume` registers a stdio server, with `env` as an
 array of `{name, value}` objects, the same shape Grok takes. A server registered as `probe-bridge`
 offering `ping` was called as `mcp_probe-bridge_ping`, saw the environment it was given, and asked
-permission first. Unified Dev reads that name as `mcp__<server>__<tool>`, splitting at the first
+permission first. UplinkDev reads that name as `mcp__<server>__<tool>`, splitting at the first
 underscore after the prefix, which holds while the server name has none; the bridge's is
-`unifieddev-workspace-bridge`.
+`uplinkdev-workspace-bridge`.
 
 ## Accounts, quotas and spend
 
 The login follows `HOME`: under a fresh `HOME`, `session/new` answers "Authentication required" and
 the CLI writes `.gemini/config` and `.gemini/antigravity-cli` there, so the login is not in a
-keychain shared across homes. Unified Dev runs the default account only, and does not read
+keychain shared across homes. UplinkDev runs the default account only, and does not read
 anything under `~/.gemini`. Accounts per profile need a variable that moves less than the whole of
 `HOME`; `--app-data-dir` refuses an absolute path, and none was found.
 
@@ -194,11 +194,11 @@ model as a prompt cannot spend the owner's quota every five minutes. Any other r
 included, is unanswered and asked again next time. One ask runs at a time.
 
 The quota sits behind Google's `v1internal:retrieveUserQuotaSummary`, called with the CLI's own
-OAuth token. Unified Dev does not call it, because that would mean reading the credentials.
+OAuth token. UplinkDev does not call it, because that would mean reading the credentials.
 
 ## Signing in
 
 Running `agy` with no arguments signs in on first use, which is how the owner did it, and is what
-the signed out message of `agy models` asks for. It is the login command Unified Dev opens.
+the signed out message of `agy models` asks for. It is the login command UplinkDev opens.
 `agy acp --login` is documented as "Log in with Google interactively, then exit", and was not run,
 because the account was already signed in.

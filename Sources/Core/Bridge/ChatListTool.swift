@@ -62,7 +62,7 @@ public struct ChatListTool: BridgeToolHandling {
                 preamble: BridgeWorkspaceQuote.preamble(BridgeWorkspaceQuote.chats(in: workspace), for: target)
             )
         } catch {
-            return .failure("Unified Dev could not list the chats: \(error.localizedDescription)")
+            return .failure("UplinkDev could not list the chats: \(error.localizedDescription)")
         }
     }
 

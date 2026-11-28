@@ -9,7 +9,7 @@ final class RunnerSegment: Sendable {
     private let acknowledgement = Mutex(HandoffAcknowledgement())
 
     private static let log = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "io.akira.unifieddev",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.uplinkswitch.uplinkdev",
         category: "runner-segment"
     )
 

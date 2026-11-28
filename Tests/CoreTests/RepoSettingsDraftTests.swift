@@ -148,7 +148,7 @@ struct RepoSettingsDraftTests {
 
     @Test("what the window would save is what the loader reads back")
     func draftRoundTripsThroughTheFiles() throws {
-        let repo = TestScratch.unique("unifieddev-draft")
+        let repo = TestScratch.unique("uplinkdev-draft")
         try FileManager.default.createDirectory(atPath: repo, withIntermediateDirectories: true)
 
         let settings = SettingsLoader.load(repo: repo)

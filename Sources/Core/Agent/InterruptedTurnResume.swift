@@ -8,7 +8,7 @@ public enum InterruptedTurnResume {
         "The interrupted task was not resumed because a message is already waiting. That message carries what the new agent missed."
 
     public static let notResumedWhileARequestWaits =
-        "The interrupted task was not resumed because Unified Dev has a request of its own waiting. That request carries what the new agent missed."
+        "The interrupted task was not resumed because UplinkDev has a request of its own waiting. That request carries what the new agent missed."
 
     public static let replacedByMessage =
         "Your message replaced the automatic resume of the interrupted task."

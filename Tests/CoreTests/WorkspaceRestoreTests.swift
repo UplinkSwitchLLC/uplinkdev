@@ -19,7 +19,7 @@ struct WorkspaceRestoreTests {
     private func commit(in worktree: String, message: String) async throws {
         try await Shell.check("git", ["add", "-A"], cwd: worktree)
         try await Shell.check("git", [
-            "-c", "user.email=test@unifieddev.local", "-c", "user.name=Unified Dev Test",
+            "-c", "user.email=test@uplinkdev.local", "-c", "user.name=UplinkDev Test",
             "-c", "commit.gpgsign=false", "commit", "-q", "-m", message,
         ], cwd: worktree)
     }
@@ -227,12 +227,12 @@ struct WorkspaceRestoreTests {
     func preferredPathIsFlatUnderTheProject() {
         let root = URL(fileURLWithPath: "/w")
         #expect(
-            WorktreePath.preferred(branch: "dark-mode", project: "unifieddev", profileFolder: "unified", under: root)
-                == "/w/unified/unifieddev/dark-mode"
+            WorktreePath.preferred(branch: "dark-mode", project: "uplinkdev", profileFolder: "unified", under: root)
+                == "/w/unified/uplinkdev/dark-mode"
         )
         #expect(
-            WorktreePath.preferred(branch: "freek/dark/mode", project: "unifieddev", profileFolder: "unified", under: root)
-                == "/w/unified/unifieddev/freek-dark-mode"
+            WorktreePath.preferred(branch: "freek/dark/mode", project: "uplinkdev", profileFolder: "unified", under: root)
+                == "/w/unified/uplinkdev/freek-dark-mode"
         )
     }
 

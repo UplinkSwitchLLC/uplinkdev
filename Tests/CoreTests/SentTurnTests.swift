@@ -6,7 +6,7 @@ import Foundation
 struct SentTurnTests {
     @Test("the segments are the turn again", arguments: [
         "Merge #42.\n\n\(MergeInstructions.canonical)",
-        "Open a pull request.\n\nFollow the instructions in `.unifieddev/scratch/pr-instructions.md`.",
+        "Open a pull request.\n\nFollow the instructions in `.uplinkdev/scratch/pr-instructions.md`.",
         "Nothing injected here at all.",
         "",
     ])
@@ -22,7 +22,7 @@ struct SentTurnTests {
         #expect(SentTurn.segments(in: turn).map(\.text).joined() == turn)
     }
 
-    @Test("Unified Dev's merge rules are one chip")
+    @Test("UplinkDev's merge rules are one chip")
     func mergeRulesBecomeAChip() {
         let turn = "Merge #42.\n\n\(MergeInstructions.canonical)"
 
@@ -90,7 +90,7 @@ struct SentTurnTests {
         #expect(titles == [SentTurn.mergeTitle, SentTurn.projectTitle])
     }
 
-    @Test("Unified Dev's own instruction files carry the same titles as the blocks", arguments: [
+    @Test("UplinkDev's own instruction files carry the same titles as the blocks", arguments: [
         (PullRequestInstructions.scratchPath, SentTurn.pullRequestTitle),
         (PullRequestInstructions.projectPath, SentTurn.pullRequestTitle),
         (ConflictInstructions.scratchPath, SentTurn.conflictTitle),
@@ -106,7 +106,7 @@ struct SentTurnTests {
     @Test("any other file keeps its own name", arguments: [
         "README.md",
         "docs/pr-instructions.md",
-        ".unifieddev/setup.sh",
+        ".uplinkdev/setup.sh",
     ])
     func otherFilesAreNotTitled(path: String) {
         #expect(SentTurn.title(forFile: path) == nil)
@@ -115,9 +115,9 @@ struct SentTurnTests {
     @Test("a file named in the sentence is still a file")
     func filesAreStillFiles() {
         let turn = "Open a pull request.\n\nFollow the instructions in "
-            + "`.unifieddev/scratch/pr-instructions.md`."
+            + "`.uplinkdev/scratch/pr-instructions.md`."
 
-        #expect(SentTurn.segments(in: turn).contains(.file(".unifieddev/scratch/pr-instructions.md")))
+        #expect(SentTurn.segments(in: turn).contains(.file(".uplinkdev/scratch/pr-instructions.md")))
     }
 
     @Test("a quoted line of the rules stays part of the sentence")

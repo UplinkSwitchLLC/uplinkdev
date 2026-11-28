@@ -14,7 +14,7 @@
           { "label": "Provider", "value": "Anthropic" },
           { "label": "Login method", "value": "Max account" },
           { "label": "Organization", "value": "Demo Studio" },
-          { "label": "Email", "value": "demo@unifieddev.invalid" }
+          { "label": "Email", "value": "demo@uplinkdev.invalid" }
         ]
       },
       {
@@ -25,7 +25,7 @@
           { "label": "Provider", "value": "OpenAI" },
           { "label": "Plan", "value": "Pro" },
           { "label": "Auth", "value": "ChatGPT login" },
-          { "label": "Account", "value": "demo@unifieddev.invalid" }
+          { "label": "Account", "value": "demo@uplinkdev.invalid" }
         ]
       },
       { "agent": "grok", "state": "installed", "version": "0.1.0" },

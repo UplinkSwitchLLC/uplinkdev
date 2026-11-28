@@ -30,7 +30,7 @@ public struct GitRepositoryContext: Sendable, Equatable {
         let primary = remotes.contains("origin") ? "origin" : remotes.min()
         let qualified = base.hasPrefix("refs/remotes/")
         let given = qualified ? String(base.dropFirst(13)) : base
-        let recorded = config["branch.\(branch).unifieddev-base-remote"]
+        let recorded = config["branch.\(branch).uplinkdev-base-remote"]
         let explicitRemote = splittingRemote(
             of: given, qualified: qualified, plainBranch: baseIsBranchName, recorded: recorded, remotes: remotes
         )
@@ -97,7 +97,7 @@ extension Git {
         try validate(branch: branch)
         try await check(["config", "branch.\(branch).gh-merge-base", context.baseBranch], in: directory)
         if let remote = context.baseRemote {
-            try await check(["config", "branch.\(branch).unifieddev-base-remote", remote], in: directory)
+            try await check(["config", "branch.\(branch).uplinkdev-base-remote", remote], in: directory)
         }
     }
 

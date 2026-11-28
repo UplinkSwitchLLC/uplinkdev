@@ -65,14 +65,14 @@ public extension FolderRefusal {
     var sentence: String {
         switch self {
         case .notAbsolute(let path):
-            "Unified Dev cannot tell where '\(path)' is, because it is not a full path."
+            "UplinkDev cannot tell where '\(path)' is, because it is not a full path."
         case .nothingThere:
             "There is nothing at that path any more."
         case .notADirectory:
             "That is not a folder."
         case .insideOurWorkspaces(let path):
             """
-            \(path) is one of Unified Dev's own workspaces, which is a worktree of a project Unified Dev \
+            \(path) is one of UplinkDev's own workspaces, which is a worktree of a project UplinkDev \
             already has. Add the project it was cut from instead.
             """
         case .volumeRoot:
@@ -97,7 +97,7 @@ public extension FolderRefusal {
             all of it. Pick the project folder itself.
             """
         case .notWritable:
-            "Unified Dev cannot write to this folder, so it cannot create a repository in it."
+            "UplinkDev cannot write to this folder, so it cannot create a repository in it."
         case .containerOfProjects(let names):
             """
             This folder holds \(Self.list(names)), which are repositories of their own. It is a \
@@ -117,7 +117,7 @@ public extension FolderRefusal {
         switch self {
         case .notAbsolute(let path):
             """
-            Unified Dev will not add '\(path)' as a project because it is not an absolute path. Unified Dev \
+            UplinkDev will not add '\(path)' as a project because it is not an absolute path. UplinkDev \
             is a separate application and its working directory is not yours, so a relative path \
             points somewhere neither of us can agree on. Ask again with the full path, starting \
             at / or ~.
@@ -125,22 +125,22 @@ public extension FolderRefusal {
 
         case .nothingThere(let path):
             """
-            Unified Dev will not add \(path) as a project because there is nothing at that path. Check \
+            UplinkDev will not add \(path) as a project because there is nothing at that path. Check \
             where the repository actually is and ask again with the right path. If you were \
             guessing, stop guessing and ask the owner.
             """
 
         case .notADirectory(let path):
             """
-            Unified Dev will not add \(path) as a project because it is a file, not a folder. A project \
+            UplinkDev will not add \(path) as a project because it is a file, not a folder. A project \
             is the folder holding the repository. Ask again with the folder it is in.
             """
 
         case .insideOurWorkspaces(let path):
             """
-            Unified Dev will not add \(path) as a project because it is one of Unified Dev's own workspaces. \
-            A workspace is a worktree Unified Dev already cut from a project it already has, so adding \
-            it would give Unified Dev a project whose workspaces are worktrees of a worktree. Add the \
+            UplinkDev will not add \(path) as a project because it is one of UplinkDev's own workspaces. \
+            A workspace is a worktree UplinkDev already cut from a project it already has, so adding \
+            it would give UplinkDev a project whose workspaces are worktrees of a worktree. Add the \
             repository it was cut from instead, if that is not already a project.
             """
 
@@ -152,7 +152,7 @@ public extension FolderRefusal {
 
         case .insideRepository(let root):
             """
-            Unified Dev will not add that folder as a project because it sits inside the repository at \
+            UplinkDev will not add that folder as a project because it sits inside the repository at \
             \(root) without being part of it. Ask again with \(root), if that is not already a \
             project. Do not run git init to make this call succeed: whether a folder should be a \
             repository is the owner's decision.
@@ -160,7 +160,7 @@ public extension FolderRefusal {
 
         case .systemDirectory:
             """
-            Unified Dev will not add that folder as a project because it belongs to macOS or holds \
+            UplinkDev will not add that folder as a project because it belongs to macOS or holds \
             unrelated things, and it is not a git repository either. Retrying will not help and \
             neither will running git init: turning a folder into a repository is the owner's \
             decision. Ask again with the folder of the actual repository you meant.
@@ -168,14 +168,14 @@ public extension FolderRefusal {
 
         case .notWritable:
             """
-            Unified Dev will not add that folder as a project. It is not a git repository, and Unified Dev \
+            UplinkDev will not add that folder as a project. It is not a git repository, and UplinkDev \
             cannot write to it either, so retrying will not help and neither will running git \
             init. Check the path with the owner.
             """
 
         case .containerOfProjects(let names):
             """
-            Unified Dev will not add that folder as a project because it holds \(Self.list(names)), \
+            UplinkDev will not add that folder as a project because it holds \(Self.list(names)), \
             which are repositories of their own, and is not a repository itself. It is a folder \
             of projects rather than a project. Ask again with one of them, and do not run git \
             init here: that would put every project on the machine into one repository.
@@ -188,8 +188,8 @@ public extension FolderRefusal {
 
     static func notARepositoryForAgent(path: String) -> String {
         """
-        Unified Dev will not add \(path) as a project because git does not recognise it as a \
-        repository. Unified Dev registers repositories that already exist and it does not create them, \
+        UplinkDev will not add \(path) as a project because git does not recognise it as a \
+        repository. UplinkDev registers repositories that already exist and it does not create them, \
         so retrying will not help and neither will running git init: turning a folder into a \
         repository is the owner's decision and not something to do on their behalf while tidying \
         up a project list. If this folder should be a repository, say so and let the owner make \
@@ -199,7 +199,7 @@ public extension FolderRefusal {
 
     private static func tooBroad(_ what: String) -> String {
         """
-        Unified Dev will not add that folder as a project because it is \(what). Even where that is a \
+        UplinkDev will not add that folder as a project because it is \(what). Even where that is a \
         git repository it is not one project, and every workspace cut from it would carry \
         everything inside it. Ask again with the folder of the actual repository you meant.
         """

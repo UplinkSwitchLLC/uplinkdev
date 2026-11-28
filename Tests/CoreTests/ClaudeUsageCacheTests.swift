@@ -7,10 +7,10 @@ struct ClaudeUsageCacheTests {
     private let fetchedAtMs = 1_790_859_223_675.0
     private var fetchedAt: Date { Date(timeIntervalSince1970: fetchedAtMs / 1000) }
 
-    private let askID = "unifieddev-usage-1"
+    private let askID = "uplinkdev-usage-1"
 
     private let recordedLine = """
-        {"type":"control_response","response":{"request_id":"unifieddev-usage-1","subtype":"success",\
+        {"type":"control_response","response":{"request_id":"uplinkdev-usage-1","subtype":"success",\
         "response":{"session":{"total_cost_usd":0.4},"subscription_type":null,\
         "rate_limits_available":false,"rate_limits":null,"behaviors":null}}}
         """

@@ -33,9 +33,9 @@ struct ProfileFolderTests {
     func occupiedNames() throws {
         let root = URL(fileURLWithPath: TestScratch.unique("profile-root"), isDirectory: true)
         try FileManager.default.createDirectory(
-            at: root.appendingPathComponent("unified-dev", isDirectory: true), withIntermediateDirectories: true
+            at: root.appendingPathComponent("uplinkdev", isDirectory: true), withIntermediateDirectories: true
         )
-        #expect(ProfileFolder.occupied(under: root) == ["unified-dev"])
+        #expect(ProfileFolder.occupied(under: root) == ["uplinkdev"])
         #expect(ProfileFolder.occupied(under: root.appendingPathComponent("missing")).isEmpty)
     }
 

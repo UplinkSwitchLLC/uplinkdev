@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 source "$PWD/Tools/guard.sh"
 
 ROOT="$PWD/.build/preview"
-FAST_ROOT="/tmp/unifieddev-dev-fast-$(printf '%s' "$PWD" | shasum | cut -c1-12)"
+FAST_ROOT="/tmp/uplinkdev-dev-fast-$(printf '%s' "$PWD" | shasum | cut -c1-12)"
 
 if [[ -f "$ROOT/identity.env" ]]; then
   ud_read_preview_identity "$ROOT/identity.env"
@@ -40,7 +40,7 @@ if [[ -f "$ROOT/identity.env" ]]; then
 
   SOCKET="$(ud_socket_name "$DB")"
   tmux -L "$SOCKET" kill-server 2>/dev/null || true
-  rm -f "$(getconf DARWIN_USER_TEMP_DIR)bridge-${SOCKET#unifieddev-}.sock"
+  rm -f "$(getconf DARWIN_USER_TEMP_DIR)bridge-${SOCKET#uplinkdev-}.sock"
 
   if /usr/bin/python3 -c '
 import json, os, sys
@@ -64,7 +64,7 @@ sys.exit(0 if sys.argv[1] in servers else 1)
     -u "$APP" >/dev/null 2>&1 || true
   /usr/bin/defaults delete "$ID" >/dev/null 2>&1 || true
   for item in "Preferences/$ID.plist" "Saved Application State/$ID.savedState" "Caches/$ID" \
-    "HTTPStorages/$ID" "HTTPStorages/$ID.binarycookies" "WebKit/$ID" "Application Support/Unified Dev ($ID)"; do
+    "HTTPStorages/$ID" "HTTPStorages/$ID.binarycookies" "WebKit/$ID" "Application Support/UplinkDev ($ID)"; do
     if [[ -e "$HOME/Library/$item" ]]; then
       echo "==> removing ~/Library/$item"
       rm -rf "$HOME/Library/$item"

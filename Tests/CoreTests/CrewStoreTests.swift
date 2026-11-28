@@ -10,7 +10,7 @@ struct CrewStoreTests {
         try await store.upsert(Workspace(
             repoID: repo.id,
             name: label,
-            branch: "unifieddev/\(label)",
+            branch: "uplinkdev/\(label)",
             path: TestScratch.unique("worktree-\(label)"),
             baseBranch: "main"
         ))
@@ -35,14 +35,14 @@ struct CrewStoreTests {
     @Test("every crew member in the app comes back in one read, grouped by worktree")
     func crewGroupsByWorkspace() async throws {
         let store = try makeTestStore("crew-grouped")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let one = try await makeWorkspace(store, "one", repo: repo)
         let two = try await makeWorkspace(store, "two", repo: repo)
 
         let chatOne = try await store.upsert(Session(workspaceID: one.id, title: "Chat"))
         let chatTwo = try await store.upsert(Session(workspaceID: two.id, title: "Chat"))
         try await store.upsert(Session(workspaceID: one.id, title: "Second chat"))
-        try await store.upsert(Session(workspaceID: nil, title: "Ask Unified Dev"))
+        try await store.upsert(Session(workspaceID: nil, title: "Ask UplinkDev"))
 
         try await makeMember(store, "tests", in: one, of: chatOne)
         try await makeMember(store, "docs", in: one, of: chatOne)
@@ -64,7 +64,7 @@ struct CrewStoreTests {
     @Test("an app with no crew reads back as nothing at all")
     func crewIsEmptyWithoutMembers() async throws {
         let store = try makeTestStore("crew-grouped-empty")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await makeWorkspace(store, "solo", repo: repo)
         try await store.upsert(Session(workspaceID: workspace.id, title: "Chat"))
 
@@ -74,7 +74,7 @@ struct CrewStoreTests {
     @Test("a crew member lost to a relaunch is reported to the chat that started it")
     func relaunchReportsLostCrew() async throws {
         let store = try makeTestStore("crew-relaunch")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await makeWorkspace(store, "crew", repo: repo)
         let orchestrator = try await store.upsert(Session(workspaceID: workspace.id, title: "Chat"))
 
@@ -97,7 +97,7 @@ struct CrewStoreTests {
         #expect(pending.contains { $0.sent.contains("\"docs\"") })
         #expect(pending.allSatisfy { !$0.sent.contains("\"quiet\"") })
         #expect(pending.allSatisfy { $0.crewMessage?.event == .failed })
-        #expect(pending.contains { $0.body == "tests failed. Unified Dev was restarted while it was "
+        #expect(pending.contains { $0.body == "tests failed. UplinkDev was restarted while it was "
             + "working, so its turn was lost. Nothing it had not already reported got through." })
 
         #expect(try await store.session(id: working.id)?.state == .idle)
@@ -107,7 +107,7 @@ struct CrewStoreTests {
     @Test("an archived orchestrator is told nothing")
     func archivedOrchestratorIsNotTold() async throws {
         let store = try makeTestStore("crew-relaunch-archived")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await makeWorkspace(store, "crew", repo: repo)
         let orchestrator = try await store.upsert(Session(workspaceID: workspace.id, title: "Chat"))
         let member = try await makeMember(
@@ -124,7 +124,7 @@ struct CrewStoreTests {
     @Test("an ordinary chat left running produces no delivery")
     func ordinaryChatProducesNothing() async throws {
         let store = try makeTestStore("crew-relaunch-plain")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await makeWorkspace(store, "plain", repo: repo)
         let chat = try await store.upsert(Session(
             workspaceID: workspace.id, title: "Chat", state: .running

@@ -45,7 +45,7 @@ extension GitHub {
         do {
             try body.write(to: file, atomically: true, encoding: .utf8)
         } catch {
-            return .failure(.refused("Unified Dev could not write the report to a file to send."))
+            return .failure(.refused("UplinkDev could not write the report to a file to send."))
         }
 
         let outcome = await filed(

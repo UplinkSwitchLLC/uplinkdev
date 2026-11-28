@@ -5,7 +5,7 @@ It catches uncaught Objective-C exceptions, which is what an AppKit app dies of 
 signal that kills the process outright (a Swift runtime trap, a segfault) leaves nothing here, and
 macOS writes its own report for those under `~/Library/Logs/DiagnosticReports`.
 
-The handler installs in release and master builds under the `io.akira.unifieddev` bundle
+The handler installs in release and master builds under the `com.uplinkswitch.uplinkdev` bundle
 identifier, unless a debugger is attached or **Send crash reports** is off in General settings.
 `CrashReporting.isEligible` decides this; local and unbundled builds do not install a handler at
 all.

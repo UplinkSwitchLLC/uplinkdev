@@ -12,7 +12,7 @@ struct ClaudeChromeTests {
     }
 
     static let loaded = initLine(servers: #"{"name":"claude-in-chrome","status":"connected","source":"dynamic"}"#)
-    static let absent = initLine(servers: #"{"name":"unifieddev-workspace-bridge","status":"connected"}"#)
+    static let absent = initLine(servers: #"{"name":"uplinkdev-workspace-bridge","status":"connected"}"#)
     static let failed = initLine(servers: #"{"name":"claude-in-chrome","status":"failed"}"#)
     static let unstated = initLine(servers: #"{"name":"claude-in-chrome"}"#)
     static let pending = initLine(servers: #"{"name":"claude-in-chrome","status":"pending"}"#)

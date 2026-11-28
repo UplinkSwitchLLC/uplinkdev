@@ -7,8 +7,8 @@ struct CheckFailureRequestTests {
     private let lint = CheckFailureHandoff.Mention(
         name: "lint",
         workflow: "test",
-        detailsURL: "https://github.com/akira-foundation/unified-dev-swift/actions/runs/42",
-        logPath: ".unifieddev/attachments/aB3xZ9/lint.log",
+        detailsURL: "https://github.com/akira-foundation/uplinkdev-swift/actions/runs/42",
+        logPath: ".uplinkdev/attachments/aB3xZ9/lint.log",
         excerpt: CheckFailureHandoff.Excerpt(text: "error", totalLines: 1, droppedLines: 0)
     )
 
@@ -28,7 +28,7 @@ struct CheckFailureRequestTests {
     func withoutALog() {
         let text = CheckFailureHandoff.request([build], number: 213)
 
-        #expect(text.contains("Unified Dev could not fetch its log."))
+        #expect(text.contains("UplinkDev could not fetch its log."))
     }
 
     @Test("What GitHub said sits between the markers, and the ask stays outside them")
@@ -62,7 +62,7 @@ struct CheckFailureRequestTests {
 
         #expect(carried.map(\.logPath) == [nil, "test.log"])
         #expect(carried[0].excerpt == nil)
-        #expect(CheckFailureHandoff.request(carried, number: 213).contains("Unified Dev could not fetch its log."))
+        #expect(CheckFailureHandoff.request(carried, number: 213).contains("UplinkDev could not fetch its log."))
     }
 
     @Test("Every carried check is described")
@@ -107,7 +107,7 @@ struct CheckFailureRequestTests {
         #expect(carried.allSatisfy { $0.logPath == nil })
         #expect(carried.allSatisfy { $0.excerpt == nil })
         #expect(CheckFailureHandoff.request(carried, number: 213)
-            .contains("Unified Dev could not fetch its log."))
+            .contains("UplinkDev could not fetch its log."))
     }
 
     @Test("The request ends with the ask, so the last thing read is what to do")

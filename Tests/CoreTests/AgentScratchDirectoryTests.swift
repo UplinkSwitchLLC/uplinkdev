@@ -10,9 +10,9 @@ struct AgentScratchDirectoryTests {
         return base
     }
 
-    @Test("it is a folder of Unified Dev's own, beside whatever it was given")
+    @Test("it is a folder of UplinkDev's own, beside whatever it was given")
     func pathIsInsideTheBase() {
-        #expect(AgentScratchDirectory.path(in: "/somewhere") == "/somewhere/unifieddev-agent-scratch")
+        #expect(AgentScratchDirectory.path(in: "/somewhere") == "/somewhere/uplinkdev-agent-scratch")
     }
 
     @Test("making it leaves a real directory behind")

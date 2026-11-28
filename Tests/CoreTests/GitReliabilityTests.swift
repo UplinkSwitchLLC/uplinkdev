@@ -109,10 +109,10 @@ struct GitReliabilityTests {
         #expect(shared == [one, two])
         let ignored = WorktreeWatcher.metadataWorktrees(changed: [
             WorktreeWatcher.resolve(first.commonDirectory) + "/objects/ab/object",
-            WorktreeWatcher.resolve(first.commonDirectory) + "/refs/unifieddev/checkpoints/turn/worktree",
-            WorktreeWatcher.resolve(first.commonDirectory) + "/logs/refs/unifieddev/checkpoints/turn/worktree",
-            WorktreeWatcher.resolve(first.gitDirectory) + "/unifieddev-snapshot-turn-index",
-            WorktreeWatcher.resolve(first.gitDirectory) + "/unifieddev-restore-temporary",
+            WorktreeWatcher.resolve(first.commonDirectory) + "/refs/uplinkdev/checkpoints/turn/worktree",
+            WorktreeWatcher.resolve(first.commonDirectory) + "/logs/refs/uplinkdev/checkpoints/turn/worktree",
+            WorktreeWatcher.resolve(first.gitDirectory) + "/uplinkdev-snapshot-turn-index",
+            WorktreeWatcher.resolve(first.gitDirectory) + "/uplinkdev-restore-temporary",
         ], metadata: metadata)
         #expect(ignored.isEmpty)
         let coalesced = WorktreeWatcher.metadataWorktrees(

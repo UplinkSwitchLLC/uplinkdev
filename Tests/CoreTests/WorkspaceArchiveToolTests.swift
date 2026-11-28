@@ -12,7 +12,7 @@ struct WorkspaceArchiveToolTests {
         #expect(toolbox.tools(for: .workspace).map(\.name).contains("workspace_archive"))
         #expect(!BridgeToolApproval.selfApproved.contains("workspace_archive"))
         #expect(!BridgeToolApproval.isSelfApproved(
-            toolName: "mcp__unifieddev-workspace-bridge__workspace_archive"
+            toolName: "mcp__uplinkdev-workspace-bridge__workspace_archive"
         ))
     }
 
@@ -77,7 +77,7 @@ struct WorkspaceArchiveToolTests {
         )
         let result = await tool.call(request([:]), as: identity, store: store)
         #expect(result.isError)
-        #expect(result.text.contains("no longer in Unified Dev"))
+        #expect(result.text.contains("no longer in UplinkDev"))
     }
 
     @Test("a workspace agent's call books cleanup for the end of its own turn")

@@ -13,7 +13,7 @@ public enum FileIconPack: String, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .unified: "Unified Dev default"
+        case .unified: "UplinkDev default"
         case .vscodeIcons: "vscode-icons"
         case .material: "Material Icon Theme"
         case .symbols: "Symbols"

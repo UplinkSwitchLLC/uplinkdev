@@ -7,7 +7,7 @@ struct UpdateFixture {
 
     init() throws {
         root = FileManager.default.temporaryDirectory
-            .appending(path: "unifieddev-update-test-\(UUID().uuidString)")
+            .appending(path: "uplinkdev-update-test-\(UUID().uuidString)")
             .resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
@@ -29,8 +29,8 @@ struct UpdateFixture {
         try FileManager.default.createDirectory(at: contents.appending(path: "Resources"), withIntermediateDirectories: true)
 
         let info: [String: Any] = [
-            "CFBundleExecutable": "UnifiedDev",
-            "CFBundleIdentifier": "io.akira.unifieddev.update-test",
+            "CFBundleExecutable": "UplinkDev",
+            "CFBundleIdentifier": "com.uplinkswitch.uplinkdev.update-test",
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": version,
             "CFBundleVersion": "1",
@@ -38,7 +38,7 @@ struct UpdateFixture {
         let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
         try plist.write(to: contents.appending(path: "Info.plist"))
         try FileManager.default.copyItem(
-            at: URL(filePath: "/usr/bin/true"), to: contents.appending(path: "MacOS/UnifiedDev")
+            at: URL(filePath: "/usr/bin/true"), to: contents.appending(path: "MacOS/UplinkDev")
         )
         try Data(marker.utf8).write(to: contents.appending(path: "Resources/marker.txt"))
 
@@ -54,7 +54,7 @@ struct UpdateFixture {
     }
 
     func zip(_ app: URL) async throws -> URL {
-        let archive = root.appending(path: "unified_dev_1.5.0_aarch64.zip")
+        let archive = root.appending(path: "uplinkdev_1.5.0_aarch64.zip")
         try await Shell.check("/usr/bin/ditto", ["-c", "-k", "--keepParent", app.path, archive.path])
         return archive
     }

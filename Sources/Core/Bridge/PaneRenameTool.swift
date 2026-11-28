@@ -70,7 +70,7 @@ public struct PaneRenameTool: BridgeToolHandling {
         guard let raw, !raw.isEmpty else { return .success(PaneRenameOrder(title: title)) }
         guard let kind = PaneKind(rawValue: raw) else {
             return .failure(
-                PaneRefusal("Unified Dev has no pane called '\(raw)'. It opens \(PaneOrder.kindList).")
+                PaneRefusal("UplinkDev has no pane called '\(raw)'. It opens \(PaneOrder.kindList).")
             )
         }
         return .success(PaneRenameOrder(title: title, kind: kind))

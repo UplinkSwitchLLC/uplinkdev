@@ -186,7 +186,7 @@ public extension ProjectConsequence {
         case .add(let root):
             ProjectConsequence(
                 lead: "\(NewProjectPlan.display(root, home: home)) is a git repository.",
-                detail: "Unified Dev will add it as a project. Nothing is written to it and nothing in "
+                detail: "UplinkDev will add it as a project. Nothing is written to it and nothing in "
                     + "it is changed.",
                 tone: .going
             )
@@ -210,7 +210,7 @@ public extension ProjectConsequence {
     }
 
     private static func firstCommit(on branch: String) -> String {
-        "git init, and an empty first commit on \(branch). Unified Dev writes no files of its own: "
+        "git init, and an empty first commit on \(branch). UplinkDev writes no files of its own: "
             + "no README, no .gitignore."
     }
 

@@ -53,7 +53,7 @@ private actor EventCollector {
         let handshake = box.process.stdin.compactMap(JSONValue.parse)
         #expect(handshake[0]["id"] != nil)
         #expect(handshake[1]["id"] == nil)
-        #expect(handshake[0]["params"]?["clientInfo"]?["name"]?.stringValue == "Unified Dev")
+        #expect(handshake[0]["params"]?["clientInfo"]?["name"]?.stringValue == "UplinkDev")
     }
 
     @Test func startsAThreadAndReadsItsIDOutOfTheReply() async throws {
@@ -183,7 +183,7 @@ private actor EventCollector {
             if case .agentMessageDelta(let delta) = event { return delta.text }
             return nil
         }
-        #expect(deltas.joined() == "unifieddev")
+        #expect(deltas.joined() == "uplinkdev")
 
         let completed = events.contains { event in
             if case .turnCompleted(let turn) = event { return turn.status == .completed }

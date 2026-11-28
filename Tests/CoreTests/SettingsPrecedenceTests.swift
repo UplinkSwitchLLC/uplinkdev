@@ -5,7 +5,7 @@ import Foundation
 @Suite("Settings precedence", .scratchDirectory)
 struct SettingsPrecedenceTests {
     private func makeRepo(_ files: [String: String]) throws -> String {
-        let root = TestScratch.unique("unifieddev-prec")
+        let root = TestScratch.unique("uplinkdev-prec")
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
             try FileManager.default.createDirectory(
@@ -18,28 +18,28 @@ struct SettingsPrecedenceTests {
         return root
     }
 
-    @Test(".unifieddev outranks .conductor at the same tier, and .local outranks the shared file")
-    func unifieddevOutranksConductor() throws {
+    @Test(".uplinkdev outranks .conductor at the same tier, and .local outranks the shared file")
+    func uplinkdevOutranksConductor() throws {
         let repo = try makeRepo([
             ".conductor/settings.toml": "[scripts]\nsetup = \"conductor shared\"\n",
-            ".unifieddev/settings.toml": "[scripts]\nsetup = \"unifieddev shared\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup = \"uplinkdev shared\"\n",
         ])
-        #expect(SettingsLoader.load(repo: repo).setupScript == "unifieddev shared")
+        #expect(SettingsLoader.load(repo: repo).setupScript == "uplinkdev shared")
 
         let withLocals = try makeRepo([
             ".conductor/settings.toml": "[scripts]\nsetup = \"conductor shared\"\n",
-            ".unifieddev/settings.toml": "[scripts]\nsetup = \"unifieddev shared\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup = \"uplinkdev shared\"\n",
             ".conductor/settings.local.toml": "[scripts]\nsetup = \"conductor local\"\n",
         ])
         #expect(SettingsLoader.load(repo: withLocals).setupScript == "conductor local")
 
         let all = try makeRepo([
             ".conductor/settings.toml": "[scripts]\nsetup = \"conductor shared\"\n",
-            ".unifieddev/settings.toml": "[scripts]\nsetup = \"unifieddev shared\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup = \"uplinkdev shared\"\n",
             ".conductor/settings.local.toml": "[scripts]\nsetup = \"conductor local\"\n",
-            ".unifieddev/settings.local.toml": "[scripts]\nsetup = \"unifieddev local\"\n",
+            ".uplinkdev/settings.local.toml": "[scripts]\nsetup = \"uplinkdev local\"\n",
         ])
-        #expect(SettingsLoader.load(repo: all).setupScript == "unifieddev local")
+        #expect(SettingsLoader.load(repo: all).setupScript == "uplinkdev local")
     }
 
     @Test("a repository set up for Conductor alone still works with nothing configured")
@@ -56,7 +56,7 @@ struct SettingsPrecedenceTests {
     func anEmptyScriptIsAStatement() throws {
         let repo = try makeRepo([
             ".conductor/settings.toml": "[scripts]\nsetup = \"pnpm install\"\n",
-            ".unifieddev/settings.toml": "[scripts]\nsetup = \"\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup = \"\"\n",
         ])
         #expect(SettingsLoader.load(repo: repo).setupScript == nil)
     }

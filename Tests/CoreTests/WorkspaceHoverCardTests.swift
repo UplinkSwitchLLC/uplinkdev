@@ -41,7 +41,7 @@ struct WorkspaceHoverCardTests {
         PullRequest(
             number: number,
             title: "Add a hover card to the sidebar",
-            url: "https://github.com/akira-io/unifieddev/pull/\(number)",
+            url: "https://github.com/akira-io/uplinkdev/pull/\(number)",
             state: state,
             isDraft: isDraft,
             checks: checks,
@@ -98,7 +98,7 @@ struct WorkspaceHoverCardTests {
         #expect(card.state == "Checks failing")
         #expect(card.detail == "1 of 12 checks failed")
         #expect(card.pullRequest?.number == 362)
-        #expect(card.pullRequest?.url == "https://github.com/akira-io/unifieddev/pull/362")
+        #expect(card.pullRequest?.url == "https://github.com/akira-io/uplinkdev/pull/362")
     }
 
     @Test("A rollup summary equal to the state is not repeated under it")

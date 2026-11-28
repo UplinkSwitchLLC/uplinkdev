@@ -18,12 +18,12 @@ cd "$(dirname "$0")/.."
 }
 app_path="$(sed -n 's/^app_path=//p' .build/preview/identity.env)"
 [ -d "$app_path" ] || { echo "$app_path is missing. Run make preview again." >&2; exit 1; }
-if [ -n "$(find Sources -type f -newer "$app_path/Contents/MacOS/UnifiedDev" -print -quit)" ]; then
+if [ -n "$(find Sources -type f -newer "$app_path/Contents/MacOS/UplinkDev" -print -quit)" ]; then
   echo "The preview app is older than the sources. Run make preview again." >&2
   exit 1
 fi
 
-probe_root="$(mktemp -d "${TMPDIR:-/tmp}/unifieddev-archived-columns.XXXXXX")"
+probe_root="$(mktemp -d "${TMPDIR:-/tmp}/uplinkdev-archived-columns.XXXXXX")"
 
 python3 - "$app_path" "$probe_root" <<'PY'
 import json
@@ -33,7 +33,7 @@ import sys
 import time
 
 app, root = sys.argv[1:]
-binary = pathlib.Path(app, 'Contents/MacOS/UnifiedDev')
+binary = pathlib.Path(app, 'Contents/MacOS/UplinkDev')
 if b'archived-columns' not in binary.read_bytes():
     raise SystemExit('The preview app predates this probe. Run make preview again.')
 failed = []

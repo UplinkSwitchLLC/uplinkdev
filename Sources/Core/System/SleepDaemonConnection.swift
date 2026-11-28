@@ -6,7 +6,7 @@ import Foundation
 }
 
 public enum SleepDaemonConnection {
-    public static let machServiceName = "io.akira.unifieddev.sleep"
+    public static let machServiceName = "com.uplinkswitch.uplinkdev.sleep"
 
     public static func open(
         machServiceName: String = machServiceName,

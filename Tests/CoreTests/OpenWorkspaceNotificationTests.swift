@@ -27,7 +27,7 @@ struct OpenWorkspaceNotificationTests {
 
         let subscription = OpenWorkspaceNotification.publisher(on: centre)
             .sink { received.ids.append($0) }
-        centre.post(name: Notification.Name("unifieddevOpenWorkspace"), object: "w1")
+        centre.post(name: Notification.Name("uplinkdevOpenWorkspace"), object: "w1")
         OpenWorkspaceNotification.post(WorkspaceID("w2"), on: centre)
         subscription.cancel()
 

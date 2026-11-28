@@ -26,14 +26,14 @@ struct DocumentPreviewNavigationTests {
     @Test("the document itself loads, fragment and all")
     func sameDocument() throws {
         let root = try root()
-        #expect(try decide("unified-dev-preview://worktree/docs/report.html", root: root, clicked: false) == .allow)
-        #expect(try decide("unified-dev-preview://worktree/docs/report.html#costs", root: root) == .allow)
+        #expect(try decide("uplinkdev-preview://worktree/docs/report.html", root: root, clicked: false) == .allow)
+        #expect(try decide("uplinkdev-preview://worktree/docs/report.html#costs", root: root) == .allow)
     }
 
     @Test("a click on another file opens it in the app, a script moving the page does not")
     func otherFile() throws {
         let root = try root()
-        let other = "unified-dev-preview://worktree/docs/other.html"
+        let other = "uplinkdev-preview://worktree/docs/other.html"
         #expect(try decide(other, root: root) == .openFile(root + "/docs/other.html"))
         #expect(try decide(other, root: root, clicked: false) == .refuse)
         #expect(try decide(other, root: root, mainFrame: false, clicked: false) == .allow)
@@ -42,7 +42,7 @@ struct DocumentPreviewNavigationTests {
     @Test("a click that climbs out of the root is refused in every frame")
     func climbingLink() throws {
         let root = try root()
-        let outside = "unified-dev-preview://worktree/../elsewhere.html"
+        let outside = "uplinkdev-preview://worktree/../elsewhere.html"
         #expect(try decide(outside, root: root) == .refuse)
         #expect(try decide(outside, root: root, mainFrame: false, clicked: false) == .refuse)
     }
@@ -73,7 +73,7 @@ struct DocumentPreviewNavigationTests {
         #expect(try decide("x-apple-something://open", root: root) == .refuse)
         #expect(try decide("data:text/html,hi", root: root) == .refuse)
         #expect(try decide("data:text/html,hi", root: root, mainFrame: false, clicked: false) == .refuse)
-        #expect(try decide("blob:unified-dev-preview://worktree/1", root: root, mainFrame: false, clicked: false) == .refuse)
+        #expect(try decide("blob:uplinkdev-preview://worktree/1", root: root, mainFrame: false, clicked: false) == .refuse)
         #expect(try decide("about:blank", root: root, mainFrame: false, clicked: false) == .allow)
         #expect(try decide("about:config", root: root) == .refuse)
         #expect(try decide("about:srcdoc", root: root, mainFrame: false, clicked: false) == .allow)
@@ -82,7 +82,7 @@ struct DocumentPreviewNavigationTests {
     @Test("the document's own frames load, and a frame never reaches the browser")
     func framesLoadButStayInside() throws {
         let root = try root()
-        let other = "unified-dev-preview://worktree/docs/other.html"
+        let other = "uplinkdev-preview://worktree/docs/other.html"
         #expect(try decide(other, root: root, mainFrame: false, fromMainFrame: true, clicked: false) == .allow)
         #expect(try decide(other, root: root, mainFrame: false, fromMainFrame: false, clicked: false) == .allow)
         #expect(try decide("https://example.com/page", root: root, mainFrame: false, fromMainFrame: false) == .refuse)
@@ -101,7 +101,7 @@ struct DocumentPreviewNavigationTests {
     @Test("the scheme and the host are read without regard to case")
     func shoutedAddress() throws {
         let root = try root()
-        #expect(try decide("UNIFIED-DEV-PREVIEW://WORKTREE/docs/report.html", root: root, clicked: false) == .allow)
+        #expect(try decide("UPLINKDEV-PREVIEW://WORKTREE/docs/report.html", root: root, clicked: false) == .allow)
         #expect(try decide("ABOUT:SRCDOC", root: root, mainFrame: false, clicked: false) == .allow)
     }
 

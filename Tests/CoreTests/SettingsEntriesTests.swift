@@ -5,7 +5,7 @@ import Foundation
 @Suite("Settings entries", .scratchDirectory)
 struct SettingsEntriesTests {
     private func makeRepo(_ files: [String: String] = [:]) throws -> String {
-        let root = TestScratch.unique("unifieddev-entries")
+        let root = TestScratch.unique("uplinkdev-entries")
         try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
@@ -29,7 +29,7 @@ struct SettingsEntriesTests {
     @Test("a valid file gives every run script with its icon and autostart, in file order")
     func validRunScripts() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts.run.vite]
             name = "Vite"
             command = "yarn dev"
@@ -52,18 +52,18 @@ struct SettingsEntriesTests {
             RunScript(id: "horizon", name: "Horizon", command: "php artisan horizon"),
         ])
         #expect(issues(settings, in: repo).isEmpty)
-        #expect(settings.origins[.runScripts] == path(repo, ".unifieddev/settings.toml"))
+        #expect(settings.origins[.runScripts] == path(repo, ".uplinkdev/settings.toml"))
     }
 
     @Test("the older forms of a run script still read exactly as they did")
     func legacyForms() throws {
-        let single = try makeRepo([".unifieddev/settings.toml": "[scripts]\nrun = \"make serve\"\n"])
+        let single = try makeRepo([".uplinkdev/settings.toml": "[scripts]\nrun = \"make serve\"\n"])
         #expect(SettingsLoader.load(repo: single).runScripts == [
             RunScript(id: "run", name: "Run", command: "make serve"),
         ])
 
         let dotted = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts.run]\ndev = \"bun dev\"\ntest = { command = \"bun test\" }\n",
+            ".uplinkdev/settings.toml": "[scripts.run]\ndev = \"bun dev\"\ntest = { command = \"bun test\" }\n",
         ])
         #expect(SettingsLoader.load(repo: dotted).runScripts == [
             RunScript(id: "dev", name: "Dev", command: "bun dev"),
@@ -71,12 +71,12 @@ struct SettingsEntriesTests {
         ])
 
         let fromFile = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts.run.dev]\nfile = \".unifieddev/run-dev.sh\"\n",
-            ".unifieddev/run-dev.sh": "#!/bin/zsh\nbun dev\n",
+            ".uplinkdev/settings.toml": "[scripts.run.dev]\nfile = \".uplinkdev/run-dev.sh\"\n",
+            ".uplinkdev/run-dev.sh": "#!/bin/zsh\nbun dev\n",
         ])
         let loaded = SettingsLoader.load(repo: fromFile)
         #expect(loaded.runScripts.map(\.command) == ["#!/bin/zsh\nbun dev\n"])
-        #expect(loaded.scriptFiles[.run("dev")] == ScriptFile(path: ".unifieddev/run-dev.sh", isMissing: false))
+        #expect(loaded.scriptFiles[.run("dev")] == ScriptFile(path: ".uplinkdev/run-dev.sh", isMissing: false))
     }
 
     @Test("no settings file at all, or one with only the file forms of setup and archive, is unchanged")
@@ -87,14 +87,14 @@ struct SettingsEntriesTests {
         #expect(none.quickPrompts.isEmpty)
 
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \".unifieddev/setup.sh\"\narchive_file = \".unifieddev/archive.sh\"\n",
-            ".unifieddev/setup.sh": "#!/bin/zsh\npnpm install\n",
-            ".unifieddev/archive.sh": "#!/bin/zsh\ndocker compose down\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \".uplinkdev/setup.sh\"\narchive_file = \".uplinkdev/archive.sh\"\n",
+            ".uplinkdev/setup.sh": "#!/bin/zsh\npnpm install\n",
+            ".uplinkdev/archive.sh": "#!/bin/zsh\ndocker compose down\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
         #expect(settings.setupScript == "#!/bin/zsh\npnpm install\n")
         #expect(settings.archiveScript == "#!/bin/zsh\ndocker compose down\n")
-        #expect(settings.scriptFiles[.setup] == ScriptFile(path: ".unifieddev/setup.sh", isMissing: false))
+        #expect(settings.scriptFiles[.setup] == ScriptFile(path: ".uplinkdev/setup.sh", isMissing: false))
         #expect(settings.quickPrompts.isEmpty)
         #expect(issues(settings, in: repo).isEmpty)
     }
@@ -103,15 +103,15 @@ struct SettingsEntriesTests {
     func malformedFile() throws {
         let repo = try makeRepo([
             ".conductor/settings.toml": "[scripts]\nsetup = \"pnpm install\"\n",
-            ".unifieddev/settings.toml": "[scripts]\nsetup = \"bun install\"\nrun = \"unterminated\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup = \"bun install\"\nrun = \"unterminated\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
 
         #expect(settings.setupScript == "pnpm install")
-        #expect(!settings.sources.contains(path(repo, ".unifieddev/settings.toml")))
+        #expect(!settings.sources.contains(path(repo, ".uplinkdev/settings.toml")))
         let found = issues(settings, in: repo)
         #expect(found.count == 1)
-        #expect(found.first?.path == path(repo, ".unifieddev/settings.toml"))
+        #expect(found.first?.path == path(repo, ".uplinkdev/settings.toml"))
         #expect(found.first?.entry == .file)
         #expect(found.first?.line == 3)
         #expect(found.first?.message.hasPrefix("This file was skipped: line 3") == true)
@@ -120,7 +120,7 @@ struct SettingsEntriesTests {
     @Test("bad run scripts are skipped one by one, the good ones kept, and each says why")
     func partiallyMalformedRunScripts() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts.run.good]
             command = "bun dev"
 
@@ -162,7 +162,7 @@ struct SettingsEntriesTests {
     @Test("a second run script with the same name is skipped, whatever its case or spacing")
     func duplicateRunScriptNames() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts.run.vite]
             name = "Vite"
             command = "yarn dev"
@@ -183,20 +183,20 @@ struct SettingsEntriesTests {
 
     @Test("a run script whose file is missing is kept, and says it cannot run")
     func missingRunScriptFile() throws {
-        let repo = try makeRepo([".unifieddev/settings.toml": "[scripts.run.dev]\nfile = \".unifieddev/gone.sh\"\n"])
+        let repo = try makeRepo([".uplinkdev/settings.toml": "[scripts.run.dev]\nfile = \".uplinkdev/gone.sh\"\n"])
         let settings = SettingsLoader.load(repo: repo)
 
         #expect(settings.runScripts.map(\.id) == ["dev"])
         #expect(settings.scriptFiles[.run("dev")]?.isMissing == true)
         #expect(issues(settings, in: repo).map(\.message) == [
-            "Run script \u{201C}dev\u{201D} cannot run: .unifieddev/gone.sh does not exist.",
+            "Run script \u{201C}dev\u{201D} cannot run: .uplinkdev/gone.sh does not exist.",
         ])
     }
 
     @Test("keys this build does not know are ignored without a word")
     func unknownKeysAreIgnored() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             "$schema" = "https://conductor.build/schemas/settings.repo.schema.json"
             future_feature = { enabled = true }
 
@@ -220,7 +220,7 @@ struct SettingsEntriesTests {
     @Test("run scripts come out in the order the file states them, not sorted")
     func fileOrderIsKept() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts.run.zebra]
             command = "z"
 
@@ -237,7 +237,7 @@ struct SettingsEntriesTests {
     @Test("project quick prompts are read with their defaults")
     func validQuickPrompts() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": #"""
+            ".uplinkdev/settings.toml": #"""
             [[quick_prompts]]
             name = "Check for N+1 queries"
             prompt = """
@@ -256,11 +256,11 @@ struct SettingsEntriesTests {
         #expect(settings.quickPrompts == [
             ProjectQuickPrompt(
                 name: "Check for N+1 queries", text: "Look through the controllers for N+1 queries.\n",
-                symbol: "terminal", source: path(repo, ".unifieddev/settings.toml")
+                symbol: "terminal", source: path(repo, ".uplinkdev/settings.toml")
             ),
             ProjectQuickPrompt(
                 name: "Write the changelog", text: "Write a changelog entry.",
-                opensNewChat: true, source: path(repo, ".unifieddev/settings.toml")
+                opensNewChat: true, source: path(repo, ".uplinkdev/settings.toml")
             ),
         ])
         #expect(settings.quickPrompts.map(\.id) == ["check for n+1 queries", "write the changelog"])
@@ -270,7 +270,7 @@ struct SettingsEntriesTests {
     @Test("bad quick prompts are skipped one by one, and send_immediately is refused but the prompt kept")
     func partiallyMalformedQuickPrompts() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [[quick_prompts]]
             prompt = "No name here."
 
@@ -323,16 +323,16 @@ struct SettingsEntriesTests {
     @Test("an unknown symbol falls back to the default, and says so, while one emoji is kept")
     func unknownSymbolFallsBack() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[[quick_prompts]]\nname = \"A\"\nprompt = \"B\"\nsymbol = \"not.a.symbol\"\n",
+            ".uplinkdev/settings.toml": "[[quick_prompts]]\nname = \"A\"\nprompt = \"B\"\nsymbol = \"not.a.symbol\"\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
         #expect(settings.quickPrompts.first?.symbol == QuickPrompt.defaultSymbol)
         #expect(issues(settings, in: repo).map(\.message) == [
-            "Quick prompt \u{201C}A\u{201D} shows the default symbol: \u{201C}not.a.symbol\u{201D} is not one Unified Dev offers.",
+            "Quick prompt \u{201C}A\u{201D} shows the default symbol: \u{201C}not.a.symbol\u{201D} is not one UplinkDev offers.",
         ])
 
         let emoji = try makeRepo([
-            ".unifieddev/settings.toml": "[[quick_prompts]]\nname = \"A\"\nprompt = \"B\"\nsymbol = \"\u{1F680}\"\n",
+            ".uplinkdev/settings.toml": "[[quick_prompts]]\nname = \"A\"\nprompt = \"B\"\nsymbol = \"\u{1F680}\"\n",
         ])
         let withEmoji = SettingsLoader.load(repo: emoji)
         #expect(withEmoji.quickPrompts.first?.symbol == "\u{1F680}")
@@ -344,14 +344,14 @@ struct SettingsEntriesTests {
         let shared = "[[quick_prompts]]\nname = \"Team\"\nprompt = \"Team words.\"\n"
         let layered = try makeRepo([
             ".conductor/settings.toml": shared,
-            ".unifieddev/settings.toml": "[[quick_prompts]]\nname = \"Unified Dev\"\nprompt = \"Unified Dev words.\"\n",
-            ".unifieddev/settings.local.toml": "[git]\nbranch_prefix = \"freek\"\n",
+            ".uplinkdev/settings.toml": "[[quick_prompts]]\nname = \"UplinkDev\"\nprompt = \"UplinkDev words.\"\n",
+            ".uplinkdev/settings.local.toml": "[git]\nbranch_prefix = \"freek\"\n",
         ])
-        #expect(SettingsLoader.load(repo: layered).quickPrompts.map(\.name) == ["Unified Dev"])
+        #expect(SettingsLoader.load(repo: layered).quickPrompts.map(\.name) == ["UplinkDev"])
 
         let cleared = try makeRepo([
-            ".unifieddev/settings.toml": shared,
-            ".unifieddev/settings.local.toml": "quick_prompts = []\n",
+            ".uplinkdev/settings.toml": shared,
+            ".uplinkdev/settings.local.toml": "quick_prompts = []\n",
         ])
         #expect(SettingsLoader.load(repo: cleared).quickPrompts.isEmpty)
     }
@@ -360,7 +360,7 @@ struct SettingsEntriesTests {
     func homeFilesStateNoQuickPrompts() throws {
         var settings = RepoSettings()
         let toml = try TOML.parse("[[quick_prompts]]\nname = \"Mine\"\nprompt = \"Words.\"\n")
-        SettingsLoader.apply(toml, from: "/home/.unifieddev/settings.toml", to: &settings)
+        SettingsLoader.apply(toml, from: "/home/.uplinkdev/settings.toml", to: &settings)
         #expect(settings.quickPrompts.isEmpty)
     }
 }

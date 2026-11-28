@@ -49,7 +49,7 @@ public struct BridgeToolResult: Sendable, Hashable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         guard let data = try? encoder.encode(value) else {
-            return .failure("Unified Dev could not render this answer as JSON.")
+            return .failure("UplinkDev could not render this answer as JSON.")
         }
         return BridgeToolResult(text: String(decoding: data, as: UTF8.self))
     }

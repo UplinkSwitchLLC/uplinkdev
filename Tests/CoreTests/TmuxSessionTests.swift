@@ -31,11 +31,11 @@ struct TmuxSessionNamingTests {
         #expect(TmuxSessions.workspaceID(ofSessionName: name) == workspace.rawValue)
     }
 
-    @Test("Only Unified Dev's own shape is recognised, so a user's sessions are never touched")
+    @Test("Only UplinkDev's own shape is recognised, so a user's sessions are never touched")
     func foreignSessions() {
         #expect(TmuxSessions.isAppSession(TmuxSessions.sessionName(workspaceID: WorkspaceID.new(), paneID: newID())))
         #expect(!TmuxSessions.isAppSession("work"))
-        #expect(!TmuxSessions.isAppSession("unifieddevish"))
+        #expect(!TmuxSessions.isAppSession("uplinkdevish"))
         #expect(!TmuxSessions.isAppSession("my_ud_thing"))
         #expect(!TmuxSessions.isAppSession("ud_"))
         #expect(!TmuxSessions.isAppSession("ud__pane"))
@@ -52,16 +52,16 @@ struct TmuxSessionNamingTests {
 
     @Test("The socket is per database, so a throwaway instance cannot see the real one")
     func socketPerDatabase() {
-        let real = TmuxSessions.socketName(databasePath: "/Users/x/Library/Application Support/Unified Dev/unifieddev.sqlite")
-        let copy = TmuxSessions.socketName(databasePath: "/tmp/scratch/unifieddev.sqlite")
+        let real = TmuxSessions.socketName(databasePath: "/Users/x/Library/Application Support/UplinkDev/uplinkdev.sqlite")
+        let copy = TmuxSessions.socketName(databasePath: "/tmp/scratch/uplinkdev.sqlite")
         #expect(real != copy)
-        #expect(real == TmuxSessions.socketName(databasePath: "/Users/x/Library/Application Support/Unified Dev/unifieddev.sqlite"))
-        #expect(real.hasPrefix("unifieddev-"))
+        #expect(real == TmuxSessions.socketName(databasePath: "/Users/x/Library/Application Support/UplinkDev/uplinkdev.sqlite"))
+        #expect(real.hasPrefix("uplinkdev-"))
     }
 
     @Test("The fingerprint does not move between runs")
     func fingerprintIsStable() {
-        #expect(TmuxSessions.fingerprint("/tmp/unifieddev.sqlite") == "6ebbd7f9")
+        #expect(TmuxSessions.fingerprint("/tmp/uplinkdev.sqlite") == "c830b0ae")
         #expect(TmuxSessions.fingerprint("") == "811c9dc5")
     }
 }
@@ -119,7 +119,7 @@ struct TmuxRestoreDecisionTests {
 
     @Test("Both tmux outcomes exec the same command, so a stale snapshot cannot break a pane")
     func sameArguments() {
-        let command = TmuxCommand(executable: "/opt/homebrew/bin/tmux", socketName: "unifieddev-1", configPath: "/c")
+        let command = TmuxCommand(executable: "/opt/homebrew/bin/tmux", socketName: "uplinkdev-1", configPath: "/c")
         let attach = TmuxSessions.decide(
             workspaceID: workspace, paneID: pane, persistenceEnabled: true, tmuxAvailable: true,
             existingSessions: [name]
@@ -172,7 +172,7 @@ struct TmuxOrphanTests {
     @Test("A session the user created themselves is never swept")
     func leavesForeignSessions() {
         let orphans = TmuxSessions.orphans(
-            sessions: ["work", "dotfiles", "0", "unifieddev", "ud_only-two-fields"], livePaneIDs: [], sparing: []
+            sessions: ["work", "dotfiles", "0", "uplinkdev", "ud_only-two-fields"], livePaneIDs: [], sparing: []
         )
         #expect(orphans.isEmpty)
     }
@@ -276,27 +276,27 @@ struct TmuxArchiveTeardownTests {
 @Suite("tmux command lines")
 struct TmuxCommandTests {
     private let command = TmuxCommand(
-        executable: "/opt/homebrew/bin/tmux", socketName: "unifieddev-deadbeef", configPath: "/cfg/tmux.conf"
+        executable: "/opt/homebrew/bin/tmux", socketName: "uplinkdev-deadbeef", configPath: "/cfg/tmux.conf"
     )
 
     @Test("Every command names the private socket and the generated config")
     func globals() {
-        #expect(command.globalArguments == ["-L", "unifieddev-deadbeef", "-f", "/cfg/tmux.conf", "-u"])
+        #expect(command.globalArguments == ["-L", "uplinkdev-deadbeef", "-f", "/cfg/tmux.conf", "-u"])
         #expect(command.listSessions.starts(with: command.globalArguments))
-        #expect(command.killSession("unifieddev-x").starts(with: command.globalArguments))
+        #expect(command.killSession("uplinkdev-x").starts(with: command.globalArguments))
     }
 
     @Test("A pane attaches or creates in one exec, with its workspace environment")
     func attachOrCreate() {
         let arguments = command.attachOrCreate(
-            session: "unifieddev-x",
+            session: "uplinkdev-x",
             directory: "/tmp/work",
             environment: ["UD_PORT": "3000", "CONDUCTOR_PORT": "3000"]
         )
         #expect(arguments == [
-            "-L", "unifieddev-deadbeef", "-f", "/cfg/tmux.conf", "-u",
+            "-L", "uplinkdev-deadbeef", "-f", "/cfg/tmux.conf", "-u",
             "set-environment", "-gr", "NO_COLOR", ";",
-            "new-session", "-A", "-D", "-s", "unifieddev-x", "-c", "/tmp/work",
+            "new-session", "-A", "-D", "-s", "uplinkdev-x", "-c", "/tmp/work",
             "-e", "CONDUCTOR_PORT=3000",
             "-e", "UD_PORT=3000",
         ])
@@ -304,7 +304,7 @@ struct TmuxCommandTests {
 
     @Test("Kills name the session exactly, so a prefix match can never take a second one")
     func exactKill() {
-        #expect(command.killSession("unifieddev-x").suffix(2) == ["-t", "=unifieddev-x"])
+        #expect(command.killSession("uplinkdev-x").suffix(2) == ["-t", "=uplinkdev-x"])
     }
 
     @Test("The generated configuration turns off everything that would be noticed")
@@ -325,14 +325,14 @@ struct TmuxCommandTests {
 struct TmuxPanePIDTests {
     private let command = TmuxCommand(
         executable: "/opt/homebrew/bin/tmux",
-        socketName: "unifieddev-deadbeef",
+        socketName: "uplinkdev-deadbeef",
         configPath: "/cfg/tmux.conf"
     )
 
     @Test("The whole server is asked at once, pid first")
     func arguments() {
         #expect(command.listPanes == [
-            "-L", "unifieddev-deadbeef", "-f", "/cfg/tmux.conf", "-u",
+            "-L", "uplinkdev-deadbeef", "-f", "/cfg/tmux.conf", "-u",
             "list-panes", "-a", "-F", "#{pane_pid} #{session_name}",
         ])
     }

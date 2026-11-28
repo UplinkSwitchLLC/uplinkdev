@@ -135,7 +135,7 @@ struct PermissionGrantTests {
     @Test("a grant survives a round trip and is listed per project")
     func stored() async throws {
         let store = try makeTestStore()
-        let repo = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let repo = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
 
         let grant = try await store.upsert(PermissionGrant.granting(
             PermissionRule(toolName: "Bash", ruleContent: "bin/test:*"),
@@ -153,7 +153,7 @@ struct PermissionGrantTests {
     @Test("granting the same rule twice keeps the first grant")
     func grantingTwiceIsIdempotent() async throws {
         let store = try makeTestStore()
-        let repo = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let repo = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
         let rule = PermissionRule(toolName: "Bash", ruleContent: "bin/test:*")
 
         let first = try await store.upsert(PermissionGrant.granting(rule, repoID: repo.id))
@@ -168,7 +168,7 @@ struct PermissionGrantTests {
     @Test("a whole-tool grant is stored once and reads back as having no content")
     func wholeToolGrant() async throws {
         let store = try makeTestStore()
-        let repo = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let repo = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
         let rule = PermissionRule(toolName: "WebFetch", ruleContent: nil)
 
         try await store.upsert(PermissionGrant.granting(rule, repoID: repo.id))
@@ -184,7 +184,7 @@ struct PermissionGrantTests {
     @Test("counting a use does not change what was granted")
     func recordingUse() async throws {
         let store = try makeTestStore()
-        let repo = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let repo = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
         let grant = try await store.upsert(PermissionGrant.granting(
             PermissionRule(toolName: "Bash", ruleContent: "swift build:*"),
             repoID: repo.id
@@ -202,7 +202,7 @@ struct PermissionGrantTests {
     @Test("a revoked rule stops matching immediately")
     func revocationIsImmediate() async throws {
         let store = try makeTestStore()
-        let repo = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let repo = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
         let grant = try await store.upsert(PermissionGrant.granting(
             PermissionRule(toolName: "Bash", ruleContent: "bin/test:*"),
             repoID: repo.id
@@ -219,22 +219,22 @@ struct PermissionGrantTests {
     @Test("a grant in one project never answers for another")
     func grantsAreScopedToTheirProject() async throws {
         let store = try makeTestStore()
-        let unifieddev = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let uplinkdev = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
         let ember = try await store.upsert(Repo(name: "Ember", path: "/tmp/ember-\(newID())"))
         try await store.upsert(PermissionGrant.granting(
             PermissionRule(toolName: "Bash", ruleContent: "bin/test:*"),
-            repoID: unifieddev.id
+            repoID: uplinkdev.id
         ))
 
         #expect(try await store.permissionGrants(repoID: ember.id).isEmpty)
-        #expect(try await store.permissionGrants(repoID: unifieddev.id).count == 1)
+        #expect(try await store.permissionGrants(repoID: uplinkdev.id).count == 1)
         #expect(try await store.permissionGrants().count == 2 - 1)
     }
 
     @Test("a project going away takes its grants with it")
     func cascades() async throws {
         let store = try makeTestStore()
-        let repo = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let repo = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
         try await store.upsert(PermissionGrant.granting(
             PermissionRule(toolName: "Bash", ruleContent: "bin/test:*"),
             repoID: repo.id

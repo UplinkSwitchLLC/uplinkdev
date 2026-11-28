@@ -4,7 +4,7 @@ public enum Bitbucket {
     public static let executable = "bkt"
     public static let notInstalledMessage = "Install the Bitbucket CLI (bkt) to refresh pull requests."
     public static let signedOutMessage = "Sign in to Bitbucket with bkt to refresh pull requests."
-    static let appContext = "unifieddev"
+    static let appContext = "uplinkdev"
     static let notFound = "404 Not Found"
     static let refusals = ["401 Unauthorized", "403 Forbidden", notFound]
 

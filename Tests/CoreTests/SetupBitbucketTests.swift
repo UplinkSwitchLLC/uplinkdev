@@ -30,7 +30,7 @@ struct SetupBitbucketTests {
         let setup = report(bitbucket: outcome)
 
         #expect(setup.verdict == .readyWithNotes)
-        #expect(setup.sentence.hasPrefix("Unified Dev has what it needs."))
+        #expect(setup.sentence.hasPrefix("UplinkDev has what it needs."))
         #expect(setup.blocking.isEmpty)
         #expect(setup.severity(for: .bitbucket) == .note)
         #expect(!setup.sentence.contains("Bitbucket"))

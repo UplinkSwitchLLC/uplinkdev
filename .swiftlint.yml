@@ -1,5 +1,5 @@
 # SwiftLint, tuned. `Tools/swiftlint.sh` runs it, `make swiftlint` is the short name, and the
-# `lint` job in .github/workflows/test.yml runs the same thing on Linux.
+# `lint` job in .github/upstream-workflows/test.yml runs the same thing on Linux.
 #
 # This sits beside `Tools/house-rules.sh` and does not replace it. The house rules are the
 # conventions no off the shelf linter knows: no em dashes, British spelling, typed ids, a view

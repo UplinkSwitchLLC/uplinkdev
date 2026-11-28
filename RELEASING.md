@@ -1,4 +1,4 @@
-# Releasing Unified Dev
+# Releasing UplinkDev
 
 What a release takes, written from what was measured on 11 October 2026 proving the pipeline end
 to end against a real Developer ID, rather than from what ought to be true.
@@ -11,7 +11,7 @@ checked by `Tools/release/package-app.sh` before it says it is done; the first i
 only by the `spctl` assessment at the end.
 
 There is one copy of that sequence, in `Tools/release/package-app.sh`. `Tools/release.sh` calls
-it and so does `.github/workflows/release.yml`, on purpose: a local release and a CI release
+it and so does `.github/upstream-workflows/release.yml`, on purpose: a local release and a CI release
 signing differently is the kind of difference nobody notices until a user cannot open the app.
 
 ## The certificate
@@ -96,10 +96,10 @@ printed.
 | --- | --- | --- |
 | App Store Connect API key | `UD_NOTARY_KEY` (path to the `.p8`), `UD_NOTARY_KEY_ID`, `UD_NOTARY_ISSUER` | nothing stores it on the machine and it can be revoked on its own |
 | Apple ID and app specific password | `UD_NOTARY_APPLE_ID`, `UD_NOTARY_PASSWORD`, `UD_NOTARY_TEAM_ID` | this is what CI uses |
-| Stored keychain profile | `UD_NOTARY_PROFILE`, defaulting to `unifieddev` | this is the local shape |
+| Stored keychain profile | `UD_NOTARY_PROFILE`, defaulting to `uplinkdev` | this is the local shape |
 
 One more variable is read and is easy to miss: `UD_ENTITLEMENTS`, a path to an entitlements
-plist, defaulting to `Resources/Unified Dev.entitlements` when that file exists. It does not
+plist, defaulting to `Resources/UplinkDev.entitlements` when that file exists. It does not
 exist, so today nothing is signed with entitlements. Adding that file is all it takes to change
 that, with no edit to the script.
 
@@ -107,7 +107,7 @@ The notarisation credential is stored once, with an app specific password made a
 appleid.apple.com:
 
 ```bash
-xcrun notarytool store-credentials unifieddev --apple-id you@example.com --team-id ZF76N8225L --password <app-specific>
+xcrun notarytool store-credentials uplinkdev --apple-id you@example.com --team-id ZF76N8225L --password <app-specific>
 ```
 
 Neither setting up the certificate nor storing the credential can be scripted here, because both
@@ -182,15 +182,15 @@ itself is what you are checking.
 
 ## The asset name is a contract
 
-The workflow publishes `unified_dev_<version>_aarch64.zip`, and that is exactly the name the
+The workflow publishes `uplinkdev_<version>_aarch64.zip`, and that is exactly the name the
 updater in an installed copy looks for. It is built once in `SoftwareUpdate.assetName(for:)` and
-once in the `Sign, notarise and staple` step of `.github/workflows/release.yml`.
+once in the `Sign, notarise and staple` step of `.github/upstream-workflows/release.yml`.
 
 **If one of the two changes, the other changes in the same pull request.** A release whose zip is
 named anything else is a release every installed copy reports as having no download for this Mac,
 and it will say so for as long as it stays the latest release.
 
-The disk image, `unified_dev_<version>_aarch64.dmg`, is the artefact a person downloads from the
+The disk image, `uplinkdev_<version>_aarch64.dmg`, is the artefact a person downloads from the
 website, with the artwork and the drag to Applications window. The zip holds the same signed and
 stapled bundle, and is what the updater takes.
 
@@ -247,7 +247,7 @@ git tag v1.0.0 && git push origin v1.0.0
 ```
 
 Then watch it, with `gh run watch`. The `target` job pins the commit the tag names, and the `tests`
-job runs `.github/workflows/test.yml` on that commit. Nothing else starts until its `lint`, `build`
+job runs `.github/upstream-workflows/test.yml` on that commit. Nothing else starts until its `lint`, `build`
 and `test` jobs have all passed there. On a tag push a red answer stops that run before it creates a
 draft, so the version number is not spent: fix the branch, then force the unpublished tag onto the
 fixed commit and force push it, which starts a new run. A run by hand tests the tag it was given in
@@ -279,7 +279,7 @@ stops at the changelog job, which refuses to replace a published release.
 - **Notarisation comes back `Invalid`.** The script prints Apple's submission log, which is the
   only thing that says which file was objected to. Without it the failure is a single word.
 - **The build fails before anything is signed.** `Tools/release.sh` captures the compile into
-  `/tmp/unifieddev-release-build.log` and prints it, because `swift build` reports errors on
+  `/tmp/uplinkdev-release-build.log` and prints it, because `swift build` reports errors on
   stdout and the old bare redirect threw away the only account of a failed release build.
 - **`spctl` says anything other than accepted.** Do not publish it. Something in the four steps
   did not happen, and the zip reaching people unnotarised is worse than a release that did not

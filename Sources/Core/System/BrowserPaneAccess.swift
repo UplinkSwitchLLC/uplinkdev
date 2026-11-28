@@ -47,7 +47,7 @@ public enum BrowserPaneAccess: String, Codable, Sendable, CaseIterable {
 
     public static func refusal(number: Int, tool: String) -> String {
         "Browser \(number) belongs to the person you are working for, so \(tool) cannot use it and "
-            + "Unified Dev does not report what it shows. Open a browser of your own with pane_open, "
+            + "UplinkDev does not report what it shows. Open a browser of your own with pane_open, "
             + "or ask them to share this one with the eye button in its toolbar."
     }
 

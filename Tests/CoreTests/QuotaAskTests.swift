@@ -217,11 +217,11 @@ struct QuotaPollScheduleTests {
 @Suite("Quota sources")
 struct QuotaSourceTests {
     @Test func writesTheControlRequestClaudeCodeAnswers() {
-        let line = ClaudeCodeQuotaSource.request(id: "unifieddev-usage-1")
+        let line = ClaudeCodeQuotaSource.request(id: "uplinkdev-usage-1")
         let json = JSONValue.parse(line)
 
         #expect(json?["type"]?.stringValue == "control_request")
-        #expect(json?["request_id"]?.stringValue == "unifieddev-usage-1")
+        #expect(json?["request_id"]?.stringValue == "uplinkdev-usage-1")
         #expect(json?["request"]?["subtype"]?.stringValue == "get_usage")
         #expect(!line.contains("\n"))
     }

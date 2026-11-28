@@ -44,7 +44,7 @@ public struct AgentWorkspaceLaunch: Sendable {
                 if let existing { return .alreadyStarted(existing) }
             } catch {
                 return .refused(.unavailable(
-                    "Unified Dev could not check for a repeat of this call: \(error.readableMessage)"
+                    "UplinkDev could not check for a repeat of this call: \(error.readableMessage)"
                 ))
             }
         }
@@ -55,7 +55,7 @@ public struct AgentWorkspaceLaunch: Sendable {
             }
         } catch {
             return .refused(.unavailable(
-                "Unified Dev could not check how many workspaces it has started recently: "
+                "UplinkDev could not check how many workspaces it has started recently: "
                     + error.readableMessage
             ))
         }

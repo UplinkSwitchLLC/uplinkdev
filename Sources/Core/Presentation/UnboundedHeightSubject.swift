@@ -61,7 +61,7 @@ public extension UnboundedHeightSubject {
     static let all: [UnboundedHeightSubject] = [
         UnboundedHeightSubject(
             key: "inspector-notice",
-            file: "Sources/UnifiedDev/Views/Inspector/InspectorNotice.swift",
+            file: "Sources/UplinkDev/Views/Inspector/InspectorNotice.swift",
             line: 54,
             host: .mainWindow,
             path: "Open a workspace and let a pull request action fail: the inspector draws the "
@@ -69,14 +69,14 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "agent-question-option",
-            file: "Sources/UnifiedDev/Views/Transcript/AgentQuestionCard.swift",
+            file: "Sources/UplinkDev/Views/Transcript/AgentQuestionCard.swift",
             line: 220,
             host: .mainWindow,
             path: "Any question an agent asks whose option title is longer than the centre column."
         ),
         UnboundedHeightSubject(
             key: "attachment-comment",
-            file: "Sources/UnifiedDev/Views/Center/Attachments/AttachmentCard.swift",
+            file: "Sources/UplinkDev/Views/Center/Attachments/AttachmentCard.swift",
             line: 44,
             host: .mainWindow,
             path: "Capture a region of a page, comment on it, and hover the attachment in the "
@@ -84,7 +84,7 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "browser-capture-comment",
-            file: "Sources/UnifiedDev/Views/Center/Browser/BrowserRegionCaptureView.swift",
+            file: "Sources/UplinkDev/Views/Center/Browser/BrowserRegionCaptureView.swift",
             line: 66,
             host: .mainWindow,
             path: "Capture a region of a page and select the comment left on it: the bar under the "
@@ -92,7 +92,7 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "start-project-consequence",
-            file: "Sources/UnifiedDev/Views/Sidebar/StartProjectConsequenceBlock.swift",
+            file: "Sources/UplinkDev/Views/Sidebar/StartProjectConsequenceBlock.swift",
             line: 24,
             host: .sheet,
             path: "Start a project and point it at a folder the app has something to say about: "
@@ -100,7 +100,7 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "quick-prompt-toggle",
-            file: "Sources/UnifiedDev/Views/Center/Composer/QuickPromptForm.swift",
+            file: "Sources/UplinkDev/Views/Center/Composer/QuickPromptForm.swift",
             line: 184,
             host: .composerPopover,
             path: "Open the composer's prompt list and edit a prompt: the two switches carry the "
@@ -108,7 +108,7 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "prompt-settings-title",
-            file: "Sources/UnifiedDev/Views/Chrome/Settings/PromptSettingsView.swift",
+            file: "Sources/UplinkDev/Views/Chrome/Settings/PromptSettingsView.swift",
             line: 27,
             host: .settingsWindow,
             path: "Settings, Prompts: the list on the left carries the registry's own titles in a "
@@ -116,15 +116,15 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "notifications-blocked",
-            file: "Sources/UnifiedDev/Views/Chrome/Settings/NotificationSettingsView.swift",
+            file: "Sources/UplinkDev/Views/Chrome/Settings/NotificationSettingsView.swift",
             line: 78,
             host: .settingsWindow,
-            path: "Deny Unified Dev notifications in System Settings, then open Settings, "
+            path: "Deny UplinkDev notifications in System Settings, then open Settings, "
                 + "Notifications: the pane says macOS is blocking them."
         ),
         UnboundedHeightSubject(
             key: "approval-provenance",
-            file: "Sources/UnifiedDev/Views/Chrome/Settings/ApprovalSettingsView.swift",
+            file: "Sources/UplinkDev/Views/Chrome/Settings/ApprovalSettingsView.swift",
             line: 94,
             host: .settingsWindow,
             path: "Approve a command once, then open Settings, Permissions: each row says where "
@@ -132,7 +132,7 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "menu-bar-provider-note",
-            file: "Sources/UnifiedDev/Views/Chrome/MenuBar/Panel/MenuBarProviderModule.swift",
+            file: "Sources/UplinkDev/Views/Chrome/MenuBar/Panel/MenuBarProviderModule.swift",
             line: 115,
             host: .menuBarPanel,
             path: "Sign out of an agent that reports usage, then open the menu bar panel: the reason "
@@ -140,7 +140,7 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "welcome-command",
-            file: "Sources/UnifiedDev/Views/Chrome/Window/WelcomeCheckDetailStep.swift",
+            file: "Sources/UplinkDev/Views/Chrome/Window/WelcomeCheckDetailStep.swift",
             line: 57,
             host: .welcomeWindow,
             path: "First launch with an agent CLI missing: the welcome step prints the command to "
@@ -148,7 +148,7 @@ public extension UnboundedHeightSubject {
         ),
         UnboundedHeightSubject(
             key: "workspace-hover-title",
-            file: "Sources/UnifiedDev/Views/Sidebar/WorkspaceHoverCardView.swift",
+            file: "Sources/UplinkDev/Views/Sidebar/WorkspaceHoverCardView.swift",
             line: 46,
             host: .hoverPanel,
             path: "Hover a workspace row whose name is longer than the card is wide."

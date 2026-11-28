@@ -24,7 +24,7 @@ public struct WorkspaceSayTool: BridgeToolHandling {
     public let tool = BridgeTool(
         name: WorkspaceSayTool.name,
         description: """
-            Send a message to the agent in another Unified Dev workspace. It lands in that workspace's \
+            Send a message to the agent in another UplinkDev workspace. It lands in that workspace's \
             chat and starts a turn there, the way agent_say does for a subagent in your own \
             workspace, or waits for the turn that is running.
 
@@ -40,20 +40,20 @@ public struct WorkspaceSayTool: BridgeToolHandling {
             cannot see this conversation.
 
             The owner can cancel it while it is still waiting in that chat's queue. Once the agent \
-            there has started reading it, it can no longer be taken back. Either way, Unified Dev \
+            there has started reading it, it can no longer be taken back. Either way, UplinkDev \
             tells you here.
 
             It returns once the message is in that chat. It does not wait for an answer and there \
             is no way to wait for one from here, so say what you sent and get on with your own \
             work. An answer arrives in this chat as a message of its own.
 
-            Unified Dev refuses a message identical to one you sent the same workspace in the last \
+            UplinkDev refuses a message identical to one you sent the same workspace in the last \
             \(WorkspaceSayThrottle.windowMinutes) minutes, and more than \
             \(WorkspaceSayThrottle.limit) messages to the same workspace in that time. Do not \
             thank or acknowledge an answer with another message: that starts a turn there for \
             nothing.
 
-            Pass notify_when_done: true to have Unified Dev tell this chat once, by itself, when \
+            Pass notify_when_done: true to have UplinkDev tell this chat once, by itself, when \
             the turn your message causes there comes to rest: finished (with that agent's last \
             message), failed (with the reason), or blocked waiting on the owner for a permission \
             prompt or a question. With it, there is no need to ask the other agent to report back \
@@ -95,7 +95,7 @@ public struct WorkspaceSayTool: BridgeToolHandling {
                 WorkspaceDoneWatch.argument: .object([
                     "type": .string("boolean"),
                     "description": .string(
-                        "Have Unified Dev tell this chat once when the turn this message causes "
+                        "Have UplinkDev tell this chat once when the turn this message causes "
                             + "there comes to rest: finished, failed, or waiting on the owner. "
                             + "Defaults to false."
                     ),
@@ -167,7 +167,7 @@ public struct WorkspaceSayTool: BridgeToolHandling {
 
             switch await deliver(message) {
             case .refused(let sentence):
-                let said = crossedTo == nil ? sentence : "Unified Dev could not put it in that workspace's chat."
+                let said = crossedTo == nil ? sentence : "UplinkDev could not put it in that workspace's chat."
                 return .failure(WorkspaceSayTrouble.appRefused(said).sentence)
             case .sent(let sent):
                 let answer = Self.answer(sent, noticeRequested: wantsNotice, crossedTo: crossedTo)
@@ -270,8 +270,8 @@ public struct WorkspaceSayTool: BridgeToolHandling {
             Key.note: .string(
                 "Sent to the chat '\(chat)' in '\(message.target.workspace)'\(authority). "
                     + "It starts a turn there, or waits for the one that is running, "
-                    + "and the owner can cancel it until the agent there starts reading it. Unified "
-                    + "Dev does not wait for an answer, so get on with your own work. " + reply
+                    + "and the owner can cancel it until the agent there starts reading it. UplinkDev "
+                    + "does not wait for an answer, so get on with your own work. " + reply
                     + noticeLine(for: message, requested: noticeRequested, crossing: profile != nil)
             ),
         ]
@@ -281,14 +281,14 @@ public struct WorkspaceSayTool: BridgeToolHandling {
 
     private static func noticeLine(for message: WorkspaceMessage, requested: Bool, crossing: Bool) -> String {
         if message.notifyWhenDone {
-            return " Unified Dev will tell this chat once, by itself, when the turn this message "
+            return " UplinkDev will tell this chat once, by itself, when the turn this message "
                 + "causes there comes to rest: finished, failed, or waiting on the owner."
         }
         guard requested else { return "" }
         guard message.source.workspaceID == nil || !crossing else {
             return WorkspaceMessageComposer.noticeHeldBack
         }
-        return " notify_when_done was ignored: this connection is not a chat in a Unified Dev "
+        return " notify_when_done was ignored: this connection is not a chat in a UplinkDev "
             + "workspace, so there is nowhere to deliver the notice."
     }
 }

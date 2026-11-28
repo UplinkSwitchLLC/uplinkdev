@@ -1,9 +1,9 @@
 import Foundation
 
 public enum WorkspacesRoot {
-    public static let preferredName = "unifieddev/workspaces.noindex"
+    public static let preferredName = "uplinkdev/workspaces.noindex"
 
-    public static let legacyName = "unifieddev/workspaces"
+    public static let legacyName = "uplinkdev/workspaces"
 
     public static func resolve(home: URL, exists: (URL) -> Bool) -> URL {
         let preferred = home.appendingPathComponent(preferredName, isDirectory: true)
@@ -45,7 +45,7 @@ public enum WorkspacesRoot {
         }
         return "New installations use a folder named .noindex, which keeps Spotlight out of the "
             + "dependencies and build folders inside every worktree. This one keeps the folder it "
-            + "already has, because moving a worktree would break the path git and Unified Dev both "
+            + "already has, because moving a worktree would break the path git and UplinkDev both "
             + "hold for it."
     }
 }

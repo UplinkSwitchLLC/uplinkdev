@@ -32,10 +32,10 @@ test: ## Run the Core suite without building the app target
 test-browser: ## Run the browser scripts in a real page, offscreen
 	./Tools/test-browser-scripts.sh
 
-app: ## Assemble a debug UnifiedDev.app
+app: ## Assemble a debug UplinkDev.app
 	./Tools/build.sh
 
-run: ## Assemble a release UnifiedDev.app and launch it
+run: ## Assemble a release UplinkDev.app and launch it
 	./Tools/build.sh -r --run
 
 lint: ## Check the house rules no off the shelf linter knows
@@ -44,16 +44,16 @@ lint: ## Check the house rules no off the shelf linter knows
 swiftlint: ## Check the rules SwiftLint knows, against .swiftlint.yml
 	./Tools/swiftlint.sh
 
-master: ## Build HEAD and install it to ~/Applications/UnifiedDev.app
+master: ## Build HEAD and install it to ~/Applications/UplinkDev.app
 	./Tools/master.sh
 
-dev: ## Build HEAD as Unified Dev (Dev), a second app that cannot reach the real data
+dev: ## Build HEAD as UplinkDev (Dev), a second app that cannot reach the real data
 	./Tools/dev-build.sh
 
-dev-fast: ## Build current edits as Unified Dev (Dev) with an incremental debug build
+dev-fast: ## Build current edits as UplinkDev (Dev) with an incremental debug build
 	./Tools/dev-build.sh --fast
 
-dev-db: ## Copy the real database into Unified Dev (Dev)'s own container
+dev-db: ## Copy the real database into UplinkDev (Dev)'s own container
 	./Tools/dev-db.sh
 
 preview: ## Build this worktree's own preview app into .build/preview
@@ -62,11 +62,11 @@ preview: ## Build this worktree's own preview app into .build/preview
 preview-clean: ## Remove this worktree's preview app, its data and its build cache
 	./Tools/preview-clean.sh
 
-subagents: ## Build HEAD as Unified Dev Subagents, a third app for trying the subagent work out
+subagents: ## Build HEAD as UplinkDev Subagents, a third app for trying the subagent work out
 	./Tools/subagents-build.sh
 
 release: ## Build, sign, notarise and staple a zip and a disk image you can send
 	./Tools/release.sh
 
-dmg: ## Wrap the newest built UnifiedDev.app in the disk image
+dmg: ## Wrap the newest built UplinkDev.app in the disk image
 	./Tools/dmg/build.sh

@@ -6,7 +6,7 @@ extension Git {
         let gitDirectory = try await check(["rev-parse", "--absolute-git-dir"], in: worktree).trimmed
         let indexPath = (gitDirectory as NSString).appendingPathComponent("index")
         let snapshot = GitSnapshot(sessionID: sessionID, indexWasPresent: FileManager.default.fileExists(atPath: indexPath))
-        let temporary = (gitDirectory as NSString).appendingPathComponent("unifieddev-snapshot-\(snapshot.id)")
+        let temporary = (gitDirectory as NSString).appendingPathComponent("uplinkdev-snapshot-\(snapshot.id)")
         let workIndex = temporary + "-work"
         let savedIndex = temporary + "-index"
         let cleanIndex = temporary + "-clean"
@@ -48,7 +48,7 @@ extension Git {
             for (index, ref) in [(stagedIndex, snapshot.indexRef), (workIndex, snapshot.worktreeRef)] {
                 let tree = try await snapshotCommand(["write-tree"], in: worktree, index: index).trimmed
                 let commit = try await snapshotCommand(
-                    ["commit-tree", tree, "-m", "Unified Dev workspace snapshot"], in: worktree, index: index
+                    ["commit-tree", tree, "-m", "UplinkDev workspace snapshot"], in: worktree, index: index
                 ).trimmed
                 _ = try await snapshotCommand(["update-ref", ref, commit], in: worktree, index: index)
             }
@@ -82,7 +82,7 @@ extension Git {
         let indexLease = try GitSnapshotIndex(directory: gitDirectory)
         defer { indexLease.release() }
         let prepared = try await snapshotRestorePreparation(target, in: worktree)
-        let restoreIndex = (gitDirectory as NSString).appendingPathComponent("unifieddev-restore-\(UUID().uuidString)")
+        let restoreIndex = (gitDirectory as NSString).appendingPathComponent("uplinkdev-restore-\(UUID().uuidString)")
         defer {
             for path in [restoreIndex, restoreIndex + ".lock"] {
                 try? FileManager.default.removeItem(atPath: path)
@@ -130,7 +130,7 @@ extension Git {
         }
         let rawIndex = try await snapshotBytes(["cat-file", "blob", target.rawIndexRef], in: worktree)
         let gitDirectory = try await check(["rev-parse", "--absolute-git-dir"], in: worktree).trimmed
-        let validationIndex = (gitDirectory as NSString).appendingPathComponent("unifieddev-restore-validation-\(UUID().uuidString)")
+        let validationIndex = (gitDirectory as NSString).appendingPathComponent("uplinkdev-restore-validation-\(UUID().uuidString)")
         defer {
             for path in [validationIndex, validationIndex + ".lock"] {
                 try? FileManager.default.removeItem(atPath: path)
@@ -230,8 +230,8 @@ extension Git {
     ) async throws -> ShellResult {
         var environment = [
             "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0",
-            "GIT_AUTHOR_NAME": "Unified Dev", "GIT_AUTHOR_EMAIL": "snapshot@localhost",
-            "GIT_COMMITTER_NAME": "Unified Dev", "GIT_COMMITTER_EMAIL": "snapshot@localhost",
+            "GIT_AUTHOR_NAME": "UplinkDev", "GIT_AUTHOR_EMAIL": "snapshot@localhost",
+            "GIT_COMMITTER_NAME": "UplinkDev", "GIT_COMMITTER_EMAIL": "snapshot@localhost",
         ]
         if let index { environment["GIT_INDEX_FILE"] = index }
         let result = try await Shell.run("git", arguments, cwd: worktree, env: environment, timeout: .seconds(30))

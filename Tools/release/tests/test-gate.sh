@@ -1,8 +1,8 @@
 #!/bin/zsh
 set -euo pipefail
 
-real_release=".github/workflows/release.yml"
-real_test=".github/workflows/test.yml"
+real_release=".github/upstream-workflows/release.yml"
+real_test=".github/upstream-workflows/test.yml"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -44,7 +44,7 @@ verdict_on_release() {
   grep -qF 'commits/refs/tags/$INPUT_TAG' <<< "$target" \
     || { echo "a run by hand does not pin the commit its tag names"; return 1; }
 
-  grep -qxF '    uses: ./.github/workflows/test.yml' <<< "$tests" \
+  grep -qxF '    uses: ./.github/upstream-workflows/test.yml' <<< "$tests" \
     || { echo "release.yml does not run test.yml"; return 1; }
   grep -qxF '    needs: target' <<< "$tests" \
     || { echo "the tests start before the commit is pinned"; return 1; }
@@ -134,7 +134,7 @@ expect_refused "release with a way round the tests" release.yml \
   sed -E "s/needs\.tests\.result == 'success'/needs.tests.result == 'success' || needs.changelog.result == 'skipped'/"
 expect_refused "tests on the tag name" release.yml sed -E 's/^      ref: \$\{\{ needs\.target\.outputs\.sha \}\}$/      ref: ${{ github.ref }}/'
 expect_refused "build on the tag name" release.yml sed -E 's/^          ref: \$\{\{ needs\.target\.outputs\.sha \}\}$/          ref: refs\/tags\/${{ steps.release.outputs.tag }}/'
-expect_refused "tests from another workflow" release.yml sed -E 's|uses: ./.github/workflows/test.yml|uses: ./.github/workflows/nightly.yml|'
+expect_refused "tests from another workflow" release.yml sed -E 's|uses: ./.github/upstream-workflows/test.yml|uses: ./.github/upstream-workflows/nightly.yml|'
 expect_refused "a second release created" release.yml \
   awk '{ print } /^ +gh release edit .*--draft=false/ { print "          gh release create \"$TAG\"" }'
 expect_refused "a new job around the tests" release.yml \

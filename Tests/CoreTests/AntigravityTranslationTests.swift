@@ -61,8 +61,8 @@ struct AntigravityTranslationTests {
     func mcpNameIsNormalised() throws {
         let measured = try call(AntigravityWire.mcpCall)
         #expect(ACPTranslation.toolName(for: measured, kind: .antigravity) == "mcp__probe-bridge__ping")
-        #expect(ACPTranslation.mcpName("mcp_unifieddev-workspace-bridge_workspace_say")
-            == "mcp__unifieddev-workspace-bridge__workspace_say")
+        #expect(ACPTranslation.mcpName("mcp_uplinkdev-workspace-bridge_workspace_say")
+            == "mcp__uplinkdev-workspace-bridge__workspace_say")
         #expect(ACPTranslation.mcpName("mcp_nothing") == nil)
         #expect(ACPTranslation.toolName(for: measured, kind: .grok) == "mcp_probe-bridge_ping")
     }

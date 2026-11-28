@@ -95,7 +95,7 @@ struct StartProjectLeftoversTests {
 
     @Test("discarding a clone it claimed removes the folder", .tags(.git, .subprocess))
     func discardRemovesAClaimedClone() async throws {
-        let folder = TestScratch.unique("unifieddev-clone")
+        let folder = TestScratch.unique("uplinkdev-clone")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         let behind = StartProjectLeftovers(path: folder, folderWasCreated: true, cloned: true)
 
@@ -106,7 +106,7 @@ struct StartProjectLeftoversTests {
 
     @Test("discarding leaves a clone destination it did not claim", .tags(.git, .subprocess))
     func discardKeepsAnUnclaimedClone() async throws {
-        let folder = TestScratch.unique("unifieddev-clone")
+        let folder = TestScratch.unique("uplinkdev-clone")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         let behind = StartProjectLeftovers(path: folder, folderWasCreated: false, cloned: true)
 
@@ -125,7 +125,7 @@ struct StartProjectLeftoversTests {
 
     @Test("discarding a named folder goes through the project starter, which keeps what has work in it", .tags(.git, .subprocess))
     func discardKeepsANamedFolderWithWorkInIt() async throws {
-        let folder = TestScratch.unique("unifieddev-project")
+        let folder = TestScratch.unique("uplinkdev-project")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         try "keep me\n".write(
             toFile: (folder as NSString).appendingPathComponent("notes.txt"),

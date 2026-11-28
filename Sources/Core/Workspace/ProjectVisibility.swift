@@ -26,13 +26,13 @@ public enum ProjectVisibility {
     public static func remainingSentence(visible: Int) -> String {
         switch visible {
         case 0:
-            return "No projects are left showing in Unified Dev's sidebar. They are all still there: "
+            return "No projects are left showing in UplinkDev's sidebar. They are all still there: "
                 + "turn on Show hidden projects in the sidebar's filter menu, or call "
                 + "project_unhide, to bring one back."
         case 1:
-            return "1 project is still showing in Unified Dev's sidebar."
+            return "1 project is still showing in UplinkDev's sidebar."
         default:
-            return "\(visible) projects are still showing in Unified Dev's sidebar."
+            return "\(visible) projects are still showing in UplinkDev's sidebar."
         }
     }
 }

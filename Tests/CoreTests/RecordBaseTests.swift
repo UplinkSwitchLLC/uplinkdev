@@ -25,7 +25,7 @@ struct RecordBaseTests {
 
         let base = try await Shell.check("git", ["config", "--get", "branch.main.gh-merge-base"], cwd: repo.path)
         let remote = try await Shell.check(
-            "git", ["config", "--get", "branch.main.unifieddev-base-remote"], cwd: repo.path
+            "git", ["config", "--get", "branch.main.uplinkdev-base-remote"], cwd: repo.path
         )
         #expect(base.trimmed == "-fsomewhere")
         #expect(remote.trimmed == "-x")

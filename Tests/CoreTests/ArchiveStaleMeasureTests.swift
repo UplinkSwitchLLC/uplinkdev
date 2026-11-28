@@ -15,7 +15,7 @@ struct ArchiveStaleMeasureTests {
         script: String = Self.removesTheRemoteBranch
     ) async throws -> (TempRepo, Repo, WorkspaceManager, Workspace, String) {
         let repo = try await TempRepo()
-        let remote = TestScratch.unique("unifieddev-remote") + ".git"
+        let remote = TestScratch.unique("uplinkdev-remote") + ".git"
         try await Shell.check("git", ["init", "-q", "--bare", remote])
         try await Shell.check("git", ["remote", "add", "origin", remote], cwd: repo.path)
         try repo.write(".conductor/settings.toml", script)

@@ -71,16 +71,16 @@ struct WorkspaceNamerTests {
 
     @Test("the prompt carries the task and the project")
     func promptRenders() {
-        let prompt = WorkspaceNamer.prompt(task: "Add a dark mode toggle", project: "Unified Dev")
+        let prompt = WorkspaceNamer.prompt(task: "Add a dark mode toggle", project: "UplinkDev")
         #expect(prompt.contains("Add a dark mode toggle"))
-        #expect(prompt.contains("Unified Dev"))
+        #expect(prompt.contains("UplinkDev"))
         #expect(!prompt.contains("{{"))
     }
 
     @Test("a pasted stack trace is capped rather than paid for")
     func promptCapsTheTask() {
         let huge = String(repeating: "stack frame\n", count: 5_000)
-        let prompt = WorkspaceNamer.prompt(task: huge, project: "Unified Dev")
+        let prompt = WorkspaceNamer.prompt(task: huge, project: "UplinkDev")
         #expect(prompt.count < WorkspaceNamer.taskLimit + 2_000)
     }
 
@@ -89,7 +89,7 @@ struct WorkspaceNamerTests {
         let namer = namer { _ in self.envelope(name: "Dark mode toggle", branch: "dark-mode-toggle") }
         let suggestion = try #require(await namer.suggest(
             task: "Add a dark mode toggle",
-            project: "Unified Dev",
+            project: "UplinkDev",
             template: PromptRegistry.definition(for: .nameWorkspace).defaultTemplate
         ))
         #expect(suggestion.name == "Dark mode toggle")
@@ -101,7 +101,7 @@ struct WorkspaceNamerTests {
         let namer = namer { _ in self.envelope(name: "Dark mode", branch: "feature/dark-mode") }
         let suggestion = try #require(await namer.suggest(
             task: "task",
-            project: "Unified Dev",
+            project: "UplinkDev",
             template: PromptRegistry.definition(for: .nameWorkspace).defaultTemplate,
             branchPrefix: "freek"
         ))
@@ -112,7 +112,7 @@ struct WorkspaceNamerTests {
     func failedProcess() async {
         let namer = namer { _ in throw ShellError(command: "claude", status: 1, stderr: "offline") }
         let suggestion = await namer.suggest(
-            task: "task", project: "Unified Dev", template: "{{task}}"
+            task: "task", project: "UplinkDev", template: "{{task}}"
         )
         #expect(suggestion == nil)
     }
@@ -124,7 +124,7 @@ struct WorkspaceNamerTests {
     func nonsense(output: String) async {
         let namer = namer { _ in Data(output.utf8) }
         let suggestion = await namer.suggest(
-            task: "task", project: "Unified Dev", template: "{{task}}"
+            task: "task", project: "UplinkDev", template: "{{task}}"
         )
         #expect(suggestion == nil)
     }
@@ -135,7 +135,7 @@ struct WorkspaceNamerTests {
             self.envelope(name: "  \"Drop everything\"  ", branch: "--mirror")
         }
         let suggestion = try #require(await namer.suggest(
-            task: "task", project: "Unified Dev", template: "{{task}}"
+            task: "task", project: "UplinkDev", template: "{{task}}"
         ))
         #expect(suggestion.name == "Drop everything")
         #expect(!suggestion.branch.hasPrefix("-"))
@@ -149,7 +149,7 @@ struct WorkspaceNamerTests {
             launches.increment()
             return Data()
         }
-        _ = await namer.suggest(task: "   ", project: "Unified Dev", template: "{{task}}")
+        _ = await namer.suggest(task: "   ", project: "UplinkDev", template: "{{task}}")
         #expect(launches.value == 0)
     }
 

@@ -6,7 +6,7 @@ import Testing
 struct ProjectDefaultBranchTests {
     private func cloneWhoseRemoteMovedTo(_ branch: String) async throws -> (server: TempRepo, clone: TempRepo) {
         let server = try await TempRepo(defaultBranch: "main")
-        let clone = try await TempRepo.clone(of: server, named: "unifieddev-default-clone")
+        let clone = try await TempRepo.clone(of: server, named: "uplinkdev-default-clone")
         try await Shell.check("git", ["branch", branch], cwd: server.path)
         try await Shell.check("git", ["symbolic-ref", "HEAD", "refs/heads/\(branch)"], cwd: server.path)
         try await Shell.check("git", ["fetch", "-q", "origin"], cwd: clone.path)
@@ -37,7 +37,7 @@ struct ProjectDefaultBranchTests {
         let server = try await TempRepo(defaultBranch: "main")
         defer { server.cleanUp() }
         try await Shell.check("git", ["branch", "feature"], cwd: server.path)
-        let path = TestScratch.unique("unifieddev-single-branch")
+        let path = TestScratch.unique("uplinkdev-single-branch")
         try await Shell.check("git", ["clone", "-q", "--single-branch", "-b", "feature", server.path, path])
         let clone = TempRepo(existing: path)
         defer { clone.cleanUp() }
@@ -52,7 +52,7 @@ struct ProjectDefaultBranchTests {
     @Test("the remote asked is the one the current branch takes its base from, not origin")
     func asksTheBaseRemote() async throws {
         let origin = try await TempRepo(defaultBranch: "main")
-        let clone = try await TempRepo.clone(of: origin, named: "unifieddev-fork-clone")
+        let clone = try await TempRepo.clone(of: origin, named: "uplinkdev-fork-clone")
         let upstream = try await TempRepo(defaultBranch: "main")
         defer { origin.cleanUp(); clone.cleanUp(); upstream.cleanUp() }
         try await Shell.check("git", ["branch", "develop"], cwd: upstream.path)

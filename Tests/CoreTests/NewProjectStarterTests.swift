@@ -9,7 +9,7 @@ struct NewProjectStarterTests {
     }
 
     private func scratch() -> (location: String, name: String) {
-        (TestScratch.unique("unifieddev-new"), "sparkline")
+        (TestScratch.unique("uplinkdev-new"), "sparkline")
     }
 
     private func inspect(_ location: String, _ name: String) -> NewProjectFacts {
@@ -77,7 +77,7 @@ struct NewProjectStarterTests {
 
         let worktree = TestScratch.unique("worktree")
         try await Git.addWorktree(
-            repo: target, path: worktree, branch: "unifieddev/test", base: creation.branch
+            repo: target, path: worktree, branch: "uplinkdev/test", base: creation.branch
         )
         #expect(FileManager.default.fileExists(atPath: worktree))
         try await Git.removeWorktree(repo: target, path: worktree, force: true)
@@ -95,7 +95,7 @@ struct NewProjectStarterTests {
         #expect(await Git.hasCommits(in: target))
     }
 
-    @Test("abandoning takes away exactly what Unified Dev made")
+    @Test("abandoning takes away exactly what UplinkDev made")
     func discardRemovesTheFolderAppMade() async throws {
         let (location, name) = scratch()
         let target = (location as NSString).appendingPathComponent(name)

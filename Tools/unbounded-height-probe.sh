@@ -29,12 +29,12 @@ ud_read_preview_identity "$PWD/.build/preview/identity.env"
 ud_refuse_unless_preview "$PWD"
 app_path="${UD_PREVIEW[app_path]}"
 [ -d "$app_path" ] || { echo "$app_path is missing. Run make preview again." >&2; exit 1; }
-if [ -n "$(find Sources -type f -newer "$app_path/Contents/MacOS/UnifiedDev" -print -quit)" ]; then
+if [ -n "$(find Sources -type f -newer "$app_path/Contents/MacOS/UplinkDev" -print -quit)" ]; then
   echo "The preview app is older than the sources. Run make preview again." >&2
   exit 1
 fi
 
-probe_root="$(mktemp -d "${TMPDIR:-/tmp}/unifieddev-unbounded-height.XXXXXX")"
+probe_root="$(mktemp -d "${TMPDIR:-/tmp}/uplinkdev-unbounded-height.XXXXXX")"
 
 python3 - "$app_path" "$probe_root" "$PWD" <<'PY'
 import json
@@ -44,7 +44,7 @@ import sys
 import time
 
 app, root, repo = sys.argv[1:]
-binary = pathlib.Path(app, 'Contents/MacOS/UnifiedDev')
+binary = pathlib.Path(app, 'Contents/MacOS/UplinkDev')
 if b'unbounded-height' not in binary.read_bytes():
     raise SystemExit('The preview app predates this probe. Run make preview again.')
 scenario = str(pathlib.Path(repo, 'Tools/scenarios/unbounded-height.json'))

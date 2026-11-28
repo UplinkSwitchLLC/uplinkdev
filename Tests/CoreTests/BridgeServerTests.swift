@@ -32,7 +32,7 @@ struct BridgeServerTests {
         let workspace = try await store.upsert(Workspace(
             repoID: repo.id,
             name: "fix the index",
-            branch: "unifieddev/fix-the-index",
+            branch: "uplinkdev/fix-the-index",
             path: "/tmp/billing-fix-the-index",
             baseBranch: "main",
             origin: origin
@@ -101,7 +101,7 @@ struct BridgeServerTests {
 
         #expect(answer["workspace"]?["id"]?.stringValue == workspace.id.rawValue)
         #expect(answer["workspace"]?["name"]?.stringValue == "fix the index")
-        #expect(answer["workspace"]?["branch"]?.stringValue == "unifieddev/fix-the-index")
+        #expect(answer["workspace"]?["branch"]?.stringValue == "uplinkdev/fix-the-index")
         #expect(answer["project"]?["name"]?.stringValue == "billing")
         #expect(answer["session"]?["id"]?.stringValue == session.id.rawValue)
         #expect(answer["created_by"]?.stringValue == "owner")
@@ -158,12 +158,12 @@ struct BridgeServerTests {
         let problem = try #require(welcome.problem)
         #expect(problem.contains("\(BridgeProtocol.version)"))
         #expect(problem.contains("\(BridgeProtocol.version + 7)"))
-        #expect(problem.lowercased().contains("quit and reopen unified dev"))
+        #expect(problem.lowercased().contains("quit and reopen uplinkdev"))
 
         #expect(await caller.iterator.next() == nil)
     }
 
-    @Test("a session token this launch did not mint is told to quit and reopen Unified Dev")
+    @Test("a session token this launch did not mint is told to quit and reopen UplinkDev")
     func unknownToken() async throws {
         let (server, _, _, _) = try await makeBridge()
         defer { server.stop() }
@@ -173,7 +173,7 @@ struct BridgeServerTests {
         #expect(!welcome.accepted)
         let problem = try #require(welcome.problem)
         #expect(problem.contains("previous launch"))
-        #expect(problem.lowercased().contains("quit and reopen unified dev"))
+        #expect(problem.lowercased().contains("quit and reopen uplinkdev"))
     }
 
     @Test("an owner token this launch did not mint is sent to Settings, not to a restart")
@@ -183,7 +183,7 @@ struct BridgeServerTests {
 
         var caller = try Caller(socketPath: server.socketPath)
         let welcome = try await caller.hello(BridgeHello(
-            token: "a token from another Unified Dev",
+            token: "a token from another UplinkDev",
             role: BridgeRole.owner.rawValue,
             shim: "x"
         ))
@@ -193,7 +193,7 @@ struct BridgeServerTests {
         #expect(problem.lowercased().contains("settings"))
         #expect(!problem.lowercased().contains("quit and reopen"))
         #expect(!problem.lowercased().contains("previous launch"))
-        #expect(!problem.lowercased().contains("restart unifieddev"))
+        #expect(!problem.lowercased().contains("restart uplinkdev"))
         #expect(problem.lowercased().contains("no retry with this token will connect"))
     }
 
@@ -202,14 +202,14 @@ struct BridgeServerTests {
         let owner = BridgeProtocol.unrecognisedToken(claiming: BridgeRole.owner.rawValue)
         #expect(owner.contains("standalone registration"))
         #expect(!owner.lowercased().contains("quit and reopen"))
-        #expect(owner.contains("regenerated in Unified Dev's Settings"))
-        #expect(owner.contains("a different copy of Unified Dev"))
+        #expect(owner.contains("regenerated in UplinkDev's Settings"))
+        #expect(owner.contains("a different copy of UplinkDev"))
         #expect(!owner.lowercased().contains("same name"))
 
         for role in [BridgeRole.workspace.rawValue, "parent", "child", "", "something else"] {
             let session = BridgeProtocol.unrecognisedToken(claiming: role)
             #expect(session.contains("previous launch"))
-            #expect(session.lowercased().contains("quit and reopen unified dev"))
+            #expect(session.lowercased().contains("quit and reopen uplinkdev"))
             #expect(session != owner)
         }
     }
@@ -264,7 +264,7 @@ struct BridgeServerTests {
     @Test("a server let go of is released, and its socket goes with it")
     func droppedServerIsReleased() async throws {
         let store = try makeTestStore("bridge-release")
-        let socketPath = NSTemporaryDirectory() + "unifieddev-drop-\(UUID().uuidString.prefix(8)).sock"
+        let socketPath = NSTemporaryDirectory() + "uplinkdev-drop-\(UUID().uuidString.prefix(8)).sock"
         defer {
             try? FileManager.default.removeItem(atPath: socketPath)
             try? FileManager.default.removeItem(
@@ -288,7 +288,7 @@ struct BridgeServerTests {
     @Test("a config file whose token is retired does not outlive the chat that used it")
     func retiringASessionRemovesItsConfig() async throws {
         let store = try makeTestStore("bridge-retire")
-        let socketPath = NSTemporaryDirectory() + "unifieddev-retire-\(UUID().uuidString.prefix(8)).sock"
+        let socketPath = NSTemporaryDirectory() + "uplinkdev-retire-\(UUID().uuidString.prefix(8)).sock"
         defer {
             try? FileManager.default.removeItem(atPath: socketPath)
             try? FileManager.default.removeItem(
@@ -324,7 +324,7 @@ struct BridgeServerTests {
     @Test("starting sweeps up the config files a previous launch left behind")
     func startingSweepsTheDirectory() async throws {
         let store = try makeTestStore("bridge-sweep")
-        let socketPath = NSTemporaryDirectory() + "unifieddev-sweep-\(UUID().uuidString.prefix(8)).sock"
+        let socketPath = NSTemporaryDirectory() + "uplinkdev-sweep-\(UUID().uuidString.prefix(8)).sock"
         defer {
             try? FileManager.default.removeItem(atPath: socketPath)
             try? FileManager.default.removeItem(

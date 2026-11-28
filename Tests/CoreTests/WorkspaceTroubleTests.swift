@@ -60,9 +60,9 @@ struct WorkspaceTroubleTests {
         }
         let trouble = await WorkspaceTrouble.creating(
             error ?? ShellError(command: "git", status: 128, stderr: ""),
-            project: "unifieddev", projectPath: repo.path, baseBranch: "main"
+            project: "uplinkdev", projectPath: repo.path, baseBranch: "main"
         )
-        #expect(trouble == .projectNotACheckout(project: "unifieddev", path: repo.path))
+        #expect(trouble == .projectNotACheckout(project: "uplinkdev", path: repo.path))
         #expect(trouble.sentence.contains("is not a git repository any more"))
         #expect(!trouble.sentence.contains("for-each-ref"))
         #expect(!trouble.sentence.contains("exited 128"))
@@ -75,9 +75,9 @@ struct WorkspaceTroubleTests {
 
         let trouble = await WorkspaceTrouble.creating(
             ShellError(command: "git worktree add", status: 128, stderr: "fatal: invalid reference"),
-            project: "unifieddev", projectPath: repo.path, baseBranch: "release"
+            project: "uplinkdev", projectPath: repo.path, baseBranch: "release"
         )
-        #expect(trouble == .baseBranchGone(branch: "release", project: "unifieddev"))
+        #expect(trouble == .baseBranchGone(branch: "release", project: "uplinkdev"))
         #expect(trouble.sentence.contains("no branch called 'release'"))
     }
 
@@ -88,7 +88,7 @@ struct WorkspaceTroubleTests {
 
         let trouble = await WorkspaceTrouble.creating(
             WorkspaceError.pathInUse("/somewhere"),
-            project: "unifieddev", projectPath: repo.path, baseBranch: "main"
+            project: "uplinkdev", projectPath: repo.path, baseBranch: "main"
         )
         #expect(trouble == .unexplained("/somewhere already exists."))
     }
@@ -249,7 +249,7 @@ struct WorkspaceTroubleTests {
 
         let trouble = await WorkspaceTrouble.restoring(
             error!, workspace: "Feature", branch: "feature",
-            project: "unifieddev", projectPath: repo.path
+            project: "uplinkdev", projectPath: repo.path
         )
         guard case let .restoreBranchInUse(branch, workspace, folder) = trouble else {
             Issue.record("expected the branch to be diagnosed as in use, got \(trouble)")
@@ -271,7 +271,7 @@ struct WorkspaceTroubleTests {
         let trouble = await WorkspaceTrouble.restoring(
             WorkspaceRestoreRefusal.branchGone(branch: "sidebar-blue"),
             workspace: "Sidebar blue", branch: "sidebar-blue",
-            project: "unifieddev", projectPath: repo.path
+            project: "uplinkdev", projectPath: repo.path
         )
         #expect(trouble == .restoreBranchGone(branch: "sidebar-blue", workspace: "Sidebar blue"))
         #expect(trouble.sentence.contains("not on this Mac and not on any remote"))
@@ -301,7 +301,7 @@ struct WorkspaceTroubleTests {
                 sql: "UPDATE workspaces SET name = ?, branch = ?, path = ?, state = ? WHERE id = ?"
             ),
             workspace: "Sidebar blue", branch: "sidebar-blue",
-            project: "unifieddev", projectPath: repo.path
+            project: "uplinkdev", projectPath: repo.path
         )
         #expect(trouble == .recordUnwritable(
             workspace: "Sidebar blue", complaint: "database disk image is malformed."
@@ -454,12 +454,12 @@ struct TranscriptTroubleTests {
 @Suite("Trouble reads as paragraphs")
 struct WorkspaceTroubleShapeTests {
     private static let all: [WorkspaceTrouble] = [
-        .projectGone(project: "unifieddev", path: "/tmp/unifieddev"),
-        .projectNotACheckout(project: "unifieddev", path: "/tmp/unifieddev"),
-        .projectHasNoCommits(project: "unifieddev"),
-        .baseBranchGone(branch: "main", project: "unifieddev"),
+        .projectGone(project: "uplinkdev", path: "/tmp/uplinkdev"),
+        .projectNotACheckout(project: "uplinkdev", path: "/tmp/uplinkdev"),
+        .projectHasNoCommits(project: "uplinkdev"),
+        .baseBranchGone(branch: "main", project: "uplinkdev"),
         .createBranchInUse(branch: "main", holder: .workspace("Sidebar blue")),
-        .createBranchInUse(branch: "main", holder: .projectCheckout(path: "/tmp/unifieddev")),
+        .createBranchInUse(branch: "main", holder: .projectCheckout(path: "/tmp/uplinkdev")),
         .createBranchInUse(branch: "main", holder: .otherWorktree(path: "/tmp/conductor/wt")),
         .worktreeGone(workspace: "Sidebar blue"),
         .worktreeNotACheckout(workspace: "Sidebar blue"),
@@ -497,7 +497,7 @@ struct WorkspaceTroubleShapeTests {
         }
     }
 
-    @Test("the one Unified Dev did not write is left alone")
+    @Test("the one UplinkDev did not write is left alone")
     func theUnexplainedOneIsPassedThrough() {
         #expect(WorkspaceTrouble.unexplained("fatal: not a git repository").sentence
             == "fatal: not a git repository")

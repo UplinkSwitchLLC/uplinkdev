@@ -5,7 +5,7 @@ import Foundation
 @Suite("Settings writer", .scratchDirectory)
 struct SettingsWriterTests {
     private func makeRepo(_ files: [String: String] = [:]) throws -> String {
-        let root = TestScratch.unique("unifieddev-writer")
+        let root = TestScratch.unique("uplinkdev-writer")
         try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
@@ -51,41 +51,41 @@ struct SettingsWriterTests {
             repo: repo, settings: RepoSettings()
         )
 
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("not a script") == true)
-        #expect(read(repo, ".unifieddev/merge-instructions.md") == nil)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("not a script") == true)
+        #expect(read(repo, ".uplinkdev/merge-instructions.md") == nil)
     }
 
     @Test("clearing the box takes the line out")
     func clearingTakesTheLineOut() throws {
-        let repo = try makeRepo([".unifieddev/settings.toml": "[instructions]\nmerge = \"Squash.\"\n"])
+        let repo = try makeRepo([".uplinkdev/settings.toml": "[instructions]\nmerge = \"Squash.\"\n"])
         let settings = SettingsLoader.load(repo: repo)
 
         try SettingsWriter.write([.mergeInstructions(nil)], repo: repo, settings: settings)
 
         #expect(SettingsLoader.load(repo: repo).mergeInstructions == nil)
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("merge") == false)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("merge") == false)
     }
 
-    @Test("an edit to a value Unified Dev's own file states goes back to that file")
+    @Test("an edit to a value UplinkDev's own file states goes back to that file")
     func editsGoBackToTheirOrigin() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup = \"shared\"\n",
-            ".unifieddev/settings.local.toml": "[scripts]\narchive = \"mine\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup = \"shared\"\n",
+            ".uplinkdev/settings.local.toml": "[scripts]\narchive = \"mine\"\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
 
         #expect(
             SettingsWriter.destination(for: .setupScript, in: settings, repo: repo)
-                == (repo as NSString).appendingPathComponent(".unifieddev/settings.toml")
+                == (repo as NSString).appendingPathComponent(".uplinkdev/settings.toml")
         )
         #expect(
             SettingsWriter.destination(for: .archiveScript, in: settings, repo: repo)
-                == (repo as NSString).appendingPathComponent(".unifieddev/settings.local.toml")
+                == (repo as NSString).appendingPathComponent(".uplinkdev/settings.local.toml")
         )
     }
 
-    @Test("a value read out of .conductor is written to .unifieddev at the same tier")
-    func conductorValuesAreWrittenToUnifiedDev() throws {
+    @Test("a value read out of .conductor is written to .uplinkdev at the same tier")
+    func conductorValuesAreWrittenToUplinkDev() throws {
         let repo = try makeRepo([
             ".conductor/settings.toml": "[scripts]\nsetup = \"shared\"\n",
             ".conductor/settings.local.toml": "[scripts]\narchive = \"mine\"\n",
@@ -94,15 +94,15 @@ struct SettingsWriterTests {
 
         #expect(
             SettingsWriter.destination(for: .setupScript, in: settings, repo: repo)
-                == (repo as NSString).appendingPathComponent(".unifieddev/settings.toml")
+                == (repo as NSString).appendingPathComponent(".uplinkdev/settings.toml")
         )
         #expect(
             SettingsWriter.destination(for: .archiveScript, in: settings, repo: repo)
-                == (repo as NSString).appendingPathComponent(".unifieddev/settings.local.toml")
+                == (repo as NSString).appendingPathComponent(".uplinkdev/settings.local.toml")
         )
     }
 
-    @Test("writing to .unifieddev leaves the .conductor file exactly as the team committed it")
+    @Test("writing to .uplinkdev leaves the .conductor file exactly as the team committed it")
     func conductorFilesAreNeverRewritten() throws {
         let original = "[scripts]\nsetup = \"pnpm install\"\n"
         let repo = try makeRepo([".conductor/settings.toml": original])
@@ -111,7 +111,7 @@ struct SettingsWriterTests {
         try SettingsWriter.write([.setupScript("bun install")], repo: repo, settings: settings)
 
         #expect(read(repo, ".conductor/settings.toml") == original)
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("bun install") == true)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("bun install") == true)
         #expect(SettingsLoader.load(repo: repo).setupScript == "bun install")
     }
 
@@ -122,7 +122,7 @@ struct SettingsWriterTests {
 
         try SettingsWriter.write([.setupScript("")], repo: repo, settings: settings)
 
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("setup = \"\"") == true)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("setup = \"\"") == true)
         #expect(SettingsLoader.load(repo: repo).setupScript == nil)
     }
 
@@ -130,42 +130,42 @@ struct SettingsWriterTests {
     func homeFilesAreNeverRewritten() throws {
         let repo = try makeRepo()
         var settings = RepoSettings()
-        settings.origins[.branchPrefix] = "\(NSHomeDirectory())/.unifieddev/settings.toml"
+        settings.origins[.branchPrefix] = "\(NSHomeDirectory())/.uplinkdev/settings.toml"
 
         #expect(
             SettingsWriter.destination(for: .branchPrefix, in: settings, repo: repo)
-                == (repo as NSString).appendingPathComponent(".unifieddev/settings.toml")
+                == (repo as NSString).appendingPathComponent(".uplinkdev/settings.toml")
         )
     }
 
-    @Test("a setting nobody states yet goes to Unified Dev's own shared file")
-    func defaultFileIsAlwaysUnifiedDev() throws {
+    @Test("a setting nobody states yet goes to UplinkDev's own shared file")
+    func defaultFileIsAlwaysUplinkDev() throws {
         let onlyConductor = try makeRepo([".conductor/settings.toml": "[scripts]\nsetup = \"x\"\n"])
         #expect(
             SettingsWriter.defaultFile(repo: onlyConductor)
-                == (onlyConductor as NSString).appendingPathComponent(".unifieddev/settings.toml")
+                == (onlyConductor as NSString).appendingPathComponent(".uplinkdev/settings.toml")
         )
 
         let bare = try makeRepo()
         #expect(
             SettingsWriter.defaultFile(repo: bare)
-                == (bare as NSString).appendingPathComponent(".unifieddev/settings.toml")
+                == (bare as NSString).appendingPathComponent(".uplinkdev/settings.toml")
         )
     }
 
-    @Test("the folder Unified Dev creates keeps the personal file out of git")
-    func unifieddevFolderCarriesItsOwnIgnoreRule() throws {
+    @Test("the folder UplinkDev creates keeps the personal file out of git")
+    func uplinkdevFolderCarriesItsOwnIgnoreRule() throws {
         let repo = try makeRepo()
         try SettingsWriter.write([.setupScript("bun install")], repo: repo, settings: RepoSettings())
 
-        #expect(read(repo, ".unifieddev/.gitignore") == "settings.local.toml\n*.local.sh\n")
+        #expect(read(repo, ".uplinkdev/.gitignore") == "settings.local.toml\n*.local.sh\n")
     }
 
     @Test("a .gitignore already in the folder is left alone")
     func anExistingIgnoreFileIsNotRewritten() throws {
-        let repo = try makeRepo([".unifieddev/.gitignore": "# mine\n"])
+        let repo = try makeRepo([".uplinkdev/.gitignore": "# mine\n"])
         try SettingsWriter.write([.setupScript("bun install")], repo: repo, settings: RepoSettings())
-        #expect(read(repo, ".unifieddev/.gitignore") == "# mine\n")
+        #expect(read(repo, ".uplinkdev/.gitignore") == "# mine\n")
     }
 
     @Test("what the writer writes is what the loader reads back")
@@ -204,13 +204,13 @@ struct SettingsWriterTests {
 
     @Test("clearing a value removes the key rather than writing an empty one")
     func clearingRemovesTheKey() throws {
-        let repo = try makeRepo([".unifieddev/settings.toml": "[scripts]\nsetup = \"x\"\narchive = \"y\"\n"])
+        let repo = try makeRepo([".uplinkdev/settings.toml": "[scripts]\nsetup = \"x\"\narchive = \"y\"\n"])
         let settings = SettingsLoader.load(repo: repo)
 
         try SettingsWriter.write([.setupScript("")], repo: repo, settings: settings)
 
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("setup") == false)
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("archive") == true)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("setup") == false)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("archive") == true)
         #expect(SettingsLoader.load(repo: repo).setupScript == nil)
     }
 
@@ -224,7 +224,7 @@ struct SettingsWriterTests {
     @Test("a removed run script takes its table with it")
     func removingARunScriptRemovesItsTable() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts.run.dev]
             command = "bun dev"
 
@@ -243,12 +243,12 @@ struct SettingsWriterTests {
 
         let after = SettingsLoader.load(repo: repo)
         #expect(after.runScripts.map(\.id) == ["dev"])
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("scripts.run.test") == false)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("scripts.run.test") == false)
     }
 
     @Test("the legacy single-string run script is replaced, not left to fight the new tables")
     func legacyRunStringIsReplaced() throws {
-        let repo = try makeRepo([".unifieddev/settings.toml": "[scripts]\nrun = \"make serve\"\n"])
+        let repo = try makeRepo([".uplinkdev/settings.toml": "[scripts]\nrun = \"make serve\"\n"])
         let settings = SettingsLoader.load(repo: repo)
         #expect(settings.runScripts.map(\.command) == ["make serve"])
 
@@ -258,7 +258,7 @@ struct SettingsWriterTests {
             settings: settings
         )
 
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("run = ") == false)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("run = ") == false)
         #expect(SettingsLoader.load(repo: repo).runScripts.map(\.command) == ["bun dev"])
     }
 
@@ -276,12 +276,12 @@ struct SettingsWriterTests {
         command = "pnpm dev"
         icon = "play"
         """
-        let repo = try makeRepo([".unifieddev/settings.toml": original])
+        let repo = try makeRepo([".uplinkdev/settings.toml": original])
         let settings = SettingsLoader.load(repo: repo)
 
         try SettingsWriter.write([.setupScript("bun install")], repo: repo, settings: settings)
 
-        let after = try #require(read(repo, ".unifieddev/settings.toml"))
+        let after = try #require(read(repo, ".uplinkdev/settings.toml"))
         #expect(after.contains("# Needed because the CI image has no bun."))
         #expect(after.contains("icon = \"play\""))
         #expect(after.contains("available_in = [ \"local\" ]"))
@@ -291,12 +291,12 @@ struct SettingsWriterTests {
 
     @Test("a change made on disk in the meantime is not clobbered")
     func aConcurrentChangeToAnotherKeySurvives() throws {
-        let repo = try makeRepo([".unifieddev/settings.toml": "[scripts]\nsetup = \"old\"\n"])
+        let repo = try makeRepo([".uplinkdev/settings.toml": "[scripts]\nsetup = \"old\"\n"])
         let settings = SettingsLoader.load(repo: repo)
 
         try "[scripts]\nsetup = \"old\"\narchive = \"added behind our back\"\n"
             .write(
-                toFile: (repo as NSString).appendingPathComponent(".unifieddev/settings.toml"),
+                toFile: (repo as NSString).appendingPathComponent(".uplinkdev/settings.toml"),
                 atomically: true,
                 encoding: .utf8
             )
@@ -323,7 +323,7 @@ struct SettingsWriterTests {
         autostart = false
 
         """
-        let repo = try makeRepo([".unifieddev/settings.toml": original])
+        let repo = try makeRepo([".uplinkdev/settings.toml": original])
         let settings = SettingsLoader.load(repo: repo)
 
         var draft = RepoSettingsDraft(settings)
@@ -331,15 +331,15 @@ struct SettingsWriterTests {
         draft.runScripts[1].command = "php artisan migrate:fresh --seed --force"
         try SettingsWriter.write(draft.edits(comparedTo: settings), repo: repo, settings: settings)
 
-        let after = try #require(read(repo, ".unifieddev/settings.toml"))
+        let after = try #require(read(repo, ".uplinkdev/settings.toml"))
         #expect(after == original.replacingOccurrences(of: "--seed\"", with: "--seed --force\""))
         let reloaded = SettingsLoader.load(repo: repo)
         #expect(reloaded.runScripts.map(\.icon) == ["bolt", nil])
         #expect(reloaded.runScripts.map(\.autostart) == [true, false])
     }
 
-    @Test("run scripts moved into .unifieddev from .conductor take their icon and autostart with them")
-    func runScriptExtrasFollowTheScriptToUnifiedDev() throws {
+    @Test("run scripts moved into .uplinkdev from .conductor take their icon and autostart with them")
+    func runScriptExtrasFollowTheScriptToUplinkDev() throws {
         let repo = try makeRepo([
             ".conductor/settings.toml": "[scripts.run.vite]\ncommand = \"yarn dev\"\nicon = \"bolt\"\nautostart = true\n",
         ])
@@ -350,7 +350,7 @@ struct SettingsWriterTests {
         try SettingsWriter.write(draft.edits(comparedTo: settings), repo: repo, settings: settings)
 
         let reloaded = SettingsLoader.load(repo: repo)
-        #expect(reloaded.origins[.runScripts]?.hasSuffix(".unifieddev/settings.toml") == true)
+        #expect(reloaded.origins[.runScripts]?.hasSuffix(".uplinkdev/settings.toml") == true)
         #expect(reloaded.runScripts == [
             RunScript(id: "vite", name: "Vite Server", command: "yarn dev", icon: "bolt", autostart: true),
         ])
@@ -359,7 +359,7 @@ struct SettingsWriterTests {
     @Test("a run script the loader skipped as broken is not deleted by saving the others")
     func skippedRunScriptTablesSurvive() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts.run.dev]
             command = "bun dev"
 
@@ -376,7 +376,7 @@ struct SettingsWriterTests {
         draft.runScripts.append(DraftRunScript(name: "Broken", command: "echo new"))
         try SettingsWriter.write(draft.edits(comparedTo: settings), repo: repo, settings: settings)
 
-        let after = try #require(read(repo, ".unifieddev/settings.toml"))
+        let after = try #require(read(repo, ".uplinkdev/settings.toml"))
         #expect(after.contains("[scripts.run.broken]\ncommand = \"bun test\"\nautostart = \"yes\""))
         #expect(after.contains("[scripts.run.broken-2]"))
     }
@@ -386,6 +386,6 @@ struct SettingsWriterTests {
         let repo = try makeRepo()
         let written = try SettingsWriter.write([.setupScript(nil)], repo: repo, settings: RepoSettings())
         #expect(written.isEmpty)
-        #expect(read(repo, ".unifieddev/settings.toml") == nil)
+        #expect(read(repo, ".uplinkdev/settings.toml") == nil)
     }
 }

@@ -36,22 +36,22 @@ public enum SettingsWriter {
               SettingsLoader.repoPaths(repo: repo).contains(origin)
         else { return defaultFile(repo: repo) }
 
-        return unifieddevFile(matching: origin, repo: repo)
+        return uplinkdevFile(matching: origin, repo: repo)
     }
 
-    static func unifieddevFile(matching path: String, repo: String) -> String {
+    static func uplinkdevFile(matching path: String, repo: String) -> String {
         let name = (path as NSString).lastPathComponent
-        return (repo as NSString).appendingPathComponent(".unifieddev/\(name)")
+        return (repo as NSString).appendingPathComponent(".uplinkdev/\(name)")
     }
 
     public static func defaultFile(repo: String) -> String {
-        (repo as NSString).appendingPathComponent(".unifieddev/settings.toml")
+        (repo as NSString).appendingPathComponent(".uplinkdev/settings.toml")
     }
 
     static func prepareFolder(for path: String, repo: String) {
         let manager = FileManager.default
         let folder = (path as NSString).deletingLastPathComponent
-        guard folder == (repo as NSString).appendingPathComponent(".unifieddev") else { return }
+        guard folder == (repo as NSString).appendingPathComponent(".uplinkdev") else { return }
 
         let ignore = (folder as NSString).appendingPathComponent(".gitignore")
         guard !manager.fileExists(atPath: ignore) else { return }
@@ -74,7 +74,7 @@ public enum SettingsWriter {
         case .archive: "archive"
         case .run(let id): "run-\(id)"
         }
-        return ".unifieddev/\(name)\(local ? ".local" : "").sh"
+        return ".uplinkdev/\(name)\(local ? ".local" : "").sh"
     }
 
     static func key(for location: ScriptLocation) -> SettingsKey {

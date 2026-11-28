@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Builds the second Unified Dev, the one Unified Dev is developed in, and installs it to
-# ~/Applications/Unified Dev (Dev).app, or with --preview this worktree's own preview app.
+# Builds the second UplinkDev, the one UplinkDev is developed in, and installs it to
+# ~/Applications/UplinkDev (Dev).app, or with --preview this worktree's own preview app.
 #
 #   ./Tools/dev-build.sh              build HEAD, install, relaunch the dev copy
 #   ./Tools/dev-build.sh <ref>        build that commit or branch instead
@@ -16,10 +16,10 @@
 # are the same app twice: same Application Support container, same preferences
 # domain, same saved window state, same tmux sockets, same database. An agent
 # clicking around in one of them archives the other one's workspaces. So this
-# does not build a different Unified Dev, it builds Unified Dev AS SOMEBODY ELSE, and every
+# does not build a different UplinkDev, it builds UplinkDev AS SOMEBODY ELSE, and every
 # separation macOS gives us follows from the bundle id:
 #
-#   io.akira.unifieddev.dev   its own `defaults` domain and its own saved window state
+#   com.uplinkswitch.uplinkdev.dev   its own `defaults` domain and its own saved window state
 #   UD_DB_PATH         its own database, through LSEnvironment in Info.plist,
 #                         which `Store.defaultPath` already honours, and, if that
 #                         never arrives because the executable was run rather than
@@ -27,15 +27,15 @@
 #                         directory is derived from it. The tmux socket is derived
 #                         from the database path, so that separates too, and so
 #                         does the notification identifier
-#   unifieddevdev:             its own URL scheme, so the dev copy cannot steal a
-#                         `unifieddev://` deep link meant for the copy in daily use
+#   uplinkdevdev:             its own URL scheme, so the dev copy cannot steal a
+#                         `uplinkdev://` deep link meant for the copy in daily use
 #
 # HOW IT IS TOLD APART, which matters more than any of the above because the
 # failure is the owner typing into the wrong window:
 #
 #   the icon      a third of a turn round the colour wheel, so the same layers
 #                 arrive on orange instead of violet. Tools/icon/dev-tint.py
-#   the name      "Unified Dev (Dev)" in the Dock, in the Cmd-Tab switcher and as the
+#   the name      "UplinkDev (Dev)" in the Dock, in the Cmd-Tab switcher and as the
 #                 first item of the menu bar
 #   the title     every window title is prefixed "[DEV] ", or "[DEV · <label>] "
 #
@@ -91,7 +91,7 @@ fi
 RESOLVED="$(git rev-parse --short "$REF")"
 BRANCH="$(git branch --show-current)"
 SUBJECT="$(git log -1 --format=%s "$REF")"
-WORK=/tmp/unifieddev-dev-src
+WORK=/tmp/uplinkdev-dev-src
 DEST="$UD_DEV_APP"
 (( PREVIEW )) && DEST="$PWD/.build/preview"
 
@@ -153,7 +153,7 @@ take_build_lock
 trap 'release_build_lock' EXIT
 
 if (( FAST )); then
-  FAST_ROOT="/tmp/unifieddev-dev-fast-$(printf '%s' "$PWD" | shasum | cut -c1-12)"
+  FAST_ROOT="/tmp/uplinkdev-dev-fast-$(printf '%s' "$PWD" | shasum | cut -c1-12)"
   mkdir -p "$FAST_ROOT"
   if ! mkdir "$FAST_ROOT/lock" 2>/dev/null; then
     echo "Another fast build is running. If it stopped unexpectedly, remove $FAST_ROOT/lock." >&2
@@ -201,13 +201,13 @@ PLIST="$WORK/Resources/Info.plist"
 # silent identity edit is how a dev build ends up wearing the real name.
 plist() { /usr/libexec/PlistBuddy -c "$1" "$PLIST" >/dev/null; }
 
-plist "Set :CFBundleName Unified Dev (Dev)"
-plist "Set :CFBundleDisplayName Unified Dev (Dev)"
+plist "Set :CFBundleName UplinkDev (Dev)"
+plist "Set :CFBundleDisplayName UplinkDev (Dev)"
 plist "Set :CFBundleIdentifier $UD_DEV_BUNDLE_ID"
 plist "Set :CFBundleURLTypes:0:CFBundleURLName $UD_DEV_BUNDLE_ID.deeplink"
-plist "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 unifieddevdev"
-plist "Set :NSServices:0:NSPortName Unified Dev (Dev)"
-plist "Set :NSServices:0:NSMenuItem:default New Unified Dev (Dev) Workspace"
+plist "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 uplinkdevdev"
+plist "Set :NSServices:0:NSPortName UplinkDev (Dev)"
+plist "Set :NSServices:0:NSMenuItem:default New UplinkDev (Dev) Workspace"
 
 # The database, and the only reason the dev copy is safe to click around in.
 #
@@ -219,11 +219,11 @@ plist "Set :NSServices:0:NSMenuItem:default New Unified Dev (Dev) Workspace"
 #
 # It is applied by LaunchServices, which means it applies when the app is opened
 # and not when its executable is run directly. Open the dev copy with `open` or
-# from the Dock. A build launched as ~/Applications/Unified Dev (Dev).app/Contents/MacOS/UnifiedDev
+# from the Dock. A build launched as ~/Applications/UplinkDev (Dev).app/Contents/MacOS/UplinkDev
 # has no UD_DB_PATH at all. That used to be the one way to defeat all of this,
 # and it is not any more: `Store.databaseDirectoryName` derives the fallback
-# directory from the bundle id, and io.akira.unifieddev.dev resolves to this same
-# "Unified Dev (Dev)" directory rather than to the real one. So this key is belt now, not
+# directory from the bundle id, and com.uplinkswitch.uplinkdev.dev resolves to this same
+# "UplinkDev (Dev)" directory rather than to the real one. So this key is belt now, not
 # the only strap, and the two have to agree on the path. The check at the foot of
 # this script reads the value back out of the launched process rather than
 # assuming it arrived.
@@ -238,7 +238,7 @@ plutil -replace UDWindowTitlePrefix -string "[DEV] " "$PLIST"
 
 # The icon, recoloured in place in the worktree. Same document, same layer names,
 # same CFBundleIconName, so Tools/build.sh compiles it with actool unchanged.
-python3 Tools/icon/dev-tint.py "$WORK/Resources/UnifiedDev.icon/icon.json"
+python3 Tools/icon/dev-tint.py "$WORK/Resources/UplinkDev.icon/icon.json"
 
 # ------------------------------------------------------------------- the build
 
@@ -259,21 +259,21 @@ if (( FAST )); then
   trap 'release_build_lock; rmdir "$FAST_ROOT/lock"' EXIT
   ln -sfn "$FAST_ROOT/build" "$WORK/.build"
 else
-  mkdir -p /tmp/unifieddev-dev-build
-  ln -sfn /tmp/unifieddev-dev-build "$WORK/.build"
+  mkdir -p /tmp/uplinkdev-dev-build
+  ln -sfn /tmp/uplinkdev-dev-build "$WORK/.build"
 fi
 
 # The bundle the last run left in that scratch, removed before this one starts.
 #
 # The scratch outliving the worktree is what makes a rebuild take seconds, and it
 # is also the one way this script could install something it never built.
-# Tools/build.sh assembles the bundle at .build/release/UnifiedDev.app, and a build
+# Tools/build.sh assembles the bundle at .build/release/UplinkDev.app, and a build
 # that fails before it reaches that step leaves the previous run's bundle sitting
 # at exactly the path the copy below reads. Nothing downstream can tell a bundle
 # from twenty minutes ago apart from a fresh one: same path, same name, same
 # shape. So the old one goes first, and the only bundle that can be installed is
 # one this run produced.
-rm -rf "$WORK/.build/$CONFIG/UnifiedDev.app"
+rm -rf "$WORK/.build/$CONFIG/UplinkDev.app"
 
 # The build, kept quiet when it works and printed in full when it does not.
 #
@@ -289,7 +289,7 @@ rm -rf "$WORK/.build/$CONFIG/UnifiedDev.app"
 # a tail is the same mistake in smaller print: Swift reports the first error at
 # the top and then keeps compiling, so the line that explains the failure is not
 # reliably in the last forty.
-BUILD_LOG=/tmp/unifieddev-dev-build.log
+BUILD_LOG=/tmp/uplinkdev-dev-build.log
 (( FAST )) && BUILD_LOG="$FAST_ROOT/build.log"
 if ! ( cd "$WORK" && ./Tools/build.sh "${BUILD_ARGS[@]}" && { (( ! IDENTITY )) || swift build -c "$CONFIG" "${BUILD_ARGS[@]}" --product preview; } ) >"$BUILD_LOG" 2>&1; then
   cat "$BUILD_LOG" >&2
@@ -299,8 +299,8 @@ if ! ( cd "$WORK" && ./Tools/build.sh "${BUILD_ARGS[@]}" && { (( ! IDENTITY )) |
   exit 1
 fi
 
-BUILT="$WORK/.build/$CONFIG/UnifiedDev.app"
-[ -d "$BUILT" ] || BUILT="$(cd "$WORK" && swift build -c "$CONFIG" --show-bin-path)/UnifiedDev.app"
+BUILT="$WORK/.build/$CONFIG/UplinkDev.app"
+[ -d "$BUILT" ] || BUILT="$(cd "$WORK" && swift build -c "$CONFIG" --show-bin-path)/UplinkDev.app"
 BUILT="${BUILT:A}"
 
 # Belt and braces on the removal above. A build that reports success without
@@ -321,7 +321,7 @@ fi
 (( FAST )) && release_build_lock
 
 if (( IDENTITY )); then
-  IDENTITY_FILE="$(mktemp -t unifieddev-identity)"
+  IDENTITY_FILE="$(mktemp -t uplinkdev-identity)"
   "$(cd "$WORK" && swift build -c "$CONFIG" --show-bin-path)/preview" identity \
     --worktree "$PWD" --branch "$BRANCH" --label "$LABEL" >"$IDENTITY_FILE"
   ud_read_preview_identity "$IDENTITY_FILE"
@@ -341,7 +341,7 @@ if (( PREVIEW )); then
 fi
 
 /usr/bin/defaults write "$BUILT/Contents/Info.plist" MasterCommit -string "$RESOLVED"
-/usr/bin/defaults write "$BUILT/Contents/Info.plist" UnifiedDevDevBuild -bool true
+/usr/bin/defaults write "$BUILT/Contents/Info.plist" UplinkDevDevBuild -bool true
 
 # Re-signed, because the two writes above invalidated the signature Tools/build.sh
 # applied. Same identity resolution as that script, so a machine with a real one
@@ -413,7 +413,7 @@ echo "==> database $UD_DEV_DB"
 if [ "$LAUNCH" -eq 1 ]; then
   # By pid, and only pids of the dev bundle. The real copy is a different
   # executable path, so it is never a candidate. No pattern kill anywhere near
-  # this: `pkill -f Unified Dev` would take the owner's app with it.
+  # this: `pkill -f UplinkDev` would take the owner's app with it.
   for pid in $(ud_app_pids "$DEST"); do
     kill "$pid" 2>/dev/null || true
   done
@@ -435,7 +435,7 @@ if [ "$LAUNCH" -eq 1 ]; then
     echo "==> launched pid $running, on its own database"
   else
     # Not "on the REAL database" any more: with no UD_DB_PATH, Store derives the directory
-    # from the dev bundle id and lands on Unified Dev (Dev) anyway. But a missing key means
+    # from the dev bundle id and lands on UplinkDev (Dev) anyway. But a missing key means
     # LaunchServices served a stale plist or the executable was run by hand, and this build is
     # down to one mechanism where two agreeing ones are the point, so it still stops.
     echo "==> pid $running has no UD_DB_PATH. The bundle id fallback is holding the" >&2

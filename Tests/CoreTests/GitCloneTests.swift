@@ -8,13 +8,13 @@ struct GitCloneTests {
         let source = try await TempRepo(defaultBranch: defaultBranch)
         try source.write("README.md", "harbour\n")
         try await source.commit("first")
-        let bare = TestScratch.unique("unifieddev-origin") + ".git"
+        let bare = TestScratch.unique("uplinkdev-origin") + ".git"
         try await Shell.check("git", ["clone", "-q", "--bare", source.path, bare])
         return bare
     }
 
     private func refusal(_ remote: String) async -> String? {
-        let destination = TestScratch.unique("unifieddev-clone")
+        let destination = TestScratch.unique("uplinkdev-clone")
         do {
             try await Git.clone(remote, into: destination)
             return nil
@@ -28,7 +28,7 @@ struct GitCloneTests {
     @Test("a repository is cloned into the destination, and the files arrive with it")
     func clonesTheFiles() async throws {
         let remote = try await origin()
-        let destination = TestScratch.unique("unifieddev-clone")
+        let destination = TestScratch.unique("uplinkdev-clone")
 
         try await Git.clone(remote, into: destination)
 
@@ -39,7 +39,7 @@ struct GitCloneTests {
     @Test("the clone carries the default branch of the origin")
     func carriesTheDefaultBranch() async throws {
         let remote = try await origin(defaultBranch: "trunk")
-        let destination = TestScratch.unique("unifieddev-clone")
+        let destination = TestScratch.unique("uplinkdev-clone")
 
         try await Git.clone(remote, into: destination)
 
@@ -49,7 +49,7 @@ struct GitCloneTests {
     @Test("a parent folder that is not there yet is created on the way")
     func createsTheParent() async throws {
         let remote = try await origin()
-        let parent = TestScratch.unique("unifieddev-parent")
+        let parent = TestScratch.unique("uplinkdev-parent")
         let destination = (parent as NSString).appendingPathComponent("nested/harbour")
 
         try await Git.clone(remote, into: destination)
@@ -59,24 +59,24 @@ struct GitCloneTests {
 
     @Test("a transport helper is refused by us, in our own words, before git is ever launched")
     func refusesTransportHelperOurselves() async {
-        let said = await refusal("ext::sh -c 'touch /tmp/unifieddev-pwned'")
+        let said = await refusal("ext::sh -c 'touch /tmp/uplinkdev-pwned'")
 
         #expect(said == "refusing to clone through the 'ext' transport helper")
-        #expect(!FileManager.default.fileExists(atPath: "/tmp/unifieddev-pwned"))
+        #expect(!FileManager.default.fileExists(atPath: "/tmp/uplinkdev-pwned"))
     }
 
     @Test("an address beginning with a dash is refused for being a dash, not for its scheme")
     func refusesFlagShapedAddressOurselves() async {
-        let said = await refusal("--upload-pack=touch /tmp/unifieddev-pwned")
+        let said = await refusal("--upload-pack=touch /tmp/uplinkdev-pwned")
 
-        #expect(said == "refusing to clone '--upload-pack=touch /tmp/unifieddev-pwned'")
+        #expect(said == "refusing to clone '--upload-pack=touch /tmp/uplinkdev-pwned'")
         #expect(said?.contains("only file, https, ssh") == false)
-        #expect(!FileManager.default.fileExists(atPath: "/tmp/unifieddev-pwned"))
+        #expect(!FileManager.default.fileExists(atPath: "/tmp/uplinkdev-pwned"))
     }
 
     @Test("a scheme outside the allow-list is refused by us, so the guarantee is not the UI's")
     func refusesUnsupportedSchemeOurselves() async {
-        let said = await refusal("ext://sh -c 'touch /tmp/unifieddev-pwned'")
+        let said = await refusal("ext://sh -c 'touch /tmp/uplinkdev-pwned'")
 
         #expect(said?.contains("only file, https, ssh addresses") == true)
         #expect(await refusal("http://mirror.example/team/app.git")?
@@ -100,20 +100,20 @@ struct GitCloneTests {
     @Test("a destination we would not hand to git is refused by us, before a folder is made for it")
     func refusesUnsafeDestinationOurselves() async throws {
         let remote = try await origin()
-        let flag = "--upload-pack=touch /tmp/unifieddev-pwned"
+        let flag = "--upload-pack=touch /tmp/uplinkdev-pwned"
 
         let empty = await #expect(throws: ShellError.self) { try await Git.clone(remote, into: "") }
         let shaped = await #expect(throws: ShellError.self) { try await Git.clone(remote, into: flag) }
 
         #expect(empty?.stderr == "refusing to use an empty destination ''")
         #expect(shaped?.stderr == "refusing to use the unsafe destination '\(flag)'")
-        #expect(!FileManager.default.fileExists(atPath: "/tmp/unifieddev-pwned"))
+        #expect(!FileManager.default.fileExists(atPath: "/tmp/uplinkdev-pwned"))
     }
 
     @Test("an address that is not a repository fails, and says so in one line")
     func failsOnNothingThere() async throws {
-        let destination = TestScratch.unique("unifieddev-clone")
-        let missing = TestScratch.unique("unifieddev-absent") + ".git"
+        let destination = TestScratch.unique("uplinkdev-clone")
+        let missing = TestScratch.unique("uplinkdev-absent") + ".git"
 
         await #expect(throws: ShellError.self) {
             try await Git.clone(missing, into: destination)
@@ -123,7 +123,7 @@ struct GitCloneTests {
     @Test("the cloner reports the folder it made")
     func clonerReportsTheRepository() async throws {
         let remote = try await origin()
-        let destination = TestScratch.unique("unifieddev-clone")
+        let destination = TestScratch.unique("uplinkdev-clone")
 
         let cloned = try await RepositoryCloner.clone(remote, into: destination)
 
@@ -133,8 +133,8 @@ struct GitCloneTests {
 
     @Test("the cloner removes the folder it claimed when the clone fails, and says why in a line")
     func failedCloneRemovesTheFolderItClaimed() async throws {
-        let destination = TestScratch.unique("unifieddev-clone")
-        let missing = TestScratch.unique("unifieddev-absent") + ".git"
+        let destination = TestScratch.unique("uplinkdev-clone")
+        let missing = TestScratch.unique("uplinkdev-absent") + ".git"
 
         let failure = await #expect(throws: CloneFailure.self) {
             try await RepositoryCloner.clone(missing, into: destination)
@@ -148,7 +148,7 @@ struct GitCloneTests {
 
     @Test("a folder that is already there is never claimed, so a failed clone cannot remove it")
     func refusesAFolderItDidNotClaim() async throws {
-        let destination = TestScratch.unique("unifieddev-clone")
+        let destination = TestScratch.unique("uplinkdev-clone")
         try FileManager.default.createDirectory(
             atPath: destination, withIntermediateDirectories: true
         )
@@ -157,7 +157,7 @@ struct GitCloneTests {
             atomically: true,
             encoding: .utf8
         )
-        let missing = TestScratch.unique("unifieddev-absent") + ".git"
+        let missing = TestScratch.unique("uplinkdev-absent") + ".git"
 
         let failure = await #expect(throws: CloneFailure.self) {
             try await RepositoryCloner.clone(missing, into: destination)
@@ -170,7 +170,7 @@ struct GitCloneTests {
     @Test("a folder holding only a .DS_Store is still not ours, so it survives a clone attempt")
     func refusesAFolderHoldingOnlyMetadata() async throws {
         let remote = try await origin()
-        let destination = TestScratch.unique("unifieddev-clone")
+        let destination = TestScratch.unique("uplinkdev-clone")
         try FileManager.default.createDirectory(
             atPath: destination, withIntermediateDirectories: true
         )
@@ -189,7 +189,7 @@ struct GitCloneTests {
 
     @Test("the cloner's discard refuses a folder it is not told it created")
     func discardRefusesAFolderItDidNotCreate() throws {
-        let folder = TestScratch.unique("unifieddev-keep")
+        let folder = TestScratch.unique("uplinkdev-keep")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
 
         RepositoryCloner.discard(folder, folderWasCreated: false)
@@ -207,7 +207,7 @@ struct GitCloneTests {
 
     @Test("the cloner's discard removes a folder it created")
     func discardRemovesWhatItCreated() throws {
-        let folder = TestScratch.unique("unifieddev-gone")
+        let folder = TestScratch.unique("uplinkdev-gone")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
 
         RepositoryCloner.discard(folder, folderWasCreated: true)

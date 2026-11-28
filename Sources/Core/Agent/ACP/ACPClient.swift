@@ -20,7 +20,7 @@ public actor ACPClient {
             executable: String,
             cwd: String,
             account: AgentAccountHome? = nil,
-            clientName: String = "Unified Dev",
+            clientName: String = "UplinkDev",
             clientVersion: String = "0.0.0",
             environment: [String: String] = Shell.environment(),
             model: String = "",
@@ -357,7 +357,7 @@ public actor ACPClient {
                 write(ACPOutgoing.failure(
                     id: request.id,
                     code: -32601,
-                    message: "Unified Dev does not implement \(request.method)"
+                    message: "UplinkDev does not implement \(request.method)"
                 ))
             }
 

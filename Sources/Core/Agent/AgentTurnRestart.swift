@@ -59,7 +59,7 @@ public struct AgentTurnRestart: Sendable, Equatable {
         let from: AgentAccountHome
         switch input.resolution {
         case .failed(let detail):
-            return refused("Unified Dev could not work out which account this chat runs under: \(detail)")
+            return refused("UplinkDev could not work out which account this chat runs under: \(detail)")
         case .resolved(nil):
             return refused(AgentAccountOffer.canEverBeOffered(provider)
                 ? "\(provider.label) runs with this Mac's own login here, so this chat cannot be moved to another account."

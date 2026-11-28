@@ -1,11 +1,11 @@
 ---
-name: unifieddev-release
-description: Release Unified Dev by pushing a version tag, which generates the changelog and release notes and publishes signed artefacts on GitHub, or create signed local release artefacts. Use when asked to cut, ship, publish, or prepare a Unified Dev release.
+name: uplinkdev-release
+description: Release UplinkDev by pushing a version tag, which generates the changelog and release notes and publishes signed artefacts on GitHub, or create signed local release artefacts. Use when asked to cut, ship, publish, or prepare a UplinkDev release.
 ---
 
-# Release Unified Dev
+# Release UplinkDev
 
-Run app commands from this repository root. `.github/workflows/release.yml` is the pipeline and
+Run app commands from this repository root. `.github/upstream-workflows/release.yml` is the pipeline and
 `cliff.toml` decides how commits become the changelog. Use `gh` for GitHub.
 
 ## Publish a release
@@ -87,7 +87,7 @@ branch, the Release workflow commits `CHANGELOG.md` back to it, a pull request t
    so `develop` carries the tag and the changelog. Both merges are the owner's to make.
 
 8. Verify the GitHub release notes and both assets. Installed copies update from the latest
-   stable release and only accept `unified_dev_<version>_aarch64.zip` signed by the same team, so
+   stable release and only accept `uplinkdev_<version>_aarch64.zip` signed by the same team, so
    check that asset is there, and that `CHANGELOG.md` on `release/<version>` carries the new
    version. Report the release URL, the workflow result and the two pull requests.
 
@@ -96,4 +96,4 @@ branch, the Release workflow commits `CHANGELOG.md` back to it, a pull request t
 `./Tools/release.sh [<ref>] [--tag <tag>] [--no-dmg]` (or `make release`) creates signed,
 notarised artefacts in `dist/` from committed code. It needs a Developer ID signing identity and
 notarisation credentials, and it publishes nothing. For an isolated app to test, use
-`unifieddev-dev-build` instead.
+`uplinkdev-dev-build` instead.

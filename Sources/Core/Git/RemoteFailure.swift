@@ -34,7 +34,7 @@ public enum RemoteFailure: Sendable, Equatable {
         case .hostKeyChanged:
             return "\(named) presented a key that is not the one this Mac recorded for it. That is what "
                 + "a server being impersonated looks like, and it also happens when a host replaces its "
-                + "key. Check with whoever runs the host; Unified Dev does not change known_hosts for this."
+                + "key. Check with whoever runs the host; UplinkDev does not change known_hosts for this."
 
         case .unknownHostKey:
             return "\(named) is not among the ssh hosts this Mac knows, and git cannot ask whether to "
@@ -52,8 +52,8 @@ public enum RemoteFailure: Sendable, Equatable {
                     + "terminal. Clone over ssh, or store a credential for git with a credential helper."
             }
             return "git has no credential for bitbucket.org. Sign in to Bitbucket in this project's "
-                + "profile and Unified Dev hands that sign-in to git; for a profile that uses this Mac's "
-                + "sign-in, macOS asks whether bridge, inside Unified Dev, may read it from the Keychain, and "
+                + "profile and UplinkDev hands that sign-in to git; for a profile that uses this Mac's "
+                + "sign-in, macOS asks whether bridge, inside UplinkDev, may read it from the Keychain, and "
                 + "declining keeps it quiet for an hour. Or clone over ssh with a key added to your "
                 + "Bitbucket account."
 

@@ -55,8 +55,8 @@ struct WorkspaceStartElsewhereTests {
                 origins.append(origin)
                 return StartedWorkspaceSummary(
                     workspaceID: WorkspaceID("w-new-\(orders.count)"),
-                    name: order.name ?? "Named by Unified Dev",
-                    branch: "claude/named-by-unifieddev",
+                    name: order.name ?? "Named by UplinkDev",
+                    branch: "claude/named-by-uplinkdev",
                     path: "/tmp/worktrees/w-new"
                 )
             }
@@ -110,7 +110,7 @@ struct WorkspaceStartElsewhereTests {
         )
     }
 
-    @Test("a project Unified Dev does not have is refused from inside a workspace, and nothing starts")
+    @Test("a project UplinkDev does not have is refused from inside a workspace, and nothing starts")
     func refusesAnUnknownProject() async throws {
         let f = try await fixture(label: "start-elsewhere-unknown")
         let recorder = Recorder()

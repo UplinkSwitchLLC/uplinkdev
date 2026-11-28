@@ -200,13 +200,10 @@ public enum Feedback {
         value == value.rounded() ? String(Int(value)) : String(format: "%g", value)
     }
 
-    public static let supportEmail = "support@akira-io.com"
-
     public enum Copy {
         public static let reportTitle = "Feedback"
         public static let reportBlurb =
-            "Tell us what is not working, or what you wish Unified Dev did. You can also mail "
-                + "\(Feedback.supportEmail) if you would rather write to a person."
+            "Tell us what is not working, or what you wish UplinkDev did."
         public static let reportPlaceholder =
             "Tell us about your experience, bugs you have found, or features you would like to see…"
         public static let reportSend = "Send feedback"
@@ -223,7 +220,7 @@ public enum Feedback {
 
         public static let logsToggle = "Include recent app logs (may include personal data)"
         public static let logsDetail =
-            "The last half hour of what Unified Dev wrote to its own log, and nothing else. Paths, "
+            "The last half hour of what UplinkDev wrote to its own log, and nothing else. Paths, "
                 + "addresses and anything that looks like a credential are taken out, and so are "
                 + "your project, workspace and branch names. This is the text itself, not a "
                 + "sample of it."
@@ -234,21 +231,21 @@ public enum Feedback {
 
         public static let promptTitle = "Submit a prompt"
         public static let promptBlurb =
-            "Prompt a coding agent to build what you want to see in Unified Dev. If we like your prompt, "
+            "Prompt a coding agent to build what you want to see in UplinkDev. If we like your prompt, "
                 + "we will run it and merge the result."
         public static let promptPlaceholder = "Describe what you would like to see built…"
         public static let promptSend = "Submit prompt"
         public static let promptSent = "Your prompt is in"
 
         public static let environmentNote =
-            "This opens a public issue on \(AppRepository.slug), under the GitHub account gh is "
+            "This opens an issue on \(AppRepository.slug), under the GitHub account gh is "
                 + "signed in as, with your message, the app version, your macOS version and how "
-                + "Unified Dev is set up here, and with the recent logs if the box above is "
+                + "UplinkDev is set up here, and with the recent logs if the box above is "
                 + "ticked. No file paths and no project names."
 
         public static let promptEnvironmentNote =
-            "This opens a public issue on \(AppRepository.slug), under the GitHub account gh is "
+            "This opens an issue on \(AppRepository.slug), under the GitHub account gh is "
                 + "signed in as, with your prompt, the app version, your macOS version and how "
-                + "Unified Dev is set up here. No file paths and no project names."
+                + "UplinkDev is set up here. No file paths and no project names."
     }
 }

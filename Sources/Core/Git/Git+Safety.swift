@@ -2,7 +2,7 @@ import Foundation
 
 public enum ReproduciblePaths {
     public static let directories: Set<String> = [
-        ".unifieddev", ".superpowers",
+        ".uplinkdev", ".superpowers",
         "node_modules", "bower_components", "jspm_packages", ".pnpm", ".pnpm-store", ".yarn",
         "vendor", "Pods", "Carthage", ".venv", "venv", "virtualenv", ".tox", ".bundle",
         ".cargo", ".gradle", ".m2", ".stack-work", ".pub-cache", ".dart_tool", "_build",

@@ -23,18 +23,18 @@ extension WorkspaceStartTool {
                 guard let named else {
                     return .refused(
                         "workspace_start needs a project, because this connection is not running "
-                            + "inside a Unified Dev workspace and nothing else says where the work "
-                            + "should go. Call project_list to see what Unified Dev has."
+                            + "inside a UplinkDev workspace and nothing else says where the work "
+                            + "should go. Call project_list to see what UplinkDev has."
                     )
                 }
                 return try await lookUp(named, as: identity, store: store, asking: nil)
             }
 
             guard let caller = try await store.workspace(id: workspaceID) else {
-                return .refused("This workspace is no longer in Unified Dev's database.")
+                return .refused("This workspace is no longer in UplinkDev's database.")
             }
             guard let project = try await store.repo(id: caller.repoID) else {
-                return .refused("This workspace's project is no longer in Unified Dev's database.")
+                return .refused("This workspace's project is no longer in UplinkDev's database.")
             }
 
             if caller.origin.isAgentSpawned {
@@ -48,7 +48,7 @@ extension WorkspaceStartTool {
             guard let named else { return .resolved(project, asking) }
             return try await lookUp(named, as: identity, store: store, asking: asking)
         } catch {
-            return .refused("Unified Dev could not read its projects: \(error.readableMessage)")
+            return .refused("UplinkDev could not read its projects: \(error.readableMessage)")
         }
     }
 
@@ -61,7 +61,7 @@ extension WorkspaceStartTool {
             return .refused(refusal)
         }
         guard case .found(let project) = outcome else {
-            return .refused("Unified Dev has no project called '\(named)'.")
+            return .refused("UplinkDev has no project called '\(named)'.")
         }
         return .resolved(project, asking)
     }

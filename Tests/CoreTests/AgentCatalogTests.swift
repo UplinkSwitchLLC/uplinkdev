@@ -350,7 +350,7 @@ struct AgentCatalogTests {
 
     @Test("reports a missing override without falling back to PATH")
     func rejectsBrokenOverride() async {
-        let missing = TestScratch.unique("unifieddev-no-such-agent")
+        let missing = TestScratch.unique("uplinkdev-no-such-agent")
         let catalog = AgentCatalog(overrides: [.claudeCode: missing])
 
         let status = await catalog.status(for: .claudeCode)
@@ -389,7 +389,7 @@ struct AgentCatalogTests {
 
     @Test("returns one status per kind, in order, and caches until invalidated")
     func cachesStatuses() async {
-        let missing = TestScratch.unique("unifieddev-no-such-agent")
+        let missing = TestScratch.unique("uplinkdev-no-such-agent")
         let catalog = AgentCatalog(overrides: Dictionary(
             uniqueKeysWithValues: AgentKind.allCases.map { ($0, missing) }
         ))
@@ -409,7 +409,7 @@ struct AgentCatalogTests {
 
     @Test("resolves a config path through its symlinks and reports absence as nil")
     func resolvesConfigPaths() throws {
-        let base = TestScratch.unique("unifieddev-agentcat")
+        let base = TestScratch.unique("uplinkdev-agentcat")
         let real = base + "/real.json"
         let link = base + "/link.json"
         try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)

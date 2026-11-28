@@ -30,7 +30,7 @@ struct ToolLiteralTests {
 
     @Test("A declared file is a literal, and the whole path rather than the name")
     func declaredFiles() {
-        let path = "/Users/freek/dev/code/unifieddev/Sources/Core/ToolLiteral.swift"
+        let path = "/Users/freek/dev/code/uplinkdev/Sources/Core/ToolLiteral.swift"
         for tool in ["Read", "Write", "Edit", "MultiEdit"] {
             #expect(ToolLiteral.of(name: tool, input: .object(["file_path": .string(path)])) == path)
         }

@@ -6,13 +6,13 @@ import Testing
 struct BridgeSocketPathTests {
     @Test("names the socket from the same fingerprint the tmux socket uses")
     func sharesTheFingerprint() throws {
-        let database = "/Users/someone/Library/Application Support/Unified Dev/unifieddev.sqlite"
+        let database = "/Users/someone/Library/Application Support/UplinkDev/uplinkdev.sqlite"
         let path = try BridgeSocketPath.derive(databasePath: database, directory: "/tmp")
         let fingerprint = TmuxSessions.fingerprint(database)
 
         #expect(path == "/tmp/bridge-\(fingerprint).sock")
         let dev = try BridgeSocketPath.derive(
-            databasePath: "/Users/someone/Library/Application Support/Unified Dev (Dev)/unifieddev.sqlite",
+            databasePath: "/Users/someone/Library/Application Support/UplinkDev (Dev)/uplinkdev.sqlite",
             directory: "/tmp"
         )
         #expect(dev != path)
@@ -28,7 +28,7 @@ struct BridgeSocketPathTests {
 
     @Test("fits under the limit in the per-user temporary directory")
     func fitsInTheRealPlace() throws {
-        let path = try BridgeSocketPath.derive(databasePath: "/Users/someone/Library/Application Support/Unified Dev/unifieddev.sqlite")
+        let path = try BridgeSocketPath.derive(databasePath: "/Users/someone/Library/Application Support/UplinkDev/uplinkdev.sqlite")
         #expect(path.utf8.count < BridgeSocketPath.limit)
     }
 }
@@ -71,7 +71,7 @@ struct BridgeRegistryTests {
 @Suite("BridgeRegistration", .tags(.security), .scratchDirectory)
 struct BridgeRegistrationTests {
     private let attachment = BridgeAttachment(
-        shimPath: "/Applications/UnifiedDev.app/Contents/MacOS/bridge",
+        shimPath: "/Applications/UplinkDev.app/Contents/MacOS/bridge",
         socketPath: "/var/folders/xx/T/bridge-1a2b3c4d.sock",
         token: "t0ken",
         role: .workspace
@@ -79,9 +79,9 @@ struct BridgeRegistrationTests {
 
     @Test("the server name is one nobody would type by hand")
     func theNameIsCollisionProof() {
-        #expect(BridgeRegistration.serverName == "unifieddev-workspace-bridge")
-        #expect(BridgeRegistration.serverName != "unifieddev")
-        #expect(BridgeRegistration.serverName.contains("unifieddev"))
+        #expect(BridgeRegistration.serverName == "uplinkdev-workspace-bridge")
+        #expect(BridgeRegistration.serverName != "uplinkdev")
+        #expect(BridgeRegistration.serverName.contains("uplinkdev"))
     }
 
     @Test("the Claude config names the shim, its environment and no arguments")
@@ -164,7 +164,7 @@ struct BridgeHandshakeTests {
         let problem = try #require(BridgeProtocol.problem(with: hello))
         #expect(problem.contains("\(BridgeProtocol.version)"))
         #expect(problem.contains("\(BridgeProtocol.version + 1)"))
-        #expect(problem.lowercased().contains("quit and reopen unified dev"))
+        #expect(problem.lowercased().contains("quit and reopen uplinkdev"))
     }
 
     @Test("a welcome round trips as JSON")

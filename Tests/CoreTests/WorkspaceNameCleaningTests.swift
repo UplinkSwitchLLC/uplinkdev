@@ -57,9 +57,9 @@ struct WorkspaceNameCleaningTests {
     @Test("workspace_rename stores the name already cleaned")
     func renameStoresTheCleanName() async throws {
         let store = try makeTestStore("name-rename")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await store.upsert(Workspace(
-            repoID: repo.id, name: "test", branch: "unifieddev/redesign",
+            repoID: repo.id, name: "test", branch: "uplinkdev/redesign",
             path: TestScratch.unique("worktree"), baseBranch: "main"
         ))
         let identity = BridgeIdentity(sessionID: SessionID("s-1"), workspaceID: workspace.id, role: .workspace)

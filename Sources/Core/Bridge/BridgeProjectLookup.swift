@@ -31,7 +31,7 @@ public enum BridgeProjectLookup: Sendable {
             return nil
 
         case .ambiguous(let matches):
-            return "Unified Dev has \(matches.count) projects called '\(query)'. Ask again with one of "
+            return "UplinkDev has \(matches.count) projects called '\(query)'. Ask again with one of "
                 + "these paths instead: " + listing(matches.map(\.path)) + "."
 
         case .unknown:
@@ -39,10 +39,10 @@ public enum BridgeProjectLookup: Sendable {
                 return "This profile has no projects yet, so there is nowhere to start a workspace. Add "
                     + "an existing git repository with project_add first."
             }
-            return "Unified Dev has no project called '\(query)'. It knows "
+            return "UplinkDev has no project called '\(query)'. It knows "
                 + listing(projects.map(\.name))
                 + ". Ask again with one of those, or add the repository with project_add first. "
-                + "Unified Dev will not start a workspace in a repository it does not know about."
+                + "UplinkDev will not start a workspace in a repository it does not know about."
         }
     }
 

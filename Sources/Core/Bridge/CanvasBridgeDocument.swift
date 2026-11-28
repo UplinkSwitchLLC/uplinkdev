@@ -33,7 +33,7 @@ public enum CanvasBridgeDocument {
             return .failure(PaneRefusal("This canvas cannot be \(verb): \(reason)"))
         case .newerVersion(let version):
             return .failure(PaneRefusal(
-                "This canvas was saved as version \(version), and this Unified Dev reads up to version \(CanvasDocument.currentVersion)."
+                "This canvas was saved as version \(version), and this UplinkDev reads up to version \(CanvasDocument.currentVersion)."
             ))
         }
     }
@@ -55,6 +55,6 @@ public enum CanvasBridgeDocument {
     }
 
     public static func couldNotFit(_ frameID: CanvasFrameID) -> String {
-        "Unified Dev could not draw frame \(CanvasFileText.quoted(frameID.rawValue)) small enough to send."
+        "UplinkDev could not draw frame \(CanvasFileText.quoted(frameID.rawValue)) small enough to send."
     }
 }

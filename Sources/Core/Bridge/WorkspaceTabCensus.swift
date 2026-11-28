@@ -21,7 +21,7 @@ public struct WorkspaceTabCensus: Sendable, Equatable {
         if tabs.isEmpty {
             sentences.append(
                 "That workspace has nothing open in the centre column at the moment, which "
-                    + "usually means Unified Dev has not finished reading its chats yet."
+                    + "usually means UplinkDev has not finished reading its chats yet."
             )
         } else {
             sentences.append(
@@ -146,8 +146,8 @@ public struct WorkspaceTabTerminal: Sendable, Equatable {
             "live": .bool(isLive),
             "note": .string(
                 isLive
-                    ? "Unified Dev knows where this shell was started, not what is running in it now."
-                    : "Nobody has opened this tab in this run of Unified Dev, so no shell has been "
+                    ? "UplinkDev knows where this shell was started, not what is running in it now."
+                    : "Nobody has opened this tab in this run of UplinkDev, so no shell has been "
                         + "started for it yet."
             ),
         ])

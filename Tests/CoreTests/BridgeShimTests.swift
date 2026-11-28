@@ -30,7 +30,7 @@ struct BridgeShimTests {
         let workspace = try await store.upsert(Workspace(
             repoID: repo.id,
             name: "cut the index",
-            branch: "unifieddev/cut-the-index",
+            branch: "uplinkdev/cut-the-index",
             path: "/tmp/billing-cut",
             baseBranch: "main",
             origin: .user
@@ -68,7 +68,7 @@ struct BridgeShimTests {
 
         let text = try #require(called["result"]?["content"]?.arrayValue?.first?["text"]?.stringValue)
         #expect(text.contains("cut the index"))
-        #expect(text.contains("unifieddev/cut-the-index"))
+        #expect(text.contains("uplinkdev/cut-the-index"))
         #expect(text.contains("billing"))
     }
 
@@ -145,12 +145,12 @@ struct BridgeShimTests {
         var complaints: [String] = []
         for await line in process.errorLines { complaints.append(line) }
 
-        #expect(await process.exitStatus == BridgeShim.Exit.cannotReachUnifiedDev)
+        #expect(await process.exitStatus == BridgeShim.Exit.cannotReachUplinkDev)
         #expect(complaints.joined(separator: " ").contains(socketPath))
     }
 
-    @Test("says so and fails when Unified Dev goes away with a call in flight", .timeLimit(.minutes(1)))
-    func unifieddevQuitsMidCall() async throws {
+    @Test("says so and fails when UplinkDev goes away with a call in flight", .timeLimit(.minutes(1)))
+    func uplinkdevQuitsMidCall() async throws {
         let socketPath = scratchSocket()
         let welcome = String(
             decoding: try JSONEncoder().encode(BridgeWelcome.accepting()),
@@ -178,14 +178,14 @@ struct BridgeShimTests {
         var complaints: [String] = []
         for await line in process.errorLines { complaints.append(line) }
 
-        #expect(await process.exitStatus == BridgeShim.Exit.cannotReachUnifiedDev)
+        #expect(await process.exitStatus == BridgeShim.Exit.cannotReachUplinkDev)
         #expect(complaints.joined(separator: " ").contains("before answering"))
     }
 
-    @Test("prints Unified Dev's refusal and exits when the protocol does not match", .timeLimit(.minutes(1)))
+    @Test("prints UplinkDev's refusal and exits when the protocol does not match", .timeLimit(.minutes(1)))
     func refusedAtTheHandshake() async throws {
         let socketPath = scratchSocket()
-        let refusal = BridgeWelcome.refusing("Unified Dev speaks 1 and this bridge speaks 2. Quit and reopen Unified Dev.")
+        let refusal = BridgeWelcome.refusing("UplinkDev speaks 1 and this bridge speaks 2. Quit and reopen UplinkDev.")
         let encoded = String(decoding: try JSONEncoder().encode(refusal), as: UTF8.self)
         let listener = try UnixSocketListener(path: socketPath) { connection in
             Task {
@@ -206,6 +206,6 @@ struct BridgeShimTests {
         for await line in process.errorLines { complaints.append(line) }
 
         #expect(await process.exitStatus == BridgeShim.Exit.refused)
-        #expect(complaints.joined(separator: " ").contains("Quit and reopen Unified Dev"))
+        #expect(complaints.joined(separator: " ").contains("Quit and reopen UplinkDev"))
     }
 }

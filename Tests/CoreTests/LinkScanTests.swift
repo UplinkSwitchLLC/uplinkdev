@@ -19,8 +19,8 @@ struct LinkScanTests {
     }
 
     @Test("a local development host is a link", arguments: [
-        "http://unifieddev.test",
-        "https://unifieddev.test/one/two?three=four#five",
+        "http://uplinkdev.test",
+        "https://uplinkdev.test/one/two?three=four#five",
         "http://192.168.1.14:8080/status",
     ])
     func schemes(address: String) {
@@ -53,10 +53,10 @@ struct LinkScanTests {
     }
 
     @Test("a file path is not a link", arguments: [
-        "/Users/freek/dev/code/Unified Dev/Sources/Core/LinkScan.swift",
-        "Sources/UnifiedDev/Views/Transcript/UserTurnRowView.swift",
+        "/Users/freek/dev/code/UplinkDev/Sources/Core/LinkScan.swift",
+        "Sources/UplinkDev/Views/Transcript/UserTurnRowView.swift",
         "./build.sh",
-        "~/Library/Application Support/Unified Dev/unifieddev.sqlite",
+        "~/Library/Application Support/UplinkDev/uplinkdev.sqlite",
         "Views/Markdown/MarkdownView.swift:42",
     ])
     func paths(path: String) {
@@ -65,8 +65,8 @@ struct LinkScanTests {
 
     @Test("a git remote is not a link")
     func gitRemote() {
-        #expect(written("git@github.com:akira-io/unifieddev.git").isEmpty)
-        #expect(written("origin  git@github.com:akira-io/unifieddev.git (fetch)").isEmpty)
+        #expect(written("git@github.com:akira-io/uplinkdev.git").isEmpty)
+        #expect(written("origin  git@github.com:akira-io/uplinkdev.git (fetch)").isEmpty)
     }
 
     @Test("a branch name with slashes in it is not a link")
@@ -111,9 +111,9 @@ struct LinkScanTests {
         #expect(written("https://").isEmpty)
     }
 
-    @Test("a scheme Unified Dev does not open is not a link")
+    @Test("a scheme UplinkDev does not open is not a link")
     func otherSchemes() {
-        #expect(written("file:///Applications/UnifiedDev.app").isEmpty)
+        #expect(written("file:///Applications/UplinkDev.app").isEmpty)
         #expect(written("ftp://example.com/file").isEmpty)
     }
 

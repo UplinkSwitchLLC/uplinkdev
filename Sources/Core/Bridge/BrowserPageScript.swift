@@ -74,7 +74,7 @@ public struct BrowserScroll: Sendable, Equatable {
         }
         guard let direction = Direction(rawValue: raw) else {
             return .failure(
-                PaneRefusal("Unified Dev does not scroll '\(raw)'. 'direction' takes \(list).")
+                PaneRefusal("UplinkDev does not scroll '\(raw)'. 'direction' takes \(list).")
             )
         }
 

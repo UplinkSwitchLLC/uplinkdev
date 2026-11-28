@@ -5,7 +5,7 @@
       "name": "pier",
       "files": {
         "README.md": "# Pier\n",
-        ".unifieddev/settings.toml": "[browser]\nurl = \"https://example.com/\"\n"
+        ".uplinkdev/settings.toml": "[browser]\nurl = \"https://example.com/\"\n"
       },
       "commits": ["Build the pier"],
       "workspaces": [

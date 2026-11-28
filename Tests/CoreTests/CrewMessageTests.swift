@@ -37,7 +37,7 @@ struct CrewMessageTests {
         let stop = CrewMessage.stopped(name: "reader", lastMessage: "All 18 tests pass.")
 
         #expect(stop.text == "reader stopped")
-        #expect(stop.sender == .unifieddev)
+        #expect(stop.sender == .uplinkdev)
         #expect(stop.sent.contains("All 18 tests pass."))
         #expect(stop.sent.contains("agent_stop"))
     }
@@ -48,7 +48,7 @@ struct CrewMessageTests {
 
         #expect(failure.text.contains("tests"))
         #expect(failure.text.contains("The process exited."))
-        #expect(failure.sender == .unifieddev)
+        #expect(failure.sender == .uplinkdev)
     }
 
     @Test("a silent stop says so rather than showing an empty quotation")
@@ -80,7 +80,7 @@ struct CrewMessageTests {
     @Test("a workspace done notice survives the round trip and is a fact, not something said")
     func workspaceDoneRoundTrip() throws {
         let message = CrewMessage(
-            event: .workspaceDone, sender: .unifieddev, from: "release",
+            event: .workspaceDone, sender: .uplinkdev, from: "release",
             text: "release finished", sent: "The agent in the workspace \"release\" has finished."
         )
 

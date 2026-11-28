@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Builds a copy of Unified Dev for the owner to actually use, and installs it to
-# /Applications/UnifiedDev.app.
+# Builds a copy of UplinkDev for the owner to actually use, and installs it to
+# /Applications/UplinkDev.app.
 #
 #   ./Tools/master.sh              build HEAD, install, relaunch
 #   ./Tools/master.sh <ref>        build that commit or branch instead
@@ -26,8 +26,8 @@
 # the real preferences. Agents re-identify their own builds precisely so that
 # they never collide with this one.
 #
-# Which is why it refuses to run from inside the copy it would replace. Unified Dev is
-# developed in Unified Dev now, so this script can be started by an agent whose own
+# Which is why it refuses to run from inside the copy it would replace. UplinkDev is
+# developed in UplinkDev now, so this script can be started by an agent whose own
 # host is the app at the other end of the `rm -rf` below. `Tools/guard.sh` says
 # how that is detected. An agent that wants a build it can install should run
 # `make dev`, which installs a second identity and cannot reach this one.
@@ -48,7 +48,7 @@ done
 
 RESOLVED="$(git rev-parse --short "$REF")"
 SUBJECT="$(git log -1 --format=%s "$REF")"
-WORK=/tmp/unifieddev-master-src
+WORK=/tmp/uplinkdev-master-src
 DEST="$UD_REAL_APP"
 
 # Before the build, not after it. The refusal does not become less true for
@@ -76,7 +76,7 @@ git worktree add --detach "$WORK" "$RESOLVED" >/dev/null
 # Printed whole rather than tailed: Swift reports the first error at the top and
 # carries on compiling, so the line that explains the failure is not reliably at
 # the end.
-BUILD_LOG=/tmp/unifieddev-master-build.log
+BUILD_LOG=/tmp/uplinkdev-master-build.log
 build_in_worktree() {
   if ! ( cd "$WORK" && "$@" ) >"$BUILD_LOG" 2>&1; then
     cat "$BUILD_LOG" >&2
@@ -88,7 +88,7 @@ build_in_worktree() {
 }
 
 # Its own scratch path, so a concurrent agent build cannot swap objects underneath.
-build_in_worktree swift build -c release --product UnifiedDev --scratch-path /tmp/unifieddev-master-build
+build_in_worktree swift build -c release --product UplinkDev --scratch-path /tmp/uplinkdev-master-build
 
 # The worktree holds whatever that ref held, and the build script has only lived
 # in Tools since today. Pinning to a commit from before the move is the whole
@@ -97,8 +97,8 @@ BUILD_SCRIPT=Tools/build.sh
 [ -x "$WORK/$BUILD_SCRIPT" ] || BUILD_SCRIPT=build.sh
 build_in_worktree "./$BUILD_SCRIPT" -r
 
-BUILT="$WORK/.build/release/UnifiedDev.app"
-[ -d "$BUILT" ] || BUILT="$(cd "$WORK" && swift build -c release --show-bin-path)/UnifiedDev.app"
+BUILT="$WORK/.build/release/UplinkDev.app"
+[ -d "$BUILT" ] || BUILT="$(cd "$WORK" && swift build -c release --show-bin-path)/UplinkDev.app"
 
 mkdir -p "$HOME/Applications"
 rm -rf "$DEST"
@@ -114,7 +114,7 @@ echo "==> installed $DEST"
 if [ "$LAUNCH" -eq 1 ]; then
   # Only ever kills the installed copy. A debug build running from .build, and
   # any agent's re-identified build, are left alone.
-  pkill -f "$DEST/Contents/MacOS/UnifiedDev" 2>/dev/null || true
+  pkill -f "$DEST/Contents/MacOS/UplinkDev" 2>/dev/null || true
   sleep 1
   open "$DEST"
   echo "==> launched"

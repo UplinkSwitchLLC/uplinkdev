@@ -172,7 +172,7 @@ In priority order when the budget tightens:
 7. The chat id and the pointer to `chat_read` for anything cut.
 
 Reasoning, divider rows, full tool results and attachment bytes are left out. So are the words of a
-request Unified Dev sent on the owner's behalf (`AppRequest`), the report of a Run, a failed check or a request from the pull request bar:
+request UplinkDev sent on the owner's behalf (`AppRequest`), the report of a Run, a failed check or a request from the pull request bar:
 it opens a turn as any crew message does, and it is not the owner's message, so that turn says who
 sent it and gives its row for `chat_read`, ahead of the reply it led to. Every turn before the
 last counts as complete. The last counts as complete only when its last `result` row is clean, which
@@ -291,7 +291,7 @@ it is the owner asking for exactly that, and it resumes whatever the turn was do
   bridge registration they would get from a new orchestrator of that provider
   (`SessionRolePrompt`). An agent that cannot run workspaces (Cursor, OpenCode) is never offered
   as a target.
-- **Ask Unified Dev** keeps its instructions on every provider and switches in place like a
+- **Ask UplinkDev** keeps its instructions on every provider and switches in place like a
   workspace chat.
 - **Crew members and side conversations** switch on their own. Switching a parent leaves its
   children on their own provider and session.

@@ -5,7 +5,7 @@
       "name": "lantern",
       "files": {
         "README.md": "# Lantern\n\nA scratch project for trying menus and notices.\n",
-        ".unifieddev/settings.toml": "[scripts.run.clock]\nname = \"Clock\"\ncommand = \"while true; do date; sleep 2; done\"\n"
+        ".uplinkdev/settings.toml": "[scripts.run.clock]\nname = \"Clock\"\ncommand = \"while true; do date; sleep 2; done\"\n"
       },
       "commits": ["Light the lantern"],
       "workspaces": [

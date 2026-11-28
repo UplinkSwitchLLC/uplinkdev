@@ -16,7 +16,7 @@ struct GitRepositoryContextBaseTests {
     @Test("a recorded base remote wins over a remote the name happens to start with")
     func recordedRemoteWins() {
         let context = GitRepositoryContext.resolve(
-            config: config(["branch.feat.unifieddev-base-remote": "origin"]),
+            config: config(["branch.feat.uplinkdev-base-remote": "origin"]),
             base: "kid/new-ui",
             branch: "feat"
         )
@@ -28,7 +28,7 @@ struct GitRepositoryContextBaseTests {
     @Test("a name that starts with the recorded remote is that remote's branch")
     func recordedRemotePrefixIsSplit() {
         let context = GitRepositoryContext.resolve(
-            config: config(["branch.feat.unifieddev-base-remote": "origin"]),
+            config: config(["branch.feat.uplinkdev-base-remote": "origin"]),
             base: "origin/main",
             branch: "feat"
         )
@@ -39,7 +39,7 @@ struct GitRepositoryContextBaseTests {
     @Test("a fully qualified remote ref is always split, whatever is recorded")
     func qualifiedRefIsSplit() {
         let context = GitRepositoryContext.resolve(
-            config: config(["branch.feat.unifieddev-base-remote": "origin"]),
+            config: config(["branch.feat.uplinkdev-base-remote": "origin"]),
             base: "refs/remotes/kid/new-ui",
             branch: "feat"
         )

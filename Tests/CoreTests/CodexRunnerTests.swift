@@ -196,7 +196,7 @@ private func eventually(
         #expect(stored?.state == .running)
     }
 
-    @Test("Ask Unified Dev sends host instructions when starting and resuming Codex",
+    @Test("Ask UplinkDev sends host instructions when starting and resuming Codex",
           arguments: [false, true], [false, true])
     func askAppInstructions(hasWorkspace: Bool, resumed: Bool) async throws {
         let store = try makeTestStore("codex-ask-instructions")
@@ -441,7 +441,7 @@ private func eventually(
         let box = scriptedBox()
         let runner = try await makeRunner(store: store, session: session, box: box)
 
-        try await runner.send("Reply with exactly one word: unifieddev")
+        try await runner.send("Reply with exactly one word: uplinkdev")
         for line in try fixtureLines("codex-turn.ndjson") {
             guard JSONValue.parse(line)?["method"] != nil else { continue }
             box.process.emit(line)

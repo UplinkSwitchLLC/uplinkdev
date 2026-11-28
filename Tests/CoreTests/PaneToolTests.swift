@@ -47,8 +47,8 @@ struct PaneToolTests {
     @Test("a browser takes a url, and keeps it")
     func aBrowserKeepsItsURL() {
         #expect(
-            read(kind: "browser", url: "https://unified-dev.akira-io.com")
-                == .order(PaneOrder(kind: .browser, url: "https://unified-dev.akira-io.com"))
+            read(kind: "browser", url: "https://uplinkdev.akira-io.com")
+                == .order(PaneOrder(kind: .browser, url: "https://uplinkdev.akira-io.com"))
         )
     }
 
@@ -71,7 +71,7 @@ struct PaneToolTests {
 
     @Test("a browser pane opens http and https, and refuses anything else")
     func refusesSchemesTheOwnerDidNotChoose() {
-        for url in ["file:///Users/freek/.ssh/id_rsa", "ftp://example.com", "unifieddev://open"] {
+        for url in ["file:///Users/freek/.ssh/id_rsa", "ftp://example.com", "uplinkdev://open"] {
             let outcome = PaneOrder.parse(
                 kind: "browser", url: url, focus: nil, tool: "pane_open"
             )
@@ -82,7 +82,7 @@ struct PaneToolTests {
             #expect(why.contains("http and https"))
         }
 
-        for url in ["http://localhost:3000", "https://unified-dev.akira-io.com"] {
+        for url in ["http://localhost:3000", "https://uplinkdev.akira-io.com"] {
             guard case .order(let order) = PaneOrder.parse(
                 kind: "browser", url: url, focus: nil, tool: "pane_open"
             ) else {
@@ -116,8 +116,8 @@ struct PaneToolTests {
         #expect(PaneOrder(kind: .terminal).confirmation(for: .front).contains("front"))
         #expect(PaneOrder(kind: .terminal, focus: false).confirmation(for: .behind).contains("background"))
         #expect(
-            PaneOrder(kind: .browser, url: "https://unified-dev.akira-io.com").confirmation(for: .behind)
-                .contains("https://unified-dev.akira-io.com")
+            PaneOrder(kind: .browser, url: "https://uplinkdev.akira-io.com").confirmation(for: .behind)
+                .contains("https://uplinkdev.akira-io.com")
         )
     }
 
@@ -280,7 +280,7 @@ struct PaneToolTests {
         #expect(schema["required"] == nil)
     }
 
-    @Test("both are Unified Dev's own tools and need no confirmation")
+    @Test("both are UplinkDev's own tools and need no confirmation")
     func bothAreSelfApproved() {
         #expect(BridgeToolApproval.selfApproved.contains("pane_open"))
         #expect(BridgeToolApproval.selfApproved.contains("pane_split"))
@@ -290,7 +290,7 @@ struct PaneToolTests {
     }
 }
 
-@Suite("Unified Dev's own tools, as a reader meets them")
+@Suite("UplinkDev's own tools, as a reader meets them")
 struct BridgePresentationTests {
     private func present(_ tool: String) -> ToolPresentation {
         ToolPresenter.present(
@@ -301,13 +301,13 @@ struct BridgePresentationTests {
     @Test("the transport does not appear in the row")
     func theTransportIsNotTheLabel() {
         let row = present("pane_open")
-        #expect(row.label == "Unified Dev: pane open")
+        #expect(row.label == "UplinkDev: pane open")
         #expect(!row.label.contains("bridge"))
         #expect(!row.label.contains("workspace-bridge"))
     }
 
-    @Test("Unified Dev's own tools do not wear the extension glyph")
-    func unifieddevHasItsOwnGlyph() {
+    @Test("UplinkDev's own tools do not wear the extension glyph")
+    func uplinkdevHasItsOwnGlyph() {
         #expect(present("pane_open").glyph != "puzzlepiece.extension")
         #expect(present("workspace_start").glyph != "puzzlepiece.extension")
     }

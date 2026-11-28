@@ -13,7 +13,7 @@ public struct PreviewScenarioModelPin: Sendable, Equatable {
 }
 
 extension PreviewScenario {
-    public static let projectSettingsFile = ".unifieddev/settings.toml"
+    public static let projectSettingsFile = ".uplinkdev/settings.toml"
 
     public var modelPins: [PreviewScenarioModelPin] {
         projects.compactMap { project in

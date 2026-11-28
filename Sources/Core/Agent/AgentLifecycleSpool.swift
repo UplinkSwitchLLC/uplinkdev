@@ -50,7 +50,7 @@ final class AgentLifecycleSpool: Sendable {
 
     init(capacity: Int = 64 * 1_024 * 1_024) {
         self.capacity = max(1, capacity)
-        url = FileManager.default.temporaryDirectory.appendingPathComponent("unifieddev-lifecycle-\(UUID().uuidString)")
+        url = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-lifecycle-\(UUID().uuidString)")
     }
 
     static func isBoundary(_ event: AgentEvent) -> Bool { Boundary(event) != nil }
@@ -151,8 +151,8 @@ final class AgentLifecycleSpool: Sendable {
         case capacity, unavailable
         var errorDescription: String? {
             switch self {
-            case .capacity: "The live conversation buffer is full. Unified Dev stopped the agent to keep its turn history consistent."
-            case .unavailable: "Unified Dev could not preserve the live conversation updates. The agent was stopped."
+            case .capacity: "The live conversation buffer is full. UplinkDev stopped the agent to keep its turn history consistent."
+            case .unavailable: "UplinkDev could not preserve the live conversation updates. The agent was stopped."
             }
         }
     }

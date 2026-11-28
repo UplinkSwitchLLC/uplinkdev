@@ -164,7 +164,7 @@ struct ConflictInstructionsTests {
         #expect(AttachmentDraft.parse(turn).paths == [ConflictInstructions.scratchPath])
     }
 
-    @Test("Unified Dev's file and the project's spilled settings are two different files")
+    @Test("UplinkDev's file and the project's spilled settings are two different files")
     func doesNotCollideWithTheSpilledSettings() throws {
         let worktree = try emptyWorktree()
 
@@ -185,7 +185,7 @@ struct ConflictInstructionsTests {
         #expect(turn.contains("where they disagree with anything above, they win"))
     }
 
-    @Test("an agent told to commit the resolution cannot commit Unified Dev's file")
+    @Test("an agent told to commit the resolution cannot commit UplinkDev's file")
     func surviveAddEverything() async throws {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }

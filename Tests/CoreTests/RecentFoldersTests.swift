@@ -63,9 +63,9 @@ struct RecentFoldersTests {
 
     @Test("a folder that has gone from disk is not read back, however it was stored")
     func readingDropsWhatIsGone() async throws {
-        let store = try Store(path: TestScratch.unique("unifieddev-recent") + ".sqlite")
-        let kept = TestScratch.unique("unifieddev-folder")
-        let removed = TestScratch.unique("unifieddev-folder")
+        let store = try Store(path: TestScratch.unique("uplinkdev-recent") + ".sqlite")
+        let kept = TestScratch.unique("uplinkdev-folder")
+        let removed = TestScratch.unique("uplinkdev-folder")
         for path in [kept, removed] {
             try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         }
@@ -80,9 +80,9 @@ struct RecentFoldersTests {
 
     @Test("a folder on an unplugged volume survives a later write, because the write merges the stored list")
     func writingKeepsWhatIsMomentarilyUnreachable() async throws {
-        let store = try Store(path: TestScratch.unique("unifieddev-recent") + ".sqlite")
-        let unreachable = TestScratch.unique("unifieddev-volume")
-        let opened = TestScratch.unique("unifieddev-folder")
+        let store = try Store(path: TestScratch.unique("uplinkdev-recent") + ".sqlite")
+        let unreachable = TestScratch.unique("uplinkdev-volume")
+        let opened = TestScratch.unique("uplinkdev-folder")
         for path in [unreachable, opened] {
             try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         }
@@ -96,9 +96,9 @@ struct RecentFoldersTests {
 
     @Test("what was remembered is what is read back, newest first")
     func roundTripsThroughTheSettingsTable() async throws {
-        let store = try Store(path: TestScratch.unique("unifieddev-recent") + ".sqlite")
-        let present = TestScratch.unique("unifieddev-folder")
-        let other = TestScratch.unique("unifieddev-folder")
+        let store = try Store(path: TestScratch.unique("uplinkdev-recent") + ".sqlite")
+        let present = TestScratch.unique("uplinkdev-folder")
+        let other = TestScratch.unique("uplinkdev-folder")
         for path in [present, other] {
             try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         }

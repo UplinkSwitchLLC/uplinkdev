@@ -46,10 +46,10 @@ public enum ContinuationRefusal: Sendable, Hashable {
                 + "would move the branch under it. Let the turn finish, then press Continue again."
         case .detachedHead:
             "This worktree is not on a branch at all. Commits made on a detached HEAD are held by "
-                + "nothing but this checkout, so Unified Dev will not move it."
+                + "nothing but this checkout, so UplinkDev will not move it."
         case .switchedByHand(let branch, let pullRequestBranch):
             "This worktree is on \(branch) now, and the pull request that merged was for "
-                + "\(pullRequestBranch). Unified Dev will not move a checkout off a branch it was not "
+                + "\(pullRequestBranch). UplinkDev will not move a checkout off a branch it was not "
                 + "the one to put it on."
         case .operationInProgress:
             "A rebase or merge is half finished in this worktree. Finish or abort it first."
@@ -57,7 +57,7 @@ public enum ContinuationRefusal: Sendable, Hashable {
             "This worktree is on \(branch), which is the branch everything is merged into. "
                 + "There is nothing to continue from here."
         case .noValidName:
-            "Unified Dev could not work out a branch name to continue on."
+            "UplinkDev could not work out a branch name to continue on."
         }
     }
 }

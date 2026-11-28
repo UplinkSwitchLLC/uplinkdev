@@ -7,7 +7,7 @@ public enum CrashReporting {
     public static func isEligible(
         bundleIdentifier: String?, identity: BuildIdentity, enabled: Bool, debuggerAttached: Bool
     ) -> Bool {
-        guard enabled, !debuggerAttached, bundleIdentifier == "io.akira.unifieddev" else { return false }
+        guard enabled, !debuggerAttached, bundleIdentifier == "com.uplinkswitch.uplinkdev" else { return false }
         switch identity {
         case .release, .master: return true
         case .local: return false

@@ -12,7 +12,7 @@ struct BannerUserInfoTests {
 
     @Test("the struct that used to be written here is neither a property list nor readable")
     func theOldEncodingWasUnsendableAndUnreadable() {
-        let old: [AnyHashable: Any] = ["unifieddevWorkspaceID": WorkspaceID("w1")]
+        let old: [AnyHashable: Any] = ["uplinkdevWorkspaceID": WorkspaceID("w1")]
         #expect(!PropertyListSerialization.propertyList(old, isValidFor: .binary))
         #expect(BannerUserInfo.workspaceID(from: old) == nil)
     }

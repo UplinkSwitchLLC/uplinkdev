@@ -7,7 +7,7 @@ struct WorkspaceStartDoneWatchTests {
     private func tool(_ store: Store) -> WorkspaceStartTool {
         WorkspaceStartTool { _, repo, _, _ in
             let made = try await store.upsert(Workspace(
-                repoID: repo.id, name: "helper", branch: "unifieddev/helper",
+                repoID: repo.id, name: "helper", branch: "uplinkdev/helper",
                 path: TestScratch.unique("helper"), baseBranch: "main"
             ))
             _ = try await store.upsert(Session(workspaceID: made.id, title: "First"))

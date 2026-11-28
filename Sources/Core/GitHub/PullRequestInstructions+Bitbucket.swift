@@ -10,9 +10,9 @@ public extension PullRequestInstructions {
     static let bitbucketMarkdown = """
     # Opening a pull request on Bitbucket
 
-    Unified Dev sent these steps with a message when someone pressed Create pull request. To make
-    them this project's, write them to `.unifieddev/pr-instructions.md`, edit them to say how this
-    project opens pull requests, and commit it. Unified Dev then attaches that file instead.
+    UplinkDev sent these steps with a message when someone pressed Create pull request. To make
+    them this project's, write them to `.uplinkdev/pr-instructions.md`, edit them to say how this
+    project opens pull requests, and commit it. UplinkDev then attaches that file instead.
 
     The message these steps came with names the branch to target. Call it the target branch below.
 
@@ -24,7 +24,7 @@ public extension PullRequestInstructions {
     static let bitbucketAppOnlyMarkdown = """
     # Opening a pull request on Bitbucket
 
-    Unified Dev sent these steps with a message when someone pressed Create pull request.
+    UplinkDev sent these steps with a message when someone pressed Create pull request.
 
     The message these steps came with names the branch to target. Call it the target branch below.
 

@@ -110,7 +110,7 @@ struct AgentLaunchAccountCatalogueTests {
     func anInteractiveLaunchPointsTheCliAtTheAccountAndDropsInheritedVariables(
         shell: String, kind: SignInShell.Account
     ) async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("unifieddev-account-\(UUID())")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-account-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let account = kind.home(in: root)
@@ -126,6 +126,7 @@ struct AgentLaunchAccountCatalogueTests {
         var inherited = LaunchAccountFixture.inherited
         inherited["PATH"] = root.path + ":/usr/bin:/bin"
         inherited["CLAUDE_CONFIG_DIR"] = "/somewhere/else"
+        inherited["ZDOTDIR"] = root.path
         let result = try await Shell.run(shell, ["-c", command], env: inherited)
         #expect(result.ok, "\(shell) exited \(result.status): \(result.stderr)")
         let reported = Dictionary(

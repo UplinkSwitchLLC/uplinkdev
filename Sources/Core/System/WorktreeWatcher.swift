@@ -10,7 +10,7 @@ public final class WorktreeWatcher: Sendable {
     public static let latency: TimeInterval = 1
 
     private static let log = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "io.akira.unifieddev",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.uplinkswitch.uplinkdev",
         category: "worktree-watcher"
     )
 
@@ -26,7 +26,7 @@ public final class WorktreeWatcher: Sendable {
     }
 
     private let watched = Mutex(Watched())
-    private let queue = DispatchQueue(label: "io.akira.unifieddev.worktree-watcher", qos: .utility)
+    private let queue = DispatchQueue(label: "com.uplinkswitch.uplinkdev.worktree-watcher", qos: .utility)
 
     public init(onFilesChanged: (@Sendable ([(path: String, type: Int)]) -> Void)? = nil,
                 onChange: @escaping @Sendable (Set<String>) -> Void) {

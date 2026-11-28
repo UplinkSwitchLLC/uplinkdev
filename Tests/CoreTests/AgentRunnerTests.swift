@@ -121,7 +121,7 @@ private final class ProcessRecorder: @unchecked Sendable {
 
 @Suite("AgentRunner argv", .tags(.agentProtocol), .scratchDirectory)
 struct AgentRunnerArgvTests {
-    @Test("Ask Unified Dev receives host instructions on new and resumed conversations",
+    @Test("Ask UplinkDev receives host instructions on new and resumed conversations",
           arguments: [false, true], [false, true])
     func askAppInstructions(hasWorkspace: Bool, resumed: Bool) {
         let session = Session(workspaceID: hasWorkspace ? WorkspaceID("w") : nil)
@@ -181,7 +181,7 @@ struct AgentRunnerArgvTests {
         #expect(value(of: "--effort", in: AgentRunner.argv(session: session, resume: nil)) == level)
     }
 
-    @Test("an effort Unified Dev does not recognise is still passed through")
+    @Test("an effort UplinkDev does not recognise is still passed through")
     func unknownEffort() {
         let session = Session(workspaceID: WorkspaceID("w"), effort: "ultracode")
 
@@ -262,7 +262,7 @@ struct AgentRunnerArgvTests {
         #expect(object == ["outputStyle": #"Say "hi""#])
     }
 
-    @Test("the settings object is passed once and holds only what Unified Dev states")
+    @Test("the settings object is passed once and holds only what UplinkDev states")
     func settingsFlagIsUsedOnce() {
         let argv = AgentRunner.argv(
             session: Session(workspaceID: WorkspaceID("w"), effort: "max"),
@@ -563,7 +563,7 @@ struct AgentRunnerPersistenceTests {
         #expect(try await store.session(id: session.id)?.state == .failed)
     }
 
-    @Test("a result for a turn Unified Dev never started closes nothing")
+    @Test("a result for a turn UplinkDev never started closes nothing")
     func ignoresAStrayResult() async throws {
         let store = try makeTestStore("agent")
         let session = try await makeSession(store)
@@ -1183,7 +1183,7 @@ struct AgentRunnerPermissionTests {
     private func selfApprovedAsk() throws -> AgentEvent {
         let line = askLine().replacingOccurrences(
             of: #""tool_name":"Bash""#,
-            with: #""tool_name":"mcp__unifieddev-workspace-bridge__workspace_diff""#
+            with: #""tool_name":"mcp__uplinkdev-workspace-bridge__workspace_diff""#
         )
         let event = try #require(AgentEvent.decode(line: line))
         guard case .permissionAsk(let ask) = event, BridgeToolApproval.isSelfApproved(toolName: ask.toolName) else {
@@ -1201,7 +1201,7 @@ struct AgentRunnerPermissionTests {
         let line = askLine()
             .replacingOccurrences(
                 of: #""tool_name":"Bash""#,
-                with: #""tool_name":"mcp__unifieddev-workspace-bridge__workspace_diff""#
+                with: #""tool_name":"mcp__uplinkdev-workspace-bridge__workspace_diff""#
             )
             .replacingOccurrences(of: #""command":"sudo -n true""#, with: #""profile":"Akira""#)
 
@@ -1255,7 +1255,7 @@ struct AgentRunnerPermissionTests {
         let line = askLine()
             .replacingOccurrences(
                 of: #""tool_name":"Bash""#,
-                with: #""tool_name":"mcp__unifieddev-workspace-bridge__workspace_diff""#
+                with: #""tool_name":"mcp__uplinkdev-workspace-bridge__workspace_diff""#
             )
             .replacingOccurrences(
                 of: #"{"type":"control_request","#,
@@ -1654,7 +1654,7 @@ struct AgentRunnerPermissionTests {
         #expect(process.wasTerminated)
     }
 
-    @Test("quitting denies in words too, and says it was Unified Dev that did it")
+    @Test("quitting denies in words too, and says it was UplinkDev that did it")
     func quitDenies() async throws {
         let store = try makeTestStore("perm")
         let session = try await makeSession(store)

@@ -100,12 +100,12 @@ public enum RepositoryStartAbandonment: Sendable, Equatable {
             "Nothing was changed. The folder is exactly as it was."
         case .repositoryRemoved:
             """
-            The repository Unified Dev had started making was removed again, so the folder is exactly \
+            The repository UplinkDev had started making was removed again, so the folder is exactly \
             as it was. Anything the run had already written to .gitignore is still there.
             """
         case .projectKept:
             """
-            The folder is a git repository and your files are in its first commit, so Unified Dev can \
+            The folder is a git repository and your files are in its first commit, so UplinkDev can \
             run workspaces in it. Nothing was sent to GitHub.
             """
         }
@@ -170,7 +170,7 @@ public struct RepositoryStartFailure: Error, Sendable, Equatable {
         }
         if !completed.contains(.commit) {
             return """
-            The folder is now a git repository, and it has no commits. Unified Dev cannot create a \
+            The folder is now a git repository, and it has no commits. UplinkDev cannot create a \
             workspace until it has one, because a worktree needs a branch to start from.
             """
         }
@@ -477,7 +477,7 @@ public enum RepositoryStarter {
         var block = ""
         if !existing.isEmpty && !existing.hasSuffix("\n") { block += "\n" }
         if !existing.isEmpty { block += "\n" }
-        block += "# Added by Unified Dev when this folder became a repository.\n"
+        block += "# Added by UplinkDev when this folder became a repository.\n"
 
         let secrets = paths.filter { $0.reason == .sensitive }
         let repositories = paths.filter { $0.reason == .nestedRepository }

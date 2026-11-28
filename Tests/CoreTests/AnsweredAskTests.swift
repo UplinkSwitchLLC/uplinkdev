@@ -10,9 +10,9 @@ struct AnsweredAskTests {
     "display_name":"AskUserQuestion","tool_use_id":"toolu_questions",\
     "input":{"questions":[\
     {"question":"Which database should this use?","header":"Storage",\
-    "unifieddevAnswerID":"q1","options":[{"label":"SQLite"},{"label":"Postgres"}]},\
+    "uplinkdevAnswerID":"q1","options":[{"label":"SQLite"},{"label":"Postgres"}]},\
     {"question":"Where should it run?","header":"Host",\
-    "unifieddevAnswerID":"q2","options":[{"label":"Herd"},{"label":"Docker"}]}]}}}
+    "uplinkdevAnswerID":"q2","options":[{"label":"Herd"},{"label":"Docker"}]}]}}}
     """
 
     private var payload: Data { Data(Self.questionLine.utf8) }
@@ -92,8 +92,8 @@ struct AnsweredAskTests {
         "request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion",\
         "display_name":"AskUserQuestion","tool_use_id":"toolu_secret",\
         "input":{"questions":[\
-        {"question":"Which token should it use?","unifieddevAnswerID":"q1","isSecret":true},\
-        {"question":"Which host?","unifieddevAnswerID":"q2"}]}}}
+        {"question":"Which token should it use?","uplinkdevAnswerID":"q1","isSecret":true},\
+        {"question":"Which host?","uplinkdevAnswerID":"q2"}]}}}
         """
         let payload = Data(secretLine.utf8)
         let ask = try #require(PermissionAsk.decode(payload: payload))

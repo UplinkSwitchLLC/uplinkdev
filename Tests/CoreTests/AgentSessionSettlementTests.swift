@@ -123,7 +123,7 @@ struct AgentSessionSettlementTests {
 
     @Test func aFailureToResolveTheAccountIsSaidWithItsReason() {
         #expect(AgentSessionSettlement.resolutionFailure("boom")
-            == "Unified Dev could not work out which account to run under: boom")
+            == "UplinkDev could not work out which account to run under: boom")
     }
 
     @Test func aConversationIsResumedWhenTheLaunchRunsUnderTheAccountThatOwnsIt() {

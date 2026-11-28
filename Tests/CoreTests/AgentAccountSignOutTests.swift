@@ -53,7 +53,7 @@ struct AgentAccountSignOutTests {
         let text = AgentAccountSignOut.headline(.notSignedIn, account: "ada@client.example", provider: .claudeCode)
         #expect(text.contains("Claude Code says ada@client.example is not signed in"))
         #expect(text.contains("signed out somewhere else or its sign-in may have expired"))
-        #expect(text.contains("whatever Unified Dev did"))
+        #expect(text.contains("whatever UplinkDev did"))
         #expect(!text.contains("was signed out"))
     }
 

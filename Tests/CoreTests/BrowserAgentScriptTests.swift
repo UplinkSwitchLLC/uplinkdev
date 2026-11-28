@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Core
 
-@Suite("The five scripts Unified Dev runs in a page", .tags(.security))
+@Suite("The five scripts UplinkDev runs in a page", .tags(.security))
 struct BrowserAgentScriptTests {
     @Test("no script carries the caller's text in its source")
     func textNeverReachesTheSource() {
@@ -35,7 +35,7 @@ struct BrowserAgentScriptTests {
         for body in bodies {
             #expect(!body.contains("anything"))
             #expect(!body.contains("Saved"))
-            #expect(body.contains("window.__unifieddevAgent"))
+            #expect(body.contains("window.__uplinkdevAgent"))
         }
     }
 
@@ -239,6 +239,6 @@ struct BrowserAgentScriptTests {
 
     @Test("the world the scripts run in is named once")
     func theWorldIsNamedOnce() {
-        #expect(BrowserAgentScript.world == "unified-dev-agent")
+        #expect(BrowserAgentScript.world == "uplinkdev-agent")
     }
 }

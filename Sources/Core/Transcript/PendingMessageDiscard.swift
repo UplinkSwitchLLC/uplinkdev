@@ -50,7 +50,7 @@ public enum PendingMessageDiscard {
         if AppRequest.isHidden(delivery) {
             return Question(
                 title: "Delete this request?",
-                message: "Unified Dev stops trying to send it. This does not stop any work the agent may already have started.",
+                message: "UplinkDev stops trying to send it. This does not stop any work the agent may already have started.",
                 confirmLabel: "Delete", cancelLabel: "Keep"
             )
         }

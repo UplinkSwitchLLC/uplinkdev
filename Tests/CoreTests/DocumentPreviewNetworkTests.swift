@@ -31,9 +31,9 @@ struct DocumentPreviewNetworkTests {
     }
 
     @Test("the preview's own files and inline data are not", arguments: [
-        "unified-dev-preview://worktree/docs/report.html",
+        "uplinkdev-preview://worktree/docs/report.html",
         "data:image/png;base64,AAAA",
-        "blob:unified-dev-preview://worktree/1234",
+        "blob:uplinkdev-preview://worktree/1234",
         "about:srcdoc",
     ])
     func localIsAllowed(address: String) throws {

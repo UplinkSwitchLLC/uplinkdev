@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "UnifiedDev",
+    name: "UplinkDev",
     platforms: [.macOS(.v26)],
     products: [
-        .executable(name: "UnifiedDev", targets: ["UnifiedDev"]),
+        .executable(name: "UplinkDev", targets: ["UplinkDev"]),
         .executable(name: "bridge", targets: ["bridge"]),
         .executable(name: "preview", targets: ["preview"]),
         .executable(name: "sleep-helper", targets: ["sleep-helper"]),
@@ -21,7 +21,7 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .executableTarget(
-            name: "UnifiedDev",
+            name: "UplinkDev",
             dependencies: [
                 "Core",
                 .product(name: "MarkdownEngine", package: "swift-markdown-engine"),

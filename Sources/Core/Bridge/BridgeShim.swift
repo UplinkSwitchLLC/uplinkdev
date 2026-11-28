@@ -5,7 +5,7 @@ public enum BridgeShim {
     public enum Exit {
         public static let ok: Int32 = 0
         public static let notConfigured: Int32 = 64
-        public static let cannotReachUnifiedDev: Int32 = 69
+        public static let cannotReachUplinkDev: Int32 = 69
         public static let refused: Int32 = 70
     }
 
@@ -29,8 +29,8 @@ public enum BridgeShim {
         do {
             connection = try UnixSocketConnection.connect(to: socketPath)
         } catch {
-            complain("bridge could not reach Unified Dev on \(socketPath). Is Unified Dev running?")
-            return Exit.cannotReachUnifiedDev
+            complain("bridge could not reach UplinkDev on \(socketPath). Is UplinkDev running?")
+            return Exit.cannotReachUplinkDev
         }
 
         var iterator = connection.lines.makeAsyncIterator()
@@ -42,13 +42,13 @@ public enum BridgeShim {
         connection.writeLine(String(decoding: data, as: UTF8.self))
 
         guard let reply = await iterator.next() else {
-            complain("Unified Dev closed the bridge without answering. Quit and reopen Unified Dev.")
+            complain("UplinkDev closed the bridge without answering. Quit and reopen UplinkDev.")
             connection.close()
-            return Exit.cannotReachUnifiedDev
+            return Exit.cannotReachUplinkDev
         }
         let welcome = (reply.data(using: .utf8)).flatMap { try? JSONDecoder().decode(BridgeWelcome.self, from: $0) }
         guard let welcome, welcome.accepted else {
-            complain(welcome?.problem ?? "Unified Dev refused the bridge connection.")
+            complain(welcome?.problem ?? "UplinkDev refused the bridge connection.")
             connection.close()
             return Exit.refused
         }
@@ -61,8 +61,8 @@ public enum BridgeShim {
         connection.close()
 
         guard shutdownAsked.wasAsked else {
-            complain("Unified Dev closed the bridge before answering. Quit and reopen Unified Dev, then try again.")
-            return Exit.cannotReachUnifiedDev
+            complain("UplinkDev closed the bridge before answering. Quit and reopen UplinkDev, then try again.")
+            return Exit.cannotReachUplinkDev
         }
         return Exit.ok
     }
@@ -94,7 +94,7 @@ public enum BridgeShim {
             ? "Neither was set"
             : "\(missing[0]) was not set"
         return """
-            bridge is launched by Unified Dev and takes \(BridgeProtocol.socketVariable) and \
+            bridge is launched by UplinkDev and takes \(BridgeProtocol.socketVariable) and \
             \(BridgeProtocol.tokenVariable) from its environment. \(absent), so there is \
             nothing to connect to.
             """

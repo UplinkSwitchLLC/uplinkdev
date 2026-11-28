@@ -20,7 +20,7 @@ public enum WorkspaceDiffTrouble: Error, Sendable, Equatable {
             return """
                 The worktree of the workspace with the id '\(workspaceID.rawValue)' is no longer on \
                 disk, so there are no changes to read. Retrying will not help; the owner can restore \
-                or archive it in Unified Dev.
+                or archive it in UplinkDev.
                 """
 
         case .pathNotText:
@@ -51,17 +51,17 @@ public enum WorkspaceDiffTrouble: Error, Sendable, Equatable {
 
         case let .gitFailed(workspaceID, message):
             return """
-                Unified Dev could not read the changes in the workspace with the id \
+                UplinkDev could not read the changes in the workspace with the id \
                 '\(workspaceID.rawValue)' from git: \(message)
                 """
 
         case .unexplained(let message):
-            return "Unified Dev could not complete workspace_diff: \(message)"
+            return "UplinkDev could not complete workspace_diff: \(message)"
         }
     }
 
     var sentenceAcrossProfiles: String {
         guard case .gitFailed(let workspaceID, _) = self else { return sentence }
-        return "Unified Dev could not read the changes in the workspace with the id '\(workspaceID.rawValue)' from git."
+        return "UplinkDev could not read the changes in the workspace with the id '\(workspaceID.rawValue)' from git."
     }
 }

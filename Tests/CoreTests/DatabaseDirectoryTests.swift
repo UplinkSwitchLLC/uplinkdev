@@ -10,33 +10,33 @@ struct DatabaseDirectoryTests {
 
     @Test("the real app keeps the directory its data is already in")
     func theRealApp() {
-        #expect(name(Store.primaryBundleIdentifier) == "Unified Dev")
-        #expect(Store.primaryBundleIdentifier == "io.akira.unifieddev")
+        #expect(name(Store.primaryBundleIdentifier) == "UplinkDev")
+        #expect(Store.primaryBundleIdentifier == "com.uplinkswitch.uplinkdev")
     }
 
     @Test("the dev copy lands where dev-build.sh already points it")
     func theDevCopy() {
-        #expect(name(Store.devBundleIdentifier) == "Unified Dev (Dev)")
-        #expect(Store.devBundleIdentifier == "io.akira.unifieddev.dev")
+        #expect(name(Store.devBundleIdentifier) == "UplinkDev (Dev)")
+        #expect(Store.devBundleIdentifier == "com.uplinkswitch.uplinkdev.dev")
     }
 
     @Test("a binary in no bundle gets a directory that says so")
     func unbundled() {
-        #expect(name(nil) == "Unified Dev (unbundled)")
-        #expect(name("") == "Unified Dev (unbundled)")
+        #expect(name(nil) == "UplinkDev (unbundled)")
+        #expect(name("") == "UplinkDev (unbundled)")
     }
 
     @Test("any other bundle is named after itself rather than sharing")
     func someOtherBundle() {
-        #expect(name("io.akira.unifieddev.snapshot") == "Unified Dev (io.akira.unifieddev.snapshot)")
-        #expect(name("com.apple.dt.xctest.tool") == "Unified Dev (com.apple.dt.xctest.tool)")
+        #expect(name("com.uplinkswitch.uplinkdev.snapshot") == "UplinkDev (com.uplinkswitch.uplinkdev.snapshot)")
+        #expect(name("com.apple.dt.xctest.tool") == "UplinkDev (com.apple.dt.xctest.tool)")
     }
 
     @Test("no two identities share a directory")
     func noneCollide() {
         let identifiers: [String?] = [
             Store.primaryBundleIdentifier, Store.devBundleIdentifier,
-            "io.akira.unifieddev.snapshot", "io.akira.unifieddever", nil,
+            "com.uplinkswitch.uplinkdev.snapshot", "com.uplinkswitch.uplinkdever", nil,
         ]
         let names = identifiers.map(name)
         #expect(Set(names).count == names.count)
@@ -44,9 +44,9 @@ struct DatabaseDirectoryTests {
 
     @Test("a near miss on the identifier is not a match")
     func aNearMissIsNotAMatch() {
-        #expect(name("io.akira.unifieddev.dev.extra") != "Unified Dev")
-        #expect(name("io.akira.unifieddev.dev.extra") != "Unified Dev (Dev)")
-        #expect(name("io.akira.unifieddever") != "Unified Dev")
-        #expect(name("COM.EXAMPLE.UNIFIEDDEV") != "Unified Dev")
+        #expect(name("com.uplinkswitch.uplinkdev.dev.extra") != "UplinkDev")
+        #expect(name("com.uplinkswitch.uplinkdev.dev.extra") != "UplinkDev (Dev)")
+        #expect(name("com.uplinkswitch.uplinkdever") != "UplinkDev")
+        #expect(name("COM.EXAMPLE.UPLINKDEV") != "UplinkDev")
     }
 }

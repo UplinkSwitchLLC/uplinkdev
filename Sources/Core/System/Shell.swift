@@ -79,7 +79,7 @@ public enum Shell {
         variables.removeValue(forKey: "NO_COLOR")
         variables["TERM"] = "xterm-256color"
         variables["COLORTERM"] = "truecolor"
-        variables["TERM_PROGRAM"] = "Unified Dev"
+        variables["TERM_PROGRAM"] = "UplinkDev"
         if variables["LANG"] == nil { variables["LANG"] = "en_US.UTF-8" }
         return variables.merging(extra) { _, requested in requested }
     }

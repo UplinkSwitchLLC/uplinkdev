@@ -31,6 +31,6 @@ enum BitbucketKeychainToken {
     }
 
     static func declined(in folder: URL = FileManager.default.temporaryDirectory) -> QuietMarker {
-        QuietMarker(named: "unified-dev-bitbucket-keychain-declined", period: 60 * 60, in: folder)
+        QuietMarker(named: "uplinkdev-bitbucket-keychain-declined", period: 60 * 60, in: folder)
     }
 }

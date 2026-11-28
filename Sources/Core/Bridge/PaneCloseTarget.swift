@@ -15,7 +15,7 @@ public enum PaneCloseTarget: Sendable, Equatable {
         guard let word = raw?.trimmingCharacters(in: .whitespaces), !word.isEmpty else { return .success(.focused) }
         if word == canvasWord { return .success(.canvas) }
         guard let kind = PaneKind(rawValue: word) else {
-            return .failure(PaneRefusal("Unified Dev has no pane called '\(word)'. It closes \(kindList)."))
+            return .failure(PaneRefusal("UplinkDev has no pane called '\(word)'. It closes \(kindList)."))
         }
         return .success(.pane(kind))
     }

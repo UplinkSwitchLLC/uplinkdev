@@ -16,7 +16,7 @@ public enum BrowserAgentOutcome {
             return .failure(
                 PaneRefusal(
                     "\(named) is not on the page any more. The page changed between the snapshot "
-                        + "and this call, so Unified Dev did nothing. Take another "
+                        + "and this call, so UplinkDev did nothing. Take another "
                         + "browser_snapshot and point at the element again."
                 )
             )
@@ -24,7 +24,7 @@ public enum BrowserAgentOutcome {
             return .failure(
                 PaneRefusal(
                     "\(named) will not take this: the page has it disabled or read only, so "
-                        + "Unified Dev did nothing rather than pretending to.\(said)"
+                        + "UplinkDev did nothing rather than pretending to.\(said)"
                 )
             )
         case "unwritable":
@@ -38,8 +38,8 @@ public enum BrowserAgentOutcome {
         case "unknown":
             return .failure(
                 PaneRefusal(
-                    "Unified Dev does not know how to send that key to a page, although it "
-                        + "accepted the name. This is a fault in Unified Dev rather than in the "
+                    "UplinkDev does not know how to send that key to a page, although it "
+                        + "accepted the name. This is a fault in UplinkDev rather than in the "
                         + "page: tell the person, and use browser_click instead."
                 )
             )
@@ -114,7 +114,7 @@ public enum BrowserAgentOutcome {
         guard answer.count > 3, answer[3] == "password" else {
             return "Filled \(named) with \(held) characters."
         }
-        return "Filled \(named) with \(held) characters. Unified Dev does not read a password "
+        return "Filled \(named) with \(held) characters. UplinkDev does not read a password "
             + "field back, so the length is the whole of this answer."
     }
 
@@ -130,7 +130,7 @@ public enum BrowserAgentOutcome {
     }
 
     private static let unreadable =
-        "That page did not answer, so Unified Dev cannot say whether it acted. It may have "
+        "That page did not answer, so UplinkDev cannot say whether it acted. It may have "
             + "navigated while the script was running. Take another browser_snapshot and look "
             + "before trying again."
 }
@@ -143,7 +143,7 @@ public enum BrowserWaitReading: Sendable, Equatable {
     public static let pollMilliseconds = 100
 
     public static let sentence =
-        "That page did not answer browser_wait, so Unified Dev cannot say whether it settled. It "
+        "That page did not answer browser_wait, so UplinkDev cannot say whether it settled. It "
             + "may have navigated while the wait was running. Call browser_read, and take a "
             + "browser_snapshot before acting on it again."
 }

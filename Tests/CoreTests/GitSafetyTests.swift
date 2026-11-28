@@ -210,7 +210,7 @@ struct GitSafetyTests {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }
 
-        let path = TestScratch.unique("unifieddev-wt")
+        let path = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: path, branch: "dirty", base: "main")
         try TempRepo(existing: path).write("README.md", "changed\n")
 
@@ -288,7 +288,7 @@ struct GitSafetyTests {
         await #expect(throws: ShellError.self) {
             _ = try await Git.changedFiles(worktree: repo.path, base: "--all")
         }
-        let never = TestScratch.unique("unifieddev-never")
+        let never = TestScratch.unique("uplinkdev-never")
         await #expect(throws: ShellError.self) {
             try await Git.addWorktree(
                 repo: repo.path, path: never, branch: "--mirror", base: "main"
@@ -310,7 +310,7 @@ struct GitSafetyTests {
         try repo.write("before.txt", "a\nb\nc\n")
         try await repo.commit("awkward paths")
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "awkward", base: "main")
 
         let workspace = TempRepo(existing: worktree)
@@ -347,7 +347,7 @@ struct GitSafetyTests {
         try repo.write("old-name.txt", "unchanged content\n")
         try await repo.commit("add")
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "moved", base: "main")
         try await Shell.check("git", ["mv", "old-name.txt", "new-name.txt"], cwd: worktree)
 
@@ -365,7 +365,7 @@ struct GitSafetyTests {
         try repo.write("doomed.txt", "goodbye\n")
         try await repo.commit("add")
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "deleting", base: "main")
 
         try await Shell.check("git", ["rm", "-q", "doomed.txt"], cwd: worktree)
@@ -419,7 +419,7 @@ struct GitSafetyTests {
 
     @Test("a directory that is not a repository surfaces an error")
     func brokenRepositoryThrows() async throws {
-        let plain = TestScratch.unique("unifieddev-plain")
+        let plain = TestScratch.unique("uplinkdev-plain")
         try FileManager.default.createDirectory(atPath: plain, withIntermediateDirectories: true)
 
         await #expect(throws: ShellError.self) {
@@ -429,7 +429,7 @@ struct GitSafetyTests {
 
     @Test("a folder git does not recognise as a worktree is said to be uncheckable in our own words")
     func aFolderThatIsNotAWorktreeIsSaidSo() async throws {
-        let plain = TestScratch.unique("unifieddev-not-a-worktree")
+        let plain = TestScratch.unique("uplinkdev-not-a-worktree")
         try FileManager.default.createDirectory(atPath: plain, withIntermediateDirectories: true)
 
         let refused = await #expect(throws: ShellError.self) {
@@ -441,7 +441,7 @@ struct GitSafetyTests {
     }
 
     private func makeBareRemote(for repo: TempRepo) async throws -> String {
-        let remote = TestScratch.unique("unifieddev-remote") + ".git"
+        let remote = TestScratch.unique("uplinkdev-remote") + ".git"
         try await Shell.check("git", ["init", "-q", "--bare", remote])
         try await Shell.check("git", ["remote", "add", "origin", remote], cwd: repo.path)
         return remote
@@ -450,7 +450,7 @@ struct GitSafetyTests {
     private func commit(in worktree: String, message: String) async throws {
         try await Shell.check("git", ["add", "-A"], cwd: worktree)
         try await Shell.check("git", [
-            "-c", "user.email=test@unifieddev.local", "-c", "user.name=Unified Dev Test",
+            "-c", "user.email=test@uplinkdev.local", "-c", "user.name=UplinkDev Test",
             "-c", "commit.gpgsign=false",
             "commit", "-q", "-m", message,
         ], cwd: worktree)

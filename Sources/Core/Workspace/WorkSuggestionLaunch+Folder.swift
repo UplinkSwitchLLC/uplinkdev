@@ -14,7 +14,7 @@ extension WorkSuggestionLaunch {
             }
             return await admit(path, profileID: profile, with: manager)
         } catch {
-            return .failure(WorkSuggestionRefusal("Unified Dev could not read this suggestion: \(error.readableMessage)"))
+            return .failure(WorkSuggestionRefusal("UplinkDev could not read this suggestion: \(error.readableMessage)"))
         }
     }
 
@@ -37,7 +37,7 @@ extension WorkSuggestionLaunch {
                 return .success(project)
             } catch {
                 return .failure(WorkSuggestionRefusal(
-                    "Unified Dev could not add \(root) as a project: \(error.readableMessage)"
+                    "UplinkDev could not add \(root) as a project: \(error.readableMessage)"
                 ))
             }
         case .refuse(let refusal):

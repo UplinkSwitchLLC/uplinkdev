@@ -7,7 +7,7 @@ public enum GitHubLogin: Sendable, Hashable {
 
     public static let directoryVariable = "GH_CONFIG_DIR"
     public static let tokenVariables = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"]
-    public static let signedOutToken = "unified-dev-profile-signed-out"
+    public static let signedOutToken = "uplinkdev-profile-signed-out"
 
     public var directory: URL? {
         switch self {

@@ -204,15 +204,15 @@ struct WorkspaceCheckoutTests {
 
     @Test("a branch of the same name in another project is not this project's branch")
     func doesNotReachIntoAnotherProject() {
-        let mine = RepoID("unifieddev")
+        let mine = RepoID("uplinkdev")
         let theirs = RepoID("beacon")
         let elsewhere = Workspace(
             repoID: theirs, name: "Beacon develop", branch: "develop",
             path: "/tmp/beacon", baseBranch: "main"
         )
         let here = Workspace(
-            repoID: mine, name: "Unified Dev develop", branch: "develop",
-            path: "/tmp/unifieddev", baseBranch: "main"
+            repoID: mine, name: "UplinkDev develop", branch: "develop",
+            path: "/tmp/uplinkdev", baseBranch: "main"
         )
 
         #expect(
@@ -223,7 +223,7 @@ struct WorkspaceCheckoutTests {
         #expect(
             WorkspaceCheckoutPlan.workspaceHolding(
                 branch: "develop", in: mine, among: [elsewhere, here]
-            )?.name == "Unified Dev develop"
+            )?.name == "UplinkDev develop"
         )
         #expect(
             WorkspaceCheckoutPlan.workspaceHolding(

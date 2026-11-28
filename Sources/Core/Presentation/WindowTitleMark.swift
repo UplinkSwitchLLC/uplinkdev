@@ -1,7 +1,7 @@
 import Foundation
 
 public enum WindowTitleMark {
-    public static let defaultTitle = "Unified Dev"
+    public static let defaultTitle = "UplinkDev"
 
     public static var prefix: String {
         prefix(info: Bundle.main.infoDictionary)

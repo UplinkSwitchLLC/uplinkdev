@@ -49,7 +49,7 @@ public struct WorkSuggestionLaunch: Sendable {
             case .claimed(let claimed): suggestion = claimed
             }
         } catch {
-            return .refused("Unified Dev could not read this suggestion: \(error.readableMessage)")
+            return .refused("UplinkDev could not read this suggestion: \(error.readableMessage)")
         }
 
         let result: Result<WorkSuggestion.State, WorkSuggestionRefusal>
@@ -91,7 +91,7 @@ public struct WorkSuggestionLaunch: Sendable {
     }
 
     private static func unrecorded(_ error: any Error) -> String {
-        "Unified Dev could not record what became of this suggestion: \(error.readableMessage)"
+        "UplinkDev could not record what became of this suggestion: \(error.readableMessage)"
     }
 
     private func newWorkspace(
@@ -137,7 +137,7 @@ public struct WorkSuggestionLaunch: Sendable {
         }
         do {
             guard let caller = try await store.session(id: suggestion.sessionID) else {
-                return .failure(WorkSuggestionRefusal("The chat this suggestion came from is no longer in Unified Dev."))
+                return .failure(WorkSuggestionRefusal("The chat this suggestion came from is no longer in UplinkDev."))
             }
             let crew = try await store.crew(inWorkspace: workspaceID)
             let name = CrewNaming.free(for: suggestion.title, existing: Set(crew.map(\.title)))
@@ -153,7 +153,7 @@ public struct WorkSuggestionLaunch: Sendable {
                 return .success(.startedHere(member?.id ?? SessionID(""), name: named))
             }
         } catch {
-            return .failure(WorkSuggestionRefusal("Unified Dev could not read this workspace's chats: \(error.readableMessage)"))
+            return .failure(WorkSuggestionRefusal("UplinkDev could not read this workspace's chats: \(error.readableMessage)"))
         }
     }
 
@@ -173,7 +173,7 @@ public struct WorkSuggestionLaunch: Sendable {
             }
             return .success(try await Self.shown(project, store: store))
         } catch {
-            return .failure(WorkSuggestionRefusal("Unified Dev could not read its projects: \(error.readableMessage)"))
+            return .failure(WorkSuggestionRefusal("UplinkDev could not read its projects: \(error.readableMessage)"))
         }
     }
 
@@ -186,13 +186,13 @@ public struct WorkSuggestionLaunch: Sendable {
                   let workspace = try await store.workspace(id: workspaceID),
                   let repo = try await store.repo(id: workspace.repoID)
             else {
-                return .failure(WorkSuggestionRefusal("The workspace this suggestion came from is no longer in Unified Dev."))
+                return .failure(WorkSuggestionRefusal("The workspace this suggestion came from is no longer in UplinkDev."))
             }
             return .success(repo)
 
         case .project(let repoID):
             guard let repo = try await store.repo(id: repoID) else {
-                return .failure(WorkSuggestionRefusal("That project is no longer in Unified Dev. Add it again, then start this from here."))
+                return .failure(WorkSuggestionRefusal("That project is no longer in UplinkDev. Add it again, then start this from here."))
             }
             return .success(repo)
 

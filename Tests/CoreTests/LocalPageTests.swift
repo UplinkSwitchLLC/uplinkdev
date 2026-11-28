@@ -113,9 +113,9 @@ struct LocalPageTests {
     func refusesASiblingWithTheSamePrefix() throws {
         let parent = try makeRoot()
         defer { try? FileManager.default.removeItem(at: parent) }
-        let root = parent.appendingPathComponent("unifieddev", isDirectory: true)
+        let root = parent.appendingPathComponent("uplinkdev", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let sibling = try write("unifieddev-old/index.html", in: parent)
+        let sibling = try write("uplinkdev-old/index.html", in: parent)
 
         #expect(LocalPage.fileURL(from: sibling.absoluteString, root: root.path) == nil)
     }

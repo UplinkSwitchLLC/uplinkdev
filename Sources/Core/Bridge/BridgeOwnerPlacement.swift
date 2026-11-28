@@ -7,11 +7,11 @@ public enum BridgeOwnerPlacement {
             return nil
         }
         return """
-            This is the owner's own registration of Unified Dev, and it was started inside the \
-            Unified Dev workspace '\(workspace.name)' at \(workspace.path). An agent working in a \
-            workspace uses the bridge Unified Dev gives that workspace, not the owner's, so this \
+            This is the owner's own registration of UplinkDev, and it was started inside the \
+            UplinkDev workspace '\(workspace.name)' at \(workspace.path). An agent working in a \
+            workspace uses the bridge UplinkDev gives that workspace, not the owner's, so this \
             connection was refused. To use the owner's tools, run the client from a directory \
-            outside Unified Dev's workspaces.
+            outside UplinkDev's workspaces.
             """
     }
 

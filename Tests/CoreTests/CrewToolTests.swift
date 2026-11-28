@@ -20,9 +20,9 @@ struct CrewToolTests {
 
     private func fixture(_ label: String) async throws -> Fixture {
         let store = try makeTestStore(label)
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await store.upsert(Workspace(
-            repoID: repo.id, name: "crew", branch: "unifieddev/crew",
+            repoID: repo.id, name: "crew", branch: "uplinkdev/crew",
             path: TestScratch.unique("worktree"), baseBranch: "main"
         ))
         let orchestrator = try await store.upsert(Session(
@@ -140,7 +140,7 @@ struct CrewToolTests {
         #expect(!BridgeToolbox.standard.tools(for: .owner).map(\.name).contains("agent_list"))
     }
 
-    @Test("Unified Dev answers its own permission question about all four")
+    @Test("UplinkDev answers its own permission question about all four")
     func selfApproved() {
         for name in ["agent_start", "agent_say", "agent_list", "agent_stop"] {
             #expect(BridgeToolApproval.isSelfApproved(
@@ -206,7 +206,7 @@ struct CrewToolTests {
         #expect(stop.contains("ends that agent if it is still running"))
         #expect(stop.contains("takes its row out of the owner's sidebar"))
         #expect(stop.contains("frees its name"))
-        #expect(stop.contains("its conversation stays in Unified Dev for the owner to read"))
+        #expect(stop.contains("its conversation stays in UplinkDev for the owner to read"))
         #expect(stop.contains("finish with an agent and not only how you interrupt one"))
     }
 

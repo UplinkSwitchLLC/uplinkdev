@@ -246,7 +246,7 @@ public actor ACPRunner: SessionRunner {
             executable: AgentCatalog.executable(for: dialect.kind, override: stored),
             cwd: workspacePath,
             account: account,
-            clientName: "Unified Dev",
+            clientName: "UplinkDev",
             clientVersion: Self.clientVersion,
             environment: BitbucketCredentialHelper.environment(over: gitHub.everySignIn(appliedTo: Shell.environment())),
             model: wireModel,
@@ -577,7 +577,7 @@ public actor ACPRunner: SessionRunner {
     var transcriptWasRemoved: Bool { trouble.hasStopped }
 
     private static let log = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "io.akira.unifieddev",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.uplinkswitch.uplinkdev",
         category: "acp-runner"
     )
 }

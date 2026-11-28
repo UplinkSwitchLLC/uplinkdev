@@ -53,7 +53,7 @@ struct WorktreeWatcherTests {
     @Test("a write inside a watched directory wakes the watcher", .timeLimit(.minutes(1)))
     func reportsARealWrite() async throws {
         let root = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("unifieddev-watcher-\(UUID().uuidString)")
+            .appendingPathComponent("uplinkdev-watcher-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 

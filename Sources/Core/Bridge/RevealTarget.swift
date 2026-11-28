@@ -136,18 +136,18 @@ public enum RevealChoice {
     }
 
     private static func sentence(for workspace: Workspace, projects: [Repo]) -> String {
-        "Unified Dev is showing \(workspace.name) in \(projectName(workspace, projects: projects))."
+        "UplinkDev is showing \(workspace.name) in \(projectName(workspace, projects: projects))."
     }
 
     private static func homeSentence(_ filter: HomeFilter, project: Repo?) -> String {
         var clauses = ["showing \(filter.scope.label(searching: false))"]
         if let project { clauses.append("in \(project.name)") }
         if !filter.query.isEmpty { clauses.append("matching '\(filter.query)'") }
-        return "Unified Dev is on Home, " + clauses.joined(separator: ", ") + "."
+        return "UplinkDev is on Home, " + clauses.joined(separator: ", ") + "."
     }
 
     private static func projectName(_ workspace: Workspace, projects: [Repo]) -> String {
-        projects.first { $0.id == workspace.repoID }?.name ?? "a project Unified Dev no longer has"
+        projects.first { $0.id == workspace.repoID }?.name ?? "a project UplinkDev no longer has"
     }
 
     static func list(_ names: [String]) -> String { BridgeWorkspaceLookup.list(names) }

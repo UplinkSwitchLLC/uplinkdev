@@ -21,7 +21,7 @@ struct SessionGrantsTests {
     }
 
     private static func project(_ store: Store) async throws -> (repo: Repo, workspace: Workspace) {
-        let repo = try await store.upsert(Repo(name: "Unified Dev", path: "/tmp/unifieddev-\(newID())"))
+        let repo = try await store.upsert(Repo(name: "UplinkDev", path: "/tmp/uplinkdev-\(newID())"))
         let workspace = try await store.upsert(Workspace(
             repoID: repo.id, name: "w", branch: "b", path: "/tmp/w-\(newID())", baseBranch: "main"
         ))

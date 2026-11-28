@@ -54,7 +54,7 @@ public enum AgentAccountEnvironment {
 
     public static func strippedNotice(_ names: [String]) -> String? {
         guard !names.isEmpty else { return nil }
-        return "Unified Dev cleared \(names.joined(separator: ", ")) from this chat's environment, "
+        return "UplinkDev cleared \(names.joined(separator: ", ")) from this chat's environment, "
             + "because those variables can send the agent to an account other than the one you chose."
     }
 
@@ -76,7 +76,7 @@ public enum AgentAccountEnvironment {
     }
 
     public static let listingFailure =
-        "Unified Dev could not list the variables to clear, so it did not start the agent."
+        "UplinkDev could not list the variables to clear, so it did not start the agent."
 
     public static let shellUnsets = "\"$@\""
 

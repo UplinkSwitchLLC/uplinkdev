@@ -46,7 +46,7 @@ public struct PaneListTool: BridgeToolHandling {
         }
         guard let census = await census(workspaceID) else {
             return .failure(
-                "That workspace is not open in Unified Dev any more, so there is nothing to list."
+                "That workspace is not open in UplinkDev any more, so there is nothing to list."
             )
         }
         return .json(census.json)

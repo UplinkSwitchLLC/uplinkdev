@@ -79,7 +79,7 @@ public actor FileIconPackInstaller {
         var errorDescription: String? {
             switch self {
             case .invalidArchive: "The download does not contain a valid icon theme. Please try again."
-            case .builtInPack: "Unified Dev's default icons do not need to be downloaded."
+            case .builtInPack: "UplinkDev's default icons do not need to be downloaded."
             }
         }
     }

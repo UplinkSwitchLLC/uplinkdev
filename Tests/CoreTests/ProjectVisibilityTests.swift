@@ -5,27 +5,27 @@ import Testing
 @Suite("Hidden projects")
 struct ProjectVisibilityTests {
     private let ember = Repo(name: "ember", path: "/Users/me/dev/ember", sortOrder: 0)
-    private let unifieddev = Repo(name: "unifieddev", path: "/Users/me/dev/unifieddev", sortOrder: 1, hidden: true)
+    private let uplinkdev = Repo(name: "uplinkdev", path: "/Users/me/dev/uplinkdev", sortOrder: 1, hidden: true)
     private let site = Repo(name: "site", path: "/Users/me/dev/site", sortOrder: 2)
 
     @Test("a hidden project is left out of the list unless it is asked for")
     func filtering() {
-        #expect(ProjectVisibility.listed([ember, unifieddev, site], showingHidden: false).map(\.name)
+        #expect(ProjectVisibility.listed([ember, uplinkdev, site], showingHidden: false).map(\.name)
             == ["ember", "site"])
-        #expect(ProjectVisibility.listed([ember, unifieddev, site], showingHidden: true).map(\.name)
-            == ["ember", "unifieddev", "site"])
+        #expect(ProjectVisibility.listed([ember, uplinkdev, site], showingHidden: true).map(\.name)
+            == ["ember", "uplinkdev", "site"])
     }
 
     @Test("shown hidden projects keep their place in the order rather than sinking")
     func orderIsUntouched() {
-        let shown = ProjectVisibility.listed([ember, unifieddev, site], showingHidden: true)
+        let shown = ProjectVisibility.listed([ember, uplinkdev, site], showingHidden: true)
 
-        #expect(shown.map(\.id) == [ember.id, unifieddev.id, site.id])
+        #expect(shown.map(\.id) == [ember.id, uplinkdev.id, site.id])
     }
 
     @Test("the count is what the toggle says out loud")
     func counting() {
-        #expect(ProjectVisibility.hiddenCount([ember, unifieddev, site]) == 1)
+        #expect(ProjectVisibility.hiddenCount([ember, uplinkdev, site]) == 1)
         #expect(ProjectVisibility.hiddenCount([ember, site]) == 0)
         #expect(ProjectVisibility.toggleTitle(hiddenCount: 1) == "Show 1 hidden project")
         #expect(ProjectVisibility.toggleTitle(hiddenCount: 4) == "Show 4 hidden projects")
@@ -98,7 +98,7 @@ struct HiddenProjectStoreTests {
 struct ProjectReturnTests {
     @Test("a hidden project comes back and a showing one is left where it is")
     func theRule() {
-        let hidden = Repo(name: "unifieddev", path: "/Users/me/dev/unifieddev", hidden: true)
+        let hidden = Repo(name: "uplinkdev", path: "/Users/me/dev/uplinkdev", hidden: true)
         let showing = Repo(name: "ember", path: "/Users/me/dev/ember")
 
         #expect(ProjectVisibility.comesBack(hidden))
@@ -118,11 +118,11 @@ struct ProjectReturnStoreTests {
         let store = try makeTestStore("comes-back")
         let manager = WorkspaceManager(store: store)
         let project = try await store.upsert(
-            Repo(name: "unifieddev", path: "/tmp/unifieddev", sortOrder: 3, hidden: true)
+            Repo(name: "uplinkdev", path: "/tmp/uplinkdev", sortOrder: 3, hidden: true)
         )
         _ = try await store.update(repoID: project.id) {
-            $0.name = "Unified Dev"
-            $0.iconPath = "/tmp/unifieddev/icon.png"
+            $0.name = "UplinkDev"
+            $0.iconPath = "/tmp/uplinkdev/icon.png"
             $0.iconSource = .chosen
         }
 
@@ -130,8 +130,8 @@ struct ProjectReturnStoreTests {
 
         let stored = try #require(try await store.repo(id: project.id))
         #expect(!stored.hidden)
-        #expect(stored.name == "Unified Dev")
-        #expect(stored.iconPath == "/tmp/unifieddev/icon.png")
+        #expect(stored.name == "UplinkDev")
+        #expect(stored.iconPath == "/tmp/uplinkdev/icon.png")
         #expect(stored.sortOrder == 3)
     }
 

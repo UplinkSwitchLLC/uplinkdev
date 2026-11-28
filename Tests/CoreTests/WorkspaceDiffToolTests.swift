@@ -28,7 +28,7 @@ struct WorkspaceDiffToolTests {
         try repo.write("shared.txt", "one\nTWO\nthree\n")
         try repo.write("untracked.txt", "fresh\n")
 
-        let project = try await store.upsert(Repo(name: "unifieddev", path: repo.path))
+        let project = try await store.upsert(Repo(name: "uplinkdev", path: repo.path))
         let workspace = try await store.upsert(Workspace(
             repoID: project.id, name: "Feature", branch: "feature", path: repo.path, baseBranch: "main"
         ))
@@ -67,7 +67,7 @@ struct WorkspaceDiffToolTests {
         #expect(answer["branch"] == .string("feature"))
         #expect(answer["base_branch"] == .string("main"))
         #expect(answer["workspace_id"] == .string(f.workspace.id.rawValue))
-        #expect(answer["project"] == .string("unifieddev"))
+        #expect(answer["project"] == .string("uplinkdev"))
 
         let files = try #require(answer["files"]?.arrayValue)
         #expect(files.map { $0["path"] } == [.string("committed.txt"), .string("shared.txt"), .string("untracked.txt")])
@@ -141,7 +141,7 @@ struct WorkspaceDiffToolTests {
     @Test("a workspace whose worktree has gone, and an archived one, are refused in sentences")
     func goneAndArchived() async throws {
         let store = try makeTestStore("diff-gone")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let missing = try await store.upsert(Workspace(
             repoID: repo.id, name: "Missing", branch: "b", path: TestScratch.unique("never-made"), baseBranch: "main"
         ))

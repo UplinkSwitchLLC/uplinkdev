@@ -103,13 +103,13 @@ public enum ArchiveDeletionOutcome: Sendable, Hashable {
         case .deleted: return nil
         case let .refused(complaint):
             return """
-                Unified Dev could not delete those archived workspaces, so they are all still here \
+                UplinkDev could not delete those archived workspaces, so they are all still here \
                 and nothing has been freed.
 
                 No worktree and no branch was involved: this is the database refusing to write, \
                 and it will refuse the next attempt the same way.
 
-                Quit Unified Dev and open it again, and if it happens a second time the database itself \
+                Quit UplinkDev and open it again, and if it happens a second time the database itself \
                 needs looking at.
 
                 The database said: \(complaint)
@@ -136,9 +136,9 @@ public struct ArchiveDeletion: Sendable, Hashable {
 
     public var title: String {
         if let only = footprints.first, footprints.count == 1 {
-            return "Delete everything Unified Dev kept about \u{201C}\(only.workspace.name)\u{201D}?"
+            return "Delete everything UplinkDev kept about \u{201C}\(only.workspace.name)\u{201D}?"
         }
-        return "Delete everything Unified Dev kept about \(Self.count(footprints.count, "archived workspace"))?"
+        return "Delete everything UplinkDev kept about \(Self.count(footprints.count, "archived workspace"))?"
     }
 
     public var summary: String {
@@ -147,7 +147,7 @@ public struct ArchiveDeletion: Sendable, Hashable {
         return """
         \(subject) already lost \(pronoun) worktree when \(footprints.count == 1 ? "it was" : "they were") \
         archived, and that could be undone as long as the branch survived. This cannot. It removes \
-        the record from Unified Dev\u{2019}s database, and there is nothing anywhere else that holds a copy.
+        the record from UplinkDev\u{2019}s database, and there is nothing anywhere else that holds a copy.
         """
     }
 

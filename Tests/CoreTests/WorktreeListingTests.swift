@@ -9,11 +9,11 @@ struct WorktreeListingTests {
         HEAD 67bfc360dad6fea4dcecb3964c027b0800bb0801
         branch refs/heads/main
 
-        worktree /Users/freek/unifieddev/workspaces/there-there/freekmurze-mawson-sea
+        worktree /Users/freek/uplinkdev/workspaces/there-there/freekmurze-mawson-sea
         HEAD ba5d665bd1d21692e8bd4c24e59bd74889d58338
         branch refs/heads/freekmurze/review-changes
 
-        worktree /Users/freek/unifieddev/workspaces/there-there/freekmurze-molucca-sea
+        worktree /Users/freek/uplinkdev/workspaces/there-there/freekmurze-molucca-sea
         HEAD ba5d665bd1d21692e8bd4c24e59bd74889d58338
         branch refs/heads/freekmurze/review-repo-changes
 
@@ -31,16 +31,16 @@ struct WorktreeListingTests {
 
         """
 
-    static let unifieddev = """
-        worktree /Users/freek/dev/code/unifieddev
+    static let uplinkdev = """
+        worktree /Users/freek/dev/code/uplinkdev
         HEAD 7c28676194979a756ff1ec3987b75bf9e6eb1e04
         branch refs/heads/feat/quick-prompt-icon-picker
 
-        worktree /Users/freek/dev/code/unifieddev/.claude/worktrees/agent-a027934bc60df6d12
+        worktree /Users/freek/dev/code/uplinkdev/.claude/worktrees/agent-a027934bc60df6d12
         HEAD 97c58990967b1f091feac9de1d019b28edabcbca
         branch refs/heads/docs/audit-fixes
 
-        worktree /Users/freek/dev/code/unifieddev/.claude/worktrees/agent-a2f34e223cc574ba6
+        worktree /Users/freek/dev/code/uplinkdev/.claude/worktrees/agent-a2f34e223cc574ba6
         HEAD 4d885856a5ee18427ed0d771bbf6b76c116dfcc2
         branch refs/heads/swiftlint
         locked claude agent agent-a2f34e223cc574ba6 (pid 2545 start Mon Aug 24 13:40:21 2026)
@@ -66,7 +66,7 @@ struct WorktreeListingTests {
 
     @Test("a locked worktree carries its reason and still holds its branch")
     func readsALockedWorktree() {
-        let entries = WorktreeListing.parse(Self.unifieddev)
+        let entries = WorktreeListing.parse(Self.uplinkdev)
         let locked = entries.first { $0.branch == "swiftlint" }
         #expect(locked?.isLocked == true)
         #expect(locked?.lockReason?.hasPrefix("claude agent agent-a2f34e223cc574ba6") == true)
@@ -76,7 +76,7 @@ struct WorktreeListingTests {
     @Test("bare, detached and prunable records are read for what they are")
     func readsTheAwkwardRecords() {
         let entries = WorktreeListing.parse("""
-            worktree /Users/freek/mirrors/unifieddev.git
+            worktree /Users/freek/mirrors/uplinkdev.git
             bare
 
             worktree /Users/freek/looking/at/a/tag
@@ -168,7 +168,7 @@ struct BranchHolderTests {
         WorktreeListing.parse(WorktreeListingTests.thereThere)
     }
 
-    @Test("a worktree Unified Dev did not make holds its branch just as firmly")
+    @Test("a worktree UplinkDev did not make holds its branch just as firmly")
     func seesAWorktreeFromAnotherApplication() {
         let holders = BranchHolder.byBranch(
             worktrees: thereThere,
@@ -183,7 +183,7 @@ struct BranchHolderTests {
         #expect(
             holders["freekmurze/review-repo-changes"]
                 == .otherWorktree(
-                    path: "/Users/freek/unifieddev/workspaces/there-there/freekmurze-molucca-sea"
+                    path: "/Users/freek/uplinkdev/workspaces/there-there/freekmurze-molucca-sea"
                 )
         )
         #expect(holders["nothing-has-this"] == nil)
@@ -203,7 +203,7 @@ struct BranchHolderTests {
         for path in [
             "/Users/freek/dev/code/there-there/",
             "/Users/freek/dev/code/./there-there",
-            "/Users/freek/dev/code/unifieddev/../there-there",
+            "/Users/freek/dev/code/uplinkdev/../there-there",
         ] {
             let holders = BranchHolder.byBranch(worktrees: thereThere, projectPath: path)
             #expect(holders["main"]?.isAppWorkspace == false)
@@ -230,7 +230,7 @@ struct BranchHolderTests {
     @Test("only this project's live workspaces supply a name")
     func namesOnlyLiveWorkspacesOfThisProject() {
         let mine = RepoID("there-there")
-        let theirs = RepoID("unifieddev")
+        let theirs = RepoID("uplinkdev")
         var archived = Workspace(
             repoID: mine, name: "Old", branch: "gone", path: "/tmp/a", baseBranch: "main"
         )

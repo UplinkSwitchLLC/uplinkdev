@@ -159,7 +159,7 @@ struct WorkspaceApplyNameTests {
         let notice = try #require(result.notice)
         #expect(notice.title == "The branch was not renamed")
         #expect(notice.reason.map(\.text).joined()
-            == "You are on my-own-branch now, which is not the branch Unified Dev created.")
+            == "You are on my-own-branch now, which is not the branch UplinkDev created.")
         #expect(notice.reason.filter(\.isMachine).map(\.text) == ["my-own-branch"])
     }
 

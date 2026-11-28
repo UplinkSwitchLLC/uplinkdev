@@ -103,7 +103,7 @@ public extension AgentKind {
     ) -> URL {
         let name = sessionID.rawValue.utf8.map { String(format: "%02x", $0) }.joined()
         let container = namespace.utf8.map { String(format: "%02x", $0) }.joined()
-        return base.appendingPathComponent("unifieddev-cli-status", isDirectory: true)
+        return base.appendingPathComponent("uplinkdev-cli-status", isDirectory: true)
             .appendingPathComponent(container, isDirectory: true)
             .appendingPathComponent(name + ".json")
     }

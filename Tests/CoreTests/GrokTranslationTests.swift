@@ -118,7 +118,7 @@ struct GrokTranslationTests {
         #expect(done.contains { if case .result(let result) = $0 { return !result.isError }; return false })
     }
 
-    @Test("a tool call maps onto Read and carries the path Unified Dev already looks for")
+    @Test("a tool call maps onto Read and carries the path UplinkDev already looks for")
     func toolCallMapsToRead() {
         var translation = ACPTranslation(context: ACPTranslation.Context(agentKind: .grok, model: "grok-4.6"))
         _ = translation.translate(.sessionReady(ACPSession(id: "sess-1")))
@@ -182,7 +182,7 @@ struct GrokTranslationTests {
         #expect(!result.isError)
     }
 
-    @Test("permission options map allow_once onto Unified Dev's once")
+    @Test("permission options map allow_once onto UplinkDev's once")
     func permissionOptions() {
         let request = ACPPermissionRequest(
             id: .number(3),
@@ -211,7 +211,7 @@ struct GrokTranslationTests {
         ) == "reject-once")
     }
 
-    @Test("reject_always without allow_always does not offer Unified Dev's persistent grant")
+    @Test("reject_always without allow_always does not offer UplinkDev's persistent grant")
     func rejectAlwaysDoesNotOfferAlwaysAllow() {
         let request = ACPPermissionRequest(
             id: .number(3),

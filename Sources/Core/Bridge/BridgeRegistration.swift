@@ -23,7 +23,7 @@ public struct BridgeAttachment: Sendable, Hashable {
 }
 
 public enum BridgeRegistration {
-    public static let serverName = "unifieddev-workspace-bridge"
+    public static let serverName = "uplinkdev-workspace-bridge"
 
     public static var ownerServerName: String {
         ownerServerName(forBundleIdentifier: Bundle.main.bundleIdentifier)
@@ -31,7 +31,7 @@ public enum BridgeRegistration {
 
     public static func ownerServerName(forBundleIdentifier identifier: String?) -> String {
         let slug = slugified(Store.databaseDirectoryName(forBundleIdentifier: identifier))
-        return slug.isEmpty ? "unifieddev" : slug
+        return slug.isEmpty ? "uplinkdev" : slug
     }
 
     static func slugified(_ value: String) -> String {

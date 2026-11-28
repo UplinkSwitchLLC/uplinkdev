@@ -7,20 +7,20 @@ struct SoftwareUpdateTests {
     private static let releaseJSON = """
     {
       "tag_name": "v1.5.0",
-      "html_url": "https://github.com/akira-foundation/unified-dev-swift/releases/tag/v1.5.0",
+      "html_url": "https://github.com/UplinkSwitchLLC/uplinkdev/releases/tag/v1.5.0",
       "body": "### Features\\n\\n- Something new",
       "prerelease": false,
       "draft": false,
       "assets": [
         {
-          "name": "unified_dev_1.5.0_aarch64.dmg",
-          "browser_download_url": "https://github.com/akira-foundation/unified-dev-swift/releases/download/v1.5.0/unified_dev_1.5.0_aarch64.dmg",
+          "name": "uplinkdev_1.5.0_aarch64.dmg",
+          "browser_download_url": "https://github.com/UplinkSwitchLLC/uplinkdev/releases/download/v1.5.0/uplinkdev_1.5.0_aarch64.dmg",
           "size": 9000,
           "digest": null
         },
         {
-          "name": "unified_dev_1.5.0_aarch64.zip",
-          "browser_download_url": "https://github.com/akira-foundation/unified-dev-swift/releases/download/v1.5.0/unified_dev_1.5.0_aarch64.zip",
+          "name": "uplinkdev_1.5.0_aarch64.zip",
+          "browser_download_url": "https://github.com/UplinkSwitchLLC/uplinkdev/releases/download/v1.5.0/uplinkdev_1.5.0_aarch64.zip",
           "size": 4096,
           "digest": "sha256:9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08"
         }
@@ -44,7 +44,7 @@ struct SoftwareUpdateTests {
         #expect(release.version.description == "1.5.0")
         #expect(release.notes.contains("Something new"))
         #expect(release.assets.count == 2)
-        #expect(release.asset(named: "unified_dev_1.5.0_aarch64.zip")?.size == 4096)
+        #expect(release.asset(named: "uplinkdev_1.5.0_aarch64.zip")?.size == 4096)
     }
 
     @Test("The asset digest is read as lowercase hex, and a missing one stays missing")
@@ -52,10 +52,10 @@ struct SoftwareUpdateTests {
         let release = try release()
 
         #expect(
-            release.asset(named: "unified_dev_1.5.0_aarch64.zip")?.sha256
+            release.asset(named: "uplinkdev_1.5.0_aarch64.zip")?.sha256
                 == "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
         )
-        #expect(release.asset(named: "unified_dev_1.5.0_aarch64.dmg")?.sha256 == nil)
+        #expect(release.asset(named: "uplinkdev_1.5.0_aarch64.dmg")?.sha256 == nil)
         #expect(GitHubRelease.sha256(fromDigest: "sha256:short") == nil)
         #expect(GitHubRelease.sha256(fromDigest: "md5:9f86d081") == nil)
     }
@@ -81,7 +81,7 @@ struct SoftwareUpdateTests {
             return
         }
         #expect(offered.version.description == "1.5.0")
-        #expect(asset.name == "unified_dev_1.5.0_aarch64.zip")
+        #expect(asset.name == "uplinkdev_1.5.0_aarch64.zip")
     }
 
     @Test("The same or an older release is not offered")
@@ -113,7 +113,7 @@ struct SoftwareUpdateTests {
 
     @Test("A release with no zip for this Mac is reported rather than installed")
     func missingAsset() throws {
-        let json = Self.releaseJSON.replacingOccurrences(of: "unified_dev_1.5.0_aarch64.zip", with: "unified_dev_1.5.0_x86_64.zip")
+        let json = Self.releaseJSON.replacingOccurrences(of: "uplinkdev_1.5.0_aarch64.zip", with: "uplinkdev_1.5.0_x86_64.zip")
         let release = try release(json)
         #expect(
             SoftwareUpdate.offer(for: release, currentVersion: try current("1.4.0"), skippedVersion: nil)
@@ -165,7 +165,7 @@ struct SoftwareUpdateTests {
     @Test("Only github.com over https is trusted for the release page and its downloads")
     func onlyGitHubURLsAreTrusted() throws {
         let foreignPage = Self.releaseJSON.replacingOccurrences(
-            of: "https://github.com/akira-foundation/unified-dev-swift/releases/tag/v1.5.0",
+            of: "https://github.com/UplinkSwitchLLC/uplinkdev/releases/tag/v1.5.0",
             with: "file:///Applications/Calculator.app"
         )
         #expect(throws: GitHubRelease.DecodingTrouble.unreadable) {
@@ -173,11 +173,11 @@ struct SoftwareUpdateTests {
         }
 
         let foreignAsset = Self.releaseJSON.replacingOccurrences(
-            of: "https://github.com/akira-foundation/unified-dev-swift/releases/download/v1.5.0/unified_dev_1.5.0_aarch64.zip",
-            with: "http://evil.example/unified_dev_1.5.0_aarch64.zip"
+            of: "https://github.com/UplinkSwitchLLC/uplinkdev/releases/download/v1.5.0/uplinkdev_1.5.0_aarch64.zip",
+            with: "http://evil.example/uplinkdev_1.5.0_aarch64.zip"
         )
         let release = try release(foreignAsset)
-        #expect(release.asset(named: "unified_dev_1.5.0_aarch64.zip") == nil)
+        #expect(release.asset(named: "uplinkdev_1.5.0_aarch64.zip") == nil)
         #expect(SoftwareUpdate.offer(for: release, currentVersion: try current("1.4.0"), skippedVersion: nil) == .missingAsset(release))
     }
 
@@ -197,7 +197,7 @@ struct SoftwareUpdateTests {
 
         #expect(SoftwareUpdate.interruptionTitle(runningCount: 1) == "An agent is still running")
         #expect(SoftwareUpdate.interruptionTitle(runningCount: 7) == "7 agents are still running")
-        #expect(detail.hasPrefix("Installing this update restarts Unified Dev. The turns they are in the middle of will not be finished"))
+        #expect(detail.hasPrefix("Installing this update restarts UplinkDev. The turns they are in the middle of will not be finished"))
         #expect(detail.contains("\u{2022} workspace 5"))
         #expect(!detail.contains("workspace 6"))
         #expect(detail.contains("and 2 more"))
@@ -216,7 +216,7 @@ struct SoftwareUpdateUnsavedEditsTests {
     func detail() {
         let paths = (1...7).map { "/repo/Sources/File\($0).swift" }
         let detail = SoftwareUpdate.unsavedEditsDetail(paths: paths)
-        #expect(detail.hasPrefix("Installing this update restarts Unified Dev, and edits that were not saved are lost."))
+        #expect(detail.hasPrefix("Installing this update restarts UplinkDev, and edits that were not saved are lost."))
         #expect(detail.contains("\u{2022} File5.swift"))
         #expect(!detail.contains("File6.swift"))
         #expect(!detail.contains("/repo"))

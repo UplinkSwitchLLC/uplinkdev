@@ -137,7 +137,7 @@ public struct CanvasRenderTool: BridgeToolHandling {
         let image = BridgeToolImage(png: rendered.png)
         guard !image.isTooLarge else {
             return .failure(
-                "That frame came out at \(image.data.count / 1_024) KB, which is more than Unified Dev will send "
+                "That frame came out at \(image.data.count / 1_024) KB, which is more than UplinkDev will send "
                     + "in one answer, and it could not be made smaller. Split it into smaller frames."
             )
         }
@@ -165,7 +165,7 @@ public struct CanvasRenderTool: BridgeToolHandling {
                 + "so the text in those fonts is drawn in the system font. \(CanvasFileText.isFromFile)"
         }
         if !rendered.skippedImages.isEmpty {
-            sentence += " Unified Dev drew \(CanvasFileText.list(rendered.skippedImages)) as a placeholder, "
+            sentence += " UplinkDev drew \(CanvasFileText.list(rendered.skippedImages)) as a placeholder, "
                 + "because the pictures in this frame need more memory than one render may use. \(CanvasFileText.isFromFile)"
         }
         sentence += " \(pictureIsFromFile)"

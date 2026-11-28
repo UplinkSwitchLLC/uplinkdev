@@ -22,7 +22,7 @@ extension WorkspaceManager {
         throw ShellError(
             command: "git rev-parse \(base)",
             status: 1,
-            stderr: "Unified Dev could not find \(base) in this repository"
+            stderr: "UplinkDev could not find \(base) in this repository"
                 + (remote.map { " or on \($0)." } ?? ".")
         )
     }

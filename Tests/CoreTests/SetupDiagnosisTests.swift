@@ -43,7 +43,7 @@ struct SetupDiagnosisTests {
         "psql: error: could not connect",
         "cc: fatal error: stdio.h: No such file or directory",
         "error: pathspec 'main' did not match any file",
-        "FATAL: role \"unifieddev\" does not exist",
+        "FATAL: role \"uplinkdev\" does not exist",
     ])
     func diagnosticShapes(line: String) {
         #expect(SetupDiagnosis.isDiagnostic(line))

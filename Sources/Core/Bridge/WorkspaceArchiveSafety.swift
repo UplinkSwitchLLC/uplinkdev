@@ -29,7 +29,7 @@ public enum WorkspaceArchiveSafety {
         } catch WorkspaceError.recoveryPending {
             return WorkspaceError.recoveryPending.description
         } catch {
-            return "Unified Dev could not check this workspace's activity. Nothing was archived; try again shortly."
+            return "UplinkDev could not check this workspace's activity. Nothing was archived; try again shortly."
         }
         return nil
     }

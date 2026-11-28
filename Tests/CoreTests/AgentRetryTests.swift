@@ -161,7 +161,7 @@ import Testing
         #expect(RetryTrouble.unreachable.isWorthActingOn)
 
         let unreachable = AgentRetry(attempt: 1, maxAttempts: 10, delay: 1, status: nil)
-        #expect(unreachable.headline == "Unified Dev cannot reach Anthropic's API")
+        #expect(unreachable.headline == "UplinkDev cannot reach Anthropic's API")
         #expect(unreachable.note.contains("Worth a glance at your connection."))
         #expect(!unreachable.note.contains("nothing for you to do"))
     }

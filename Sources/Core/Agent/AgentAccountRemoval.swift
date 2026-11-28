@@ -14,23 +14,23 @@ public enum AgentAccountError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .isDefault:
-            "The default account belongs to the agent itself, so Unified Dev does not remove it."
+            "The default account belongs to the agent itself, so UplinkDev does not remove it."
         case .inUse(let workspaces):
-            "An agent is running under this account in \(workspaces.joined(separator: ", ")). Stop it first, or reopen Unified Dev if it has already stopped."
+            "An agent is running under this account in \(workspaces.joined(separator: ", ")). Stop it first, or reopen UplinkDev if it has already stopped."
         case .folderLeftAlone(let path):
-            "The folder is not where Unified Dev expected it, so it was left alone: \(path)"
+            "The folder is not where UplinkDev expected it, so it was left alone: \(path)"
         case .folderAlreadyThere(let path):
-            "A folder for this account already exists, so Unified Dev did not reuse it: \(path)"
+            "A folder for this account already exists, so UplinkDev did not reuse it: \(path)"
         case .folderInUse(let path):
-            "A process is still using this account's folder, so Unified Dev left it alone. Stop it and remove the account again: \(path)"
+            "A process is still using this account's folder, so UplinkDev left it alone. Stop it and remove the account again: \(path)"
         case .folderUseUnknown(let path):
-            "Unified Dev could not tell whether anything is still using this account's folder, so it left it alone: \(path)"
+            "UplinkDev could not tell whether anything is still using this account's folder, so it left it alone: \(path)"
         case .forgottenWithFolderKept(let path):
-            "The account was forgotten, but its folder may still be in use, so Unified Dev left it alone. It is listed as an unfinished sign-in: \(path)"
+            "The account was forgotten, but its folder may still be in use, so UplinkDev left it alone. It is listed as an unfinished sign-in: \(path)"
         case .spendUnread(let path):
-            "Unified Dev could not read the spend in one of this account's transcripts, so the account and its folder were kept: \(path)"
+            "UplinkDev could not read the spend in one of this account's transcripts, so the account and its folder were kept: \(path)"
         case .keychainEntriesLeft(let services):
-            "Its sign-in is still in your keychain, because Unified Dev could not delete it. Delete \(services.joined(separator: " and ")) in Keychain Access."
+            "Its sign-in is still in your keychain, because UplinkDev could not delete it. Delete \(services.joined(separator: " and ")) in Keychain Access."
         }
     }
 }

@@ -29,7 +29,7 @@ public struct PreviewIdentity: Sendable, Equatable {
 
     public var windowTitlePrefix: String { "[DEV \u{00B7} \(label)] " }
 
-    public var urlScheme: String { "unifieddevdev-" + slug }
+    public var urlScheme: String { "uplinkdevdev-" + slug }
 
     public var servicesMenuItem: String { "New \(appName) Workspace" }
 
@@ -37,7 +37,7 @@ public struct PreviewIdentity: Sendable, Equatable {
 
     public var appPath: String { root + "/" + appName + ".app" }
 
-    public var databasePath: String { root + "/data/unifieddev.sqlite" }
+    public var databasePath: String { root + "/data/uplinkdev.sqlite" }
 
     public var workspacesRoot: String { root + "/workspaces" }
 

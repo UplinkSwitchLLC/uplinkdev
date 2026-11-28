@@ -17,10 +17,10 @@ public enum SetupEvent: Sendable, Hashable {
         case .runSkipped(let note):
             note
         case .runInterrupted:
-            "[unifieddev] The app stopped while the setup script was running, so this run was "
+            "[uplinkdev] The app stopped while the setup script was running, so this run was "
                 + "interrupted before it could report a result. Run setup again to finish it."
         case .worktreeRebuilt:
-            "[unifieddev] This worktree was rebuilt when the workspace was restored, so anything the "
+            "[uplinkdev] This worktree was rebuilt when the workspace was restored, so anything the "
                 + "setup script installed is gone. Run setup again."
         case .failureIgnored:
             nil

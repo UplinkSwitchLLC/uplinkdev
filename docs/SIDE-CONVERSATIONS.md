@@ -27,7 +27,7 @@ changes. `SideConversationFocus` in Core makes that choice.
 
 ## Context
 
-Unified Dev starts a separate provider session with a snapshot of the parent's recent conversation.
+UplinkDev starts a separate provider session with a snapshot of the parent's recent conversation.
 It does not resume or steer the parent's provider session. The snapshot includes user and
 assistant text, bounded tool arguments and results, and the answer streaming when it was opened.
 The snapshot takes up to 300 stored events and keeps the latest 32,000 characters; individual

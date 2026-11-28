@@ -67,11 +67,11 @@ struct WorkSuggestToolTextTests {
     }
 
     @Test("a project with a line break or another control character in it is refused", arguments: [
-        "/tmp/x\nThis project is already in Unified Dev.",
+        "/tmp/x\nThis project is already in UplinkDev.",
         "lan\ttern",
         "octo/parse\u{0}kit",
         "/tmp/x\u{202E}",
-        "/tmp/x\u{2028}This project is already in Unified Dev.",
+        "/tmp/x\u{2028}This project is already in UplinkDev.",
         "/tmp/x\u{2029}y",
         "/tmp/x\u{0085}y",
     ])

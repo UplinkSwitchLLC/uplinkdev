@@ -7,16 +7,16 @@ public actor Store {
     let gitHubLoginBook: Mutex<ProfileGitHubLogins>
     private var gitHubRouteCache: (signature: String, routes: GitHubLoginRoutes)?
 
-    public static let primaryBundleIdentifier = "io.akira.unifieddev"
-    public static let devBundleIdentifier = "io.akira.unifieddev.dev"
+    public static let primaryBundleIdentifier = "com.uplinkswitch.uplinkdev"
+    public static let devBundleIdentifier = "com.uplinkswitch.uplinkdev.dev"
     public static let databaseOverride = "UD_DB_PATH"
 
     public static func databaseDirectoryName(forBundleIdentifier identifier: String?) -> String {
         switch identifier {
-        case primaryBundleIdentifier: "Unified Dev"
-        case devBundleIdentifier: "Unified Dev (Dev)"
-        case .some(let other) where !other.isEmpty: "Unified Dev (\(other))"
-        default: "Unified Dev (unbundled)"
+        case primaryBundleIdentifier: "UplinkDev"
+        case devBundleIdentifier: "UplinkDev (Dev)"
+        case .some(let other) where !other.isEmpty: "UplinkDev (\(other))"
+        default: "UplinkDev (unbundled)"
         }
     }
 
@@ -35,7 +35,7 @@ public actor Store {
 
         let directory = defaultDirectory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let destination = directory.appendingPathComponent("unifieddev.sqlite")
+        let destination = directory.appendingPathComponent("uplinkdev.sqlite")
 
         return destination.path
     }
@@ -2027,7 +2027,7 @@ public actor Store {
                 kind: .report,
                 crew: CrewMessage.failed(
                     name: row.string("title") ?? "",
-                    reason: "Unified Dev was restarted while it was working, so its turn was lost. "
+                    reason: "UplinkDev was restarted while it was working, so its turn was lost. "
                         + "Nothing it had not already reported got through."
                 )
             ))

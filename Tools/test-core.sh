@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Runs the Core test suite without building the SwiftUI app target.
 #
-# `swift test` on the real package always builds the Unified Dev executable too, so a single broken
+# `swift test` on the real package always builds the UplinkDev executable too, so a single broken
 # view stops every core test from running. This mirrors the core sources into a throwaway
 # package that has no app target, which keeps the core suite runnable at all times.
 #
@@ -42,8 +42,8 @@ ID="${UD_TEST_ID:-$$}"
 # Per-invocation, because two of these running at once would otherwise share one build database
 # and corrupt each other. The scratch path has to carry the same id: it *is* the build database,
 # so leaving it shared would have re-introduced exactly the corruption the work directory avoids.
-WORK="$TMP/unifieddev-core-tests-$ID"
-SCRATCH="$TMP/unifieddev-core-build-$ID"
+WORK="$TMP/uplinkdev-core-tests-$ID"
+SCRATCH="$TMP/uplinkdev-core-build-$ID"
 
 # **Both go when this exits, unless the caller named the run.** A build directory is ~750MB and
 # this script made a fresh one per invocation and never removed it; on the machine this was written
@@ -62,9 +62,9 @@ fi
 # still going on somebody else's terminal is never swept out from under them, and quiet because
 # this is tidying rather than news. The test process sweeps its own scratch the same way: see
 # `TestProcessScratch` in Tests/CoreTests/TestSupport.swift.
-find "$TMP" -maxdepth 1 \( -name 'unifieddev-core-build-*' -o -name 'unifieddev-core-tests-*' \
-  -o -name 'unifieddev-test-run-*' -o -name 'unifieddev-browser-build-*' \
-  -o -name 'unifieddev-browser-tests-*' \) -mtime +1 -print0 2>/dev/null \
+find "$TMP" -maxdepth 1 \( -name 'uplinkdev-core-build-*' -o -name 'uplinkdev-core-tests-*' \
+  -o -name 'uplinkdev-test-run-*' -o -name 'uplinkdev-browser-build-*' \
+  -o -name 'uplinkdev-browser-tests-*' \) -mtime +1 -print0 2>/dev/null \
   | xargs -0 -n 20 rm -rf 2>/dev/null || true
 
 rm -rf "$WORK"

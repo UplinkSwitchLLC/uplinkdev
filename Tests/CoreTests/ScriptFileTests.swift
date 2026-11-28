@@ -5,7 +5,7 @@ import Foundation
 @Suite("Scripts as files", .scratchDirectory)
 struct ScriptFileTests {
     private func makeRepo(_ files: [String: String] = [:]) throws -> String {
-        let root = TestScratch.unique("unifieddev-scripts")
+        let root = TestScratch.unique("uplinkdev-scripts")
         try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
@@ -31,14 +31,14 @@ struct ScriptFileTests {
     @Test("a named file is read as the script")
     func aNamedFileIsRead() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \".unifieddev/setup.sh\"\n",
-            ".unifieddev/setup.sh": "#!/bin/zsh\nbun install\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \".uplinkdev/setup.sh\"\n",
+            ".uplinkdev/setup.sh": "#!/bin/zsh\nbun install\n",
         ])
 
         let settings = SettingsLoader.load(repo: repo)
 
         #expect(settings.setupScript == "#!/bin/zsh\nbun install\n")
-        #expect(settings.scriptFiles[.setup]?.path == ".unifieddev/setup.sh")
+        #expect(settings.scriptFiles[.setup]?.path == ".uplinkdev/setup.sh")
         #expect(settings.scriptFiles[.setup]?.isMissing == false)
     }
 
@@ -57,36 +57,36 @@ struct ScriptFileTests {
     @Test("inside one file the named file wins over an embedded string")
     func theFileWinsWithinAFile() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts]
             setup = "the old string"
-            setup_file = ".unifieddev/setup.sh"
+            setup_file = ".uplinkdev/setup.sh"
             """,
-            ".unifieddev/setup.sh": "#!/bin/zsh\nthe file\n",
+            ".uplinkdev/setup.sh": "#!/bin/zsh\nthe file\n",
         ])
 
         #expect(SettingsLoader.load(repo: repo).setupScript == "#!/bin/zsh\nthe file\n")
     }
 
-    @Test("a file named in .unifieddev overrides a string Conductor embedded")
-    func unifieddevOutranksConductorAcrossForms() throws {
+    @Test("a file named in .uplinkdev overrides a string Conductor embedded")
+    func uplinkdevOutranksConductorAcrossForms() throws {
         let repo = try makeRepo([
             ".conductor/settings.toml": "[scripts]\nsetup = \"the conductor string\"\n",
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \".unifieddev/setup.sh\"\n",
-            ".unifieddev/setup.sh": "#!/bin/zsh\nthe unifieddev file\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \".uplinkdev/setup.sh\"\n",
+            ".uplinkdev/setup.sh": "#!/bin/zsh\nthe uplinkdev file\n",
         ])
 
-        #expect(SettingsLoader.load(repo: repo).setupScript == "#!/bin/zsh\nthe unifieddev file\n")
+        #expect(SettingsLoader.load(repo: repo).setupScript == "#!/bin/zsh\nthe uplinkdev file\n")
     }
 
     @Test("a run script can name a file too")
     func aRunScriptCanNameAFile() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": """
+            ".uplinkdev/settings.toml": """
             [scripts.run.dev]
-            file = ".unifieddev/run-dev.sh"
+            file = ".uplinkdev/run-dev.sh"
             """,
-            ".unifieddev/run-dev.sh": "#!/bin/zsh\nbun dev\n",
+            ".uplinkdev/run-dev.sh": "#!/bin/zsh\nbun dev\n",
         ])
 
         let settings = SettingsLoader.load(repo: repo)
@@ -103,20 +103,20 @@ struct ScriptFileTests {
 
         try SettingsWriter.write([.setupScript(script)], repo: repo, settings: RepoSettings())
 
-        #expect(read(repo, ".unifieddev/setup.sh") == script)
-        let settings = read(repo, ".unifieddev/settings.toml") ?? ""
-        #expect(settings.contains("setup_file = \".unifieddev/setup.sh\""))
+        #expect(read(repo, ".uplinkdev/setup.sh") == script)
+        let settings = read(repo, ".uplinkdev/settings.toml") ?? ""
+        #expect(settings.contains("setup_file = \".uplinkdev/setup.sh\""))
         #expect(!settings.contains("\nsetup ="))
     }
 
-    @Test("the file Unified Dev writes can actually be run")
+    @Test("the file UplinkDev writes can actually be run")
     func theFileIsExecutable() throws {
         let repo = try makeRepo()
         try SettingsWriter.write(
             [.setupScript("#!/bin/zsh\nbun install")], repo: repo, settings: RepoSettings()
         )
 
-        #expect(try mode(repo, ".unifieddev/setup.sh") == 0o755)
+        #expect(try mode(repo, ".uplinkdev/setup.sh") == 0o755)
     }
 
     @Test("a script written without a closing newline gets one")
@@ -126,7 +126,7 @@ struct ScriptFileTests {
             [.setupScript("#!/bin/zsh\nbun install")], repo: repo, settings: RepoSettings()
         )
 
-        #expect(read(repo, ".unifieddev/setup.sh") == "#!/bin/zsh\nbun install\n")
+        #expect(read(repo, ".uplinkdev/setup.sh") == "#!/bin/zsh\nbun install\n")
     }
 
     @Test("one command stays a string, where it reads best")
@@ -134,8 +134,8 @@ struct ScriptFileTests {
         let repo = try makeRepo()
         try SettingsWriter.write([.setupScript("bun install")], repo: repo, settings: RepoSettings())
 
-        #expect(read(repo, ".unifieddev/setup.sh") == nil)
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("setup = \"bun install\"") == true)
+        #expect(read(repo, ".uplinkdev/setup.sh") == nil)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("setup = \"bun install\"") == true)
     }
 
     @Test("a string Conductor embedded is moved to a file the first time it is edited")
@@ -148,33 +148,33 @@ struct ScriptFileTests {
             [.setupScript("#!/bin/zsh\nbun install\nbun run build\n")], repo: repo, settings: settings
         )
 
-        #expect(read(repo, ".unifieddev/setup.sh")?.hasPrefix("#!/bin/zsh") == true)
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("setup_file") == true)
+        #expect(read(repo, ".uplinkdev/setup.sh")?.hasPrefix("#!/bin/zsh") == true)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("setup_file") == true)
         #expect(read(repo, ".conductor/settings.toml") == conductor)
         #expect(SettingsLoader.load(repo: repo).setupScript == "#!/bin/zsh\nbun install\nbun run build\n")
     }
 
-    @Test("a string Unified Dev itself wrote earlier is moved to a file, not left behind")
+    @Test("a string UplinkDev itself wrote earlier is moved to a file, not left behind")
     func anInlineAppScriptIsMigrated() throws {
         let script = "#!/bin/zsh\nbun install\n"
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup = \"\"\"\n#!/bin/zsh\nbun install\n\"\"\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup = \"\"\"\n#!/bin/zsh\nbun install\n\"\"\"\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
         #expect(settings.setupScript?.contains("bun install") == true)
 
         try SettingsWriter.write([.setupScript(script + "bun run build\n")], repo: repo, settings: settings)
 
-        let written = read(repo, ".unifieddev/settings.toml") ?? ""
-        #expect(written.contains("setup_file = \".unifieddev/setup.sh\""))
+        let written = read(repo, ".uplinkdev/settings.toml") ?? ""
+        #expect(written.contains("setup_file = \".uplinkdev/setup.sh\""))
         #expect(!written.contains("bun install"))
-        #expect(read(repo, ".unifieddev/setup.sh")?.contains("bun run build") == true)
+        #expect(read(repo, ".uplinkdev/setup.sh")?.contains("bun run build") == true)
     }
 
-    @Test("a path somebody chose by hand is kept rather than repointed at Unified Dev's own name")
+    @Test("a path somebody chose by hand is kept rather than repointed at UplinkDev's own name")
     func aStatedPathIsKept() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \"bin/dev-setup.sh\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \"bin/dev-setup.sh\"\n",
             "bin/dev-setup.sh": "#!/bin/zsh\nold\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
@@ -182,14 +182,14 @@ struct ScriptFileTests {
         try SettingsWriter.write([.setupScript("#!/bin/zsh\nnew\n")], repo: repo, settings: settings)
 
         #expect(read(repo, "bin/dev-setup.sh") == "#!/bin/zsh\nnew\n")
-        #expect(read(repo, ".unifieddev/setup.sh") == nil)
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("bin/dev-setup.sh") == true)
+        #expect(read(repo, ".uplinkdev/setup.sh") == nil)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("bin/dev-setup.sh") == true)
     }
 
     @Test("a personal script does not overwrite the one the team shares")
     func aLocalScriptGetsItsOwnFile() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.local.toml": "[scripts]\nsetup = \"mine\"\n",
+            ".uplinkdev/settings.local.toml": "[scripts]\nsetup = \"mine\"\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
 
@@ -197,9 +197,9 @@ struct ScriptFileTests {
             [.setupScript("#!/bin/zsh\nmine, longer\n")], repo: repo, settings: settings
         )
 
-        #expect(read(repo, ".unifieddev/setup.local.sh")?.contains("mine, longer") == true)
-        #expect(read(repo, ".unifieddev/setup.sh") == nil)
-        #expect(read(repo, ".unifieddev/settings.local.toml")?.contains("setup.local.sh") == true)
+        #expect(read(repo, ".uplinkdev/setup.local.sh")?.contains("mine, longer") == true)
+        #expect(read(repo, ".uplinkdev/setup.sh") == nil)
+        #expect(read(repo, ".uplinkdev/settings.local.toml")?.contains("setup.local.sh") == true)
     }
 
     @Test("the ignore rule keeps a personal script out of git and the shared one in")
@@ -209,7 +209,7 @@ struct ScriptFileTests {
             [.setupScript("#!/bin/zsh\nbun install\n")], repo: repo, settings: RepoSettings()
         )
 
-        let ignore = read(repo, ".unifieddev/.gitignore") ?? ""
+        let ignore = read(repo, ".uplinkdev/.gitignore") ?? ""
         #expect(ignore.contains("*.local.sh"))
         #expect(!ignore.contains("\nsetup.sh"))
     }
@@ -224,11 +224,11 @@ struct ScriptFileTests {
 
         try SettingsWriter.write([.runScripts(scripts)], repo: repo, settings: RepoSettings())
 
-        let settings = read(repo, ".unifieddev/settings.toml") ?? ""
+        let settings = read(repo, ".uplinkdev/settings.toml") ?? ""
         #expect(settings.contains("command = \"bun dev\""))
-        #expect(settings.contains("file = \".unifieddev/run-test.sh\""))
-        #expect(read(repo, ".unifieddev/run-test.sh")?.contains("bun test --watch") == true)
-        #expect(read(repo, ".unifieddev/run-dev.sh") == nil)
+        #expect(settings.contains("file = \".uplinkdev/run-test.sh\""))
+        #expect(read(repo, ".uplinkdev/run-test.sh")?.contains("bun test --watch") == true)
+        #expect(read(repo, ".uplinkdev/run-dev.sh") == nil)
     }
 
     @Test("what the writer writes is what the loader reads back")
@@ -244,8 +244,8 @@ struct ScriptFileTests {
         let settings = SettingsLoader.load(repo: repo)
         #expect(settings.setupScript == setup)
         #expect(settings.archiveScript == "#!/bin/zsh\ndocker compose down\n")
-        #expect(settings.scriptFiles[.setup]?.path == ".unifieddev/setup.sh")
-        #expect(settings.scriptFiles[.archive]?.path == ".unifieddev/archive.sh")
+        #expect(settings.scriptFiles[.setup]?.path == ".uplinkdev/setup.sh")
+        #expect(settings.scriptFiles[.archive]?.path == ".uplinkdev/archive.sh")
     }
 
     @Test("clearing a script takes the pointer out and leaves the file where it is")
@@ -258,21 +258,21 @@ struct ScriptFileTests {
 
         try SettingsWriter.write([.setupScript(nil)], repo: repo, settings: settings)
 
-        #expect(read(repo, ".unifieddev/settings.toml")?.contains("setup_file") == false)
+        #expect(read(repo, ".uplinkdev/settings.toml")?.contains("setup_file") == false)
         #expect(SettingsLoader.load(repo: repo).setupScript == nil)
-        #expect(read(repo, ".unifieddev/setup.sh")?.contains("bun install") == true)
+        #expect(read(repo, ".uplinkdev/setup.sh")?.contains("bun install") == true)
     }
 
     @Test("a settings file naming a script that is not there says so rather than pretending")
     func aMissingFileIsReported() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \".unifieddev/setup.sh\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \".uplinkdev/setup.sh\"\n",
         ])
 
         let settings = SettingsLoader.load(repo: repo)
 
         #expect(settings.setupScript == nil)
-        #expect(settings.scriptFiles[.setup]?.path == ".unifieddev/setup.sh")
+        #expect(settings.scriptFiles[.setup]?.path == ".uplinkdev/setup.sh")
         #expect(settings.scriptFiles[.setup]?.isMissing == true)
         #expect(settings.origins[.setupScript] != nil)
     }
@@ -280,7 +280,7 @@ struct ScriptFileTests {
     @Test("a missing file is written again at the path the settings already name")
     func aMissingFileIsRepairedInPlace() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \"bin/dev-setup.sh\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \"bin/dev-setup.sh\"\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
 
@@ -302,15 +302,15 @@ struct ScriptFileTests {
             text: settings.setupScript, file: settings.scriptFiles[.setup], repo: repo
         )
 
-        #expect(launch == .executable(path: (repo as NSString).appendingPathComponent(".unifieddev/setup.sh")))
+        #expect(launch == .executable(path: (repo as NSString).appendingPathComponent(".uplinkdev/setup.sh")))
         #expect(launch?.arguments == [])
     }
 
     @Test("a file with no shebang cannot introduce itself, so its text is run as before")
     func aFileWithoutAShebangIsSourced() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \".unifieddev/setup.sh\"\n",
-            ".unifieddev/setup.sh": "bun install\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \".uplinkdev/setup.sh\"\n",
+            ".uplinkdev/setup.sh": "bun install\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
 
@@ -325,12 +325,12 @@ struct ScriptFileTests {
     @Test("a file whose executable bit was lost still runs")
     func aFileWithoutTheBitIsSourced() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \".unifieddev/setup.sh\"\n",
-            ".unifieddev/setup.sh": "#!/bin/zsh\nbun install\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \".uplinkdev/setup.sh\"\n",
+            ".uplinkdev/setup.sh": "#!/bin/zsh\nbun install\n",
         ])
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o644],
-            ofItemAtPath: (repo as NSString).appendingPathComponent(".unifieddev/setup.sh")
+            ofItemAtPath: (repo as NSString).appendingPathComponent(".uplinkdev/setup.sh")
         )
         let settings = SettingsLoader.load(repo: repo)
 
@@ -343,7 +343,7 @@ struct ScriptFileTests {
 
     @Test("a script embedded in the settings file runs the way it always did")
     func anInlineScriptIsSourced() throws {
-        let repo = try makeRepo([".unifieddev/settings.toml": "[scripts]\nsetup = \"bun install\"\n"])
+        let repo = try makeRepo([".uplinkdev/settings.toml": "[scripts]\nsetup = \"bun install\"\n"])
         let settings = SettingsLoader.load(repo: repo)
 
         let launch = ScriptLaunch.resolve(
@@ -357,7 +357,7 @@ struct ScriptFileTests {
     @Test("a named file that is not there is a broken pointer, not an absent script")
     func aMissingFileIsItsOwnAnswer() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[scripts]\nsetup_file = \".unifieddev/setup.sh\"\n",
+            ".uplinkdev/settings.toml": "[scripts]\nsetup_file = \".uplinkdev/setup.sh\"\n",
         ])
         let settings = SettingsLoader.load(repo: repo)
 
@@ -365,7 +365,7 @@ struct ScriptFileTests {
             text: settings.setupScript, file: settings.scriptFiles[.setup], repo: repo
         )
 
-        #expect(launch == .missing(path: ".unifieddev/setup.sh"))
+        #expect(launch == .missing(path: ".uplinkdev/setup.sh"))
         #expect(launch?.executable == "/bin/zsh")
         #expect(launch?.arguments == ["-c", "true"])
     }

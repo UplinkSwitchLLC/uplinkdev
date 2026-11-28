@@ -177,7 +177,7 @@ final class EventLog: @unchecked Sendable {
 
 @Suite("LiveNaming", .enabled(if: liveEnabled), .tags(.subprocess), .scratchDirectory)
 struct LiveNamingTests {
-    @Test("a real model names a real task, in a shape Unified Dev will accept", .timeLimit(.minutes(2)))
+    @Test("a real model names a real task, in a shape UplinkDev will accept", .timeLimit(.minutes(2)))
     func namesATask() async throws {
         let namer = WorkspaceNamer()
         let started = Date()

@@ -23,7 +23,7 @@ struct SearchPanelResultsTests {
         )
     }
 
-    private let repo = Repo(id: RepoID("repo"), name: "unifieddev", path: "/tmp/repo")
+    private let repo = Repo(id: RepoID("repo"), name: "uplinkdev", path: "/tmp/repo")
 
     private func transcriptResult(_ workspace: String, matches: Int) -> TranscriptWorkspaceMatches {
         TranscriptWorkspaceMatches(
@@ -116,12 +116,12 @@ struct SearchPanelResultsTests {
 
     @Test("a row matched on its project says so")
     func projectMatchesSayWhy() {
-        let listing = build("unifieddev", workspaces: [workspace("pill caps")])
+        let listing = build("uplinkdev", workspaces: [workspace("pill caps")])
         guard case .workspace(let hit)? = listing.rows.first else {
             Issue.record("expected a workspace row")
             return
         }
-        #expect(hit.match == "unifieddev")
+        #expect(hit.match == "uplinkdev")
     }
 
     @Test("the live chips count live work and Archived counts the archive")

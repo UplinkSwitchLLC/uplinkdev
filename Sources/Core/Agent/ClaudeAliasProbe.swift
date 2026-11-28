@@ -91,7 +91,7 @@ public struct ClaudeAliasProbe: Sendable {
     }
 
     static func freshDirectory(in root: String) -> String? {
-        var template = Array((root as NSString).appendingPathComponent("unifieddev-alias-probe.XXXXXX").utf8CString)
+        var template = Array((root as NSString).appendingPathComponent("uplinkdev-alias-probe.XXXXXX").utf8CString)
         guard let made = template.withUnsafeMutableBufferPointer({ mkdtemp($0.baseAddress) }) else { return nil }
         return String(cString: made)
     }

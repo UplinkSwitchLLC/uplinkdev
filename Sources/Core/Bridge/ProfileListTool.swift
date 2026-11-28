@@ -17,7 +17,7 @@ public struct ProfileListTool: BridgeToolHandling {
 
             When this chat can reach no other profile, the answer says which condition it does not meet: \
             it was not launched in Accept edits, or it does not run on Claude Code in an active workspace. A profile that \
-            is not listed is either closed or does not exist, and Unified Dev does not say which.
+            is not listed is either closed or does not exist, and UplinkDev does not say which.
 
             From a workspace chat, every call stops for the owner's approval, because it names other \
             profiles. Takes no arguments. Read only.
@@ -33,7 +33,7 @@ public struct ProfileListTool: BridgeToolHandling {
         do {
             guard let ownID = try await BridgeProfileScope.profile(of: identity, store: store),
                   let own = try await store.profile(id: ownID)
-            else { return .failure("This connection belongs to no profile Unified Dev still has.") }
+            else { return .failure("This connection belongs to no profile UplinkDev still has.") }
 
             let held = try await BridgeProfileReachRefusal.ownSide(identity, store: store)
             let others = held == nil ? try await BridgeProfileReach.reachable(from: identity, for: .talk, store: store) : []
@@ -49,7 +49,7 @@ public struct ProfileListTool: BridgeToolHandling {
             guard identity.role == .workspace else { return .json(answer) }
             return BridgeWorkspaceQuote.answer(answer, preamble: BridgeWorkspaceQuote.lists("profiles"))
         } catch {
-            return .failure("Unified Dev could not read its profiles: \(error.readableMessage)")
+            return .failure("UplinkDev could not read its profiles: \(error.readableMessage)")
         }
     }
 

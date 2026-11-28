@@ -7,7 +7,7 @@ struct FilePathGuessTests {
     @Test("a name with an extension is a file", arguments: [
         "HarbourMap.php",
         "lights.yml",
-        "Sources/UnifiedDev/Views/Center/AttachmentChip.swift",
+        "Sources/UplinkDev/Views/Center/AttachmentChip.swift",
         "/Users/freek/dev/code/Baton/Package.swift",
         "./relative/notes.md",
         "app/Http/Controllers/BeaconController.php",
@@ -68,7 +68,7 @@ struct FilePathGuessTests {
     }
 
     @Test("a directory is not a file", arguments: [
-        "Sources/UnifiedDev",
+        "Sources/UplinkDev",
         "app/Beacon/",
         "/Users/freek/dev/code/Baton",
         "node_modules",
@@ -118,7 +118,7 @@ struct FilePathGuessTests {
 
     @Test("a file that no longer exists is still a file")
     func acceptsAMissingFile() {
-        let gone = "Sources/UnifiedDev/Views/\(UUID().uuidString).swift"
+        let gone = "Sources/UplinkDev/Views/\(UUID().uuidString).swift"
 
         #expect(!FileManager.default.fileExists(atPath: gone))
         #expect(FilePathGuess.looksLikeAFile(gone))

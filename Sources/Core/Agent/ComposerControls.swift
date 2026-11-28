@@ -80,7 +80,7 @@ public struct ComposerControls: Equatable, Sendable {
         guard !hasWorktree else { return nil }
         return "This conversation has no worktree, so anything wider than "
             + "\(PermissionMode.auto.label(on: agentKind)) reaches the whole machine "
-            + "rather than a copy of a project. Whatever you choose lasts until Unified Dev "
+            + "rather than a copy of a project. Whatever you choose lasts until UplinkDev "
             + "next starts, and then it is back to that."
     }
 

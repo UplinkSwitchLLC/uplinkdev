@@ -9,7 +9,7 @@ struct SidebarStatusListingTests {
             id: WorkspaceID(id),
             repoID: RepoID("r1"),
             name: id,
-            branch: "unifieddev/\(id)",
+            branch: "uplinkdev/\(id)",
             path: "/tmp/\(id)",
             baseBranch: "main",
             lastActivityAt: touched,

@@ -14,7 +14,7 @@ struct IgnoredPathsTests {
             "dist/app.js",
             "public/build/assets/app-CmoDjKlM.js",
             ".next/cache/webpack/client.pack",
-            "target/debug/unifieddev",
+            "target/debug/uplinkdev",
             "__pycache__/module.cpython-312.pyc",
             "src/module.pyc",
             ".DS_Store",
@@ -27,10 +27,10 @@ struct IgnoredPathsTests {
     }
 
     @Test(
-        "Unified Dev's own directory is never reported",
-        arguments: [".unifieddev/", ".unifieddev/attachments/.gitignore", ".unifieddev/attachments/9JVKW4/IMG_4395.jpeg"]
+        "UplinkDev's own directory is never reported",
+        arguments: [".uplinkdev/", ".uplinkdev/attachments/.gitignore", ".uplinkdev/attachments/9JVKW4/IMG_4395.jpeg"]
     )
-    func unifieddevsOwn(path: String) {
+    func uplinkdevsOwn(path: String) {
         #expect(ReproduciblePaths.canBeRebuilt(path))
     }
 
@@ -54,7 +54,7 @@ struct IgnoredPathsTests {
 
     private func makeWorkspace() async throws -> (TempRepo, Repo, WorkspaceManager, Workspace) {
         let repo = try await TempRepo()
-        try repo.write(".gitignore", "node_modules/\n.env\n.unifieddev/\nstorage/logs/\n")
+        try repo.write(".gitignore", "node_modules/\n.env\n.uplinkdev/\nstorage/logs/\n")
         try await repo.commit("ignore the disposable things")
         let manager = WorkspaceManager(store: try makeTestStore("ignored"))
         let registered = try await manager.addRepository(at: repo.path)
@@ -74,7 +74,7 @@ struct IgnoredPathsTests {
         try worktree.write(".env", "APP_KEY=the-agent-worked-this-out\nQUEUE=redis\n")
         try worktree.write("node_modules/react/index.js", "module.exports = 18\n")
         try worktree.write("node_modules/@inertiajs/core/dist/index.js", "export default {}\n")
-        try worktree.write(".unifieddev/attachments/9JVKW4/IMG_4395.jpeg", "not really a jpeg\n")
+        try worktree.write(".uplinkdev/attachments/9JVKW4/IMG_4395.jpeg", "not really a jpeg\n")
 
         let report = try await manager.safetyReport(workspace: workspace, repo: registered)
 
@@ -84,7 +84,7 @@ struct IgnoredPathsTests {
         let sentence = report.losses(deletingBranch: false).joined(separator: "\n")
         #expect(sentence.contains(".env"))
         #expect(sentence.contains("node_modules") == false)
-        #expect(sentence.contains(".unifieddev") == false)
+        #expect(sentence.contains(".uplinkdev") == false)
     }
 
     @Test("an ignored directory that exists only in the worktree is named once")

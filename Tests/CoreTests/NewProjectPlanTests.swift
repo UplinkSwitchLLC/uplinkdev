@@ -10,7 +10,7 @@ struct NewProjectPlanTests {
     func commonestParent() {
         let suggestion = NewProjectPlan.suggestedLocation(
             projectPaths: [
-                "/Users/tester/dev/code/unifieddev",
+                "/Users/tester/dev/code/uplinkdev",
                 "/Users/tester/scratch/spike",
                 "/Users/tester/dev/code/mailcoach",
                 "/Users/tester/dev/code/ember",
@@ -103,7 +103,7 @@ struct NewProjectVerdictTests {
             isAncestorWritable: isAncestorWritable,
             isTargetWritable: isTargetWritable,
             homeDirectory: home,
-            workspacesRoot: "/Users/tester/unifieddev/workspaces"
+            workspacesRoot: "/Users/tester/uplinkdev/workspaces"
         )
     }
 
@@ -118,7 +118,7 @@ struct NewProjectVerdictTests {
         #expect(verdict == .create(makesLocation: true))
         #expect(
             verdict.hint(path: "/Users/tester/Developer/sparkline", home: home)
-                == "~/Developer/sparkline. Unified Dev will create both."
+                == "~/Developer/sparkline. UplinkDev will create both."
         )
     }
 
@@ -133,7 +133,7 @@ struct NewProjectVerdictTests {
             .contains("already there and empty"))
     }
 
-    @Test("an existing folder Unified Dev cannot write to is refused, and names itself")
+    @Test("an existing folder UplinkDev cannot write to is refused, and names itself")
     func refusesAnUnwritableFolder() {
         let verdict = NewProjectVerdict.of(
             facts(
@@ -172,12 +172,12 @@ struct NewProjectVerdictTests {
         #expect(NewProjectRefusal.noName.alternative == nil)
     }
 
-    @Test("Unified Dev's own worktree folder is refused")
+    @Test("UplinkDev's own worktree folder is refused")
     func refusesTheWorkspacesRoot() {
         let verdict = NewProjectVerdict.of(
-            facts(location: "~/unifieddev/workspaces", path: "/Users/tester/unifieddev/workspaces/sparkline")
+            facts(location: "~/uplinkdev/workspaces", path: "/Users/tester/uplinkdev/workspaces/sparkline")
         )
-        #expect(verdict == .refuse(.insideOurWorkspaces("~/unifieddev/workspaces/sparkline")))
+        #expect(verdict == .refuse(.insideOurWorkspaces("~/uplinkdev/workspaces/sparkline")))
     }
 
     @Test("the folders macOS and the Finder own are refused", arguments: [

@@ -59,7 +59,7 @@ public struct PaneOrder: Sendable, Equatable {
         }
         guard let kind = PaneKind(rawValue: rawKind.trimmingCharacters(in: .whitespaces)) else {
             return .refused(
-                "Unified Dev has no pane called '\(rawKind)'. It opens \(kindList)."
+                "UplinkDev has no pane called '\(rawKind)'. It opens \(kindList)."
             )
         }
 
@@ -73,7 +73,7 @@ public struct PaneOrder: Sendable, Equatable {
         if let url, !url.isEmpty, let scheme = URL(string: url)?.scheme?.lowercased(),
            scheme != "http", scheme != "https" {
             return .refused(
-                "A browser pane opens http and https addresses. '\(scheme)' is not one Unified Dev will "
+                "A browser pane opens http and https addresses. '\(scheme)' is not one UplinkDev will "
                     + "open on your behalf."
             )
         }

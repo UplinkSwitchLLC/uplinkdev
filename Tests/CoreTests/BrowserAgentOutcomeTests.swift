@@ -154,15 +154,15 @@ struct BrowserAgentOutcomeTests {
         #expect(said.contains("Filled e7 with 15 characters."))
     }
 
-    @Test("a key Unified Dev accepted but cannot send is a refusal that blames Unified Dev")
-    func aKeyUnifiedDevCannotSend() {
+    @Test("a key UplinkDev accepted but cannot send is a refusal that blames UplinkDev")
+    func aKeyUplinkDevCannotSend() {
         guard case .failure(let refusal) = BrowserAgentOutcome
             .acted(["unknown"], for: .press(.enter, nil)) else {
             Issue.record("an unsendable key was reported as sent")
             return
         }
 
-        #expect(refusal.sentence.contains("fault in Unified Dev"))
+        #expect(refusal.sentence.contains("fault in UplinkDev"))
     }
 
     @Test("an outline or a wait routed through the acting reader is a refusal, never a success")
@@ -175,7 +175,7 @@ struct BrowserAgentOutcomeTests {
         }
     }
 
-    @Test("a wait answer is read as met, waiting, or something Unified Dev cannot read")
+    @Test("a wait answer is read as met, waiting, or something UplinkDev cannot read")
     func readingAWaitAnswer() {
         #expect(BrowserAgentOutcome.read(["met"]) == .met)
         #expect(BrowserAgentOutcome.read(["waiting"]) == .waiting)

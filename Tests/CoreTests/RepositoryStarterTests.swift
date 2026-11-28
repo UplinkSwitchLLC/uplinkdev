@@ -12,7 +12,7 @@ private func registers(_ path: String, as root: String) async -> Bool {
 @Suite("Starting a repository", .tags(.git), .scratchDirectory)
 struct RepositoryStarterTests {
     private func folder(_ files: [String: String] = [:]) throws -> String {
-        let root = TestScratch.unique("unifieddev-start")
+        let root = TestScratch.unique("uplinkdev-start")
         try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
@@ -111,7 +111,7 @@ struct RepositoryStarterTests {
         #expect(try await committedPaths(in: root).isEmpty)
 
         let worktree = TestScratch.unique("worktree")
-        try await Git.addWorktree(repo: root, path: worktree, branch: "unifieddev/test", base: outcome.branch)
+        try await Git.addWorktree(repo: root, path: worktree, branch: "uplinkdev/test", base: outcome.branch)
         #expect(FileManager.default.fileExists(atPath: worktree))
         try await Git.removeWorktree(repo: root, path: worktree, force: true)
     }
@@ -126,7 +126,7 @@ struct RepositoryStarterTests {
         #expect(try await committedPaths(in: root).sorted() == ["README.md", "src/main.swift"])
 
         let worktree = TestScratch.unique("worktree")
-        try await Git.addWorktree(repo: root, path: worktree, branch: "unifieddev/test", base: outcome.branch)
+        try await Git.addWorktree(repo: root, path: worktree, branch: "uplinkdev/test", base: outcome.branch)
         #expect(FileManager.default.fileExists(
             atPath: (worktree as NSString).appendingPathComponent("src/main.swift")
         ))
@@ -352,7 +352,7 @@ struct RepositoryStartFailureTests {
 @Suite("Stopping a repository setup", .tags(.git), .scratchDirectory)
 struct RepositoryStartAbandonmentTests {
     private func folder(_ files: [String: String] = [:]) throws -> String {
-        let root = TestScratch.unique("unifieddev-stop")
+        let root = TestScratch.unique("uplinkdev-stop")
         try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
@@ -377,7 +377,7 @@ struct RepositoryStartAbandonmentTests {
         )
     }
 
-    @Test("an initialised repository with no commit is Unified Dev's to remove")
+    @Test("an initialised repository with no commit is UplinkDev's to remove")
     func removesTheHalfMadeRepository() {
         #expect(
             RepositoryStartAbandonment.decide(hasGitDirectory: true, hasCommits: false)
@@ -392,7 +392,7 @@ struct RepositoryStartAbandonmentTests {
         #expect(left.isUsableProject)
     }
 
-    @Test("only the kept project counts as one Unified Dev can run", arguments: [
+    @Test("only the kept project counts as one UplinkDev can run", arguments: [
         RepositoryStartAbandonment.nothingToUndo,
         RepositoryStartAbandonment.repositoryRemoved,
     ])

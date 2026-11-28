@@ -26,7 +26,7 @@ public struct CanvasCommentResolveTool: BridgeToolHandling {
             Only the chat a comment was sent to can answer it. One sent to another chat, or not sent \
             to any chat yet, is refused and left as it is, even though canvas_read lists it. A comment \
             already answered is refused and keeps its answer. A canvas that is corrupt, saved by a \
-            newer Unified Dev, no longer on disk or with saving paused because the file changed is \
+            newer UplinkDev, no longer on disk or with saving paused because the file changed is \
             refused with the reason: the person has to settle that in the tab first.
 
             An answer is not an undo step for the person. The answer says whether it reached the \
@@ -121,7 +121,7 @@ public struct CanvasCommentResolveTool: BridgeToolHandling {
         case .replaced:
             fields["resolved"] = .bool(false)
             fields["warning"] = .string(
-                "The file changed on disk while this was being saved, so Unified Dev reloaded it and this answer no longer exists. "
+                "The file changed on disk while this was being saved, so UplinkDev reloaded it and this answer no longer exists. "
                     + "Read the canvas again and decide again."
             )
             return BridgeToolResult(text: BridgeToolResult.json(.object(fields)).text, isError: true)

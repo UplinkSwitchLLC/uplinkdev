@@ -17,7 +17,7 @@ struct GhosttySplitAppearanceTests {
         #expect(appearance.dividerColor == GhosttyColor(red: 0, green: 0, blue: 0))
     }
 
-    @Test("a config with none of them leaves Unified Dev's own dimming alone")
+    @Test("a config with none of them leaves UplinkDev's own dimming alone")
     func empty() {
         let appearance = GhosttySplitAppearance.resolve(sources: ["background = #fdf6e3"])
 

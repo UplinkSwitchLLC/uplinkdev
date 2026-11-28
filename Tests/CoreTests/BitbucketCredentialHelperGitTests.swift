@@ -5,7 +5,7 @@ import Testing
 @Suite("git asks our helper for bitbucket.org and nobody else", .tags(.git, .subprocess))
 struct BitbucketCredentialHelperGitTests {
     private func fixture() throws -> (shim: String, environment: [String: String]) {
-        let folder = TestScratch.unique("unifieddev-credential-helper")
+        let folder = TestScratch.unique("uplinkdev-credential-helper")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         let shim = (folder as NSString).appendingPathComponent("bridge")
         let script = """
@@ -63,16 +63,16 @@ struct BitbucketCredentialHelperGitTests {
     func appendsAfterExistingEntries() {
         let inherited = ["GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.editor", "GIT_CONFIG_VALUE_0": "true"]
 
-        let helper = BitbucketCredentialHelper.gitEnvironment(shim: "/Applications/Unified Dev.app/bridge", over: inherited)
+        let helper = BitbucketCredentialHelper.gitEnvironment(shim: "/Applications/UplinkDev.app/bridge", over: inherited)
 
         #expect(helper["GIT_CONFIG_COUNT"] == "7")
         #expect(helper["GIT_CONFIG_KEY_0"] == nil)
         #expect(helper["GIT_CONFIG_KEY_1"] == "credential.https://bitbucket.org.helper")
         #expect(helper["GIT_CONFIG_VALUE_1"] == "")
-        #expect(helper["GIT_CONFIG_VALUE_2"] == "!'/Applications/Unified Dev.app/bridge' git-credential")
+        #expect(helper["GIT_CONFIG_VALUE_2"] == "!'/Applications/UplinkDev.app/bridge' git-credential")
     }
 
-    @Test("the built bridge answers git-credential instead of dialling Unified Dev")
+    @Test("the built bridge answers git-credential instead of dialling UplinkDev")
     func bridgeDispatches() async throws {
         guard let shim = ProcessInfo.processInfo.environment["UD_BRIDGE_SHIM"], !shim.isEmpty else { return }
 
@@ -83,6 +83,6 @@ struct BitbucketCredentialHelperGitTests {
 
         #expect(result.status == 0)
         #expect(result.stdout.isEmpty)
-        #expect(!result.stderr.contains("Unified Dev"))
+        #expect(!result.stderr.contains("UplinkDev"))
     }
 }

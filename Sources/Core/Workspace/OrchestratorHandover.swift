@@ -44,7 +44,7 @@ public enum OrchestratorHandover {
             """
         let record = BridgeUntrustedText.wrapSaying(
             inventory(of: origin, sessions: sessions, worktree: worktree, terminalAgents: terminalAgents),
-            from: "Unified Dev's record of workspace \(origin.id)"
+            from: "UplinkDev's record of workspace \(origin.id)"
         )
         let transcripts = chatsInReadingOrder(sessions).compactMap { conversations[$0.id] }
         return ([opening, record] + transcripts).joined(separator: "\n\n")

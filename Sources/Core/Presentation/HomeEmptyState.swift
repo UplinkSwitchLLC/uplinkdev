@@ -67,7 +67,7 @@ public enum HomeEmptyState: Sendable, Equatable {
     public var message: String {
         switch self {
         case .noProjects:
-            return "Start a new project, or point Unified Dev at a repository you already have."
+            return "Start a new project, or point UplinkDev at a repository you already have."
         case .noWorkspaces:
             return "A workspace gets a branch, a worktree and an agent of its own."
         case let .noMatch(query, scope):

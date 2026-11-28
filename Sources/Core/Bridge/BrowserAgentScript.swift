@@ -7,7 +7,7 @@ public enum BrowserAgentScript: Sendable, Equatable {
     case press(BrowserKeyPress, BrowserAgentReference?)
     case settled(BrowserWaitCondition)
 
-    public static let world = "unified-dev-agent"
+    public static let world = "uplinkdev-agent"
 
     public static let labelLimit = 80
 
@@ -63,10 +63,10 @@ public enum BrowserAgentScript: Sendable, Equatable {
     }
 
     static let prelude = #"""
-        var agent = window.__unifieddevAgent;
+        var agent = window.__uplinkdevAgent;
         if (!agent) {
           agent = { elements: [], href: "", secrets: new WeakSet() };
-          window.__unifieddevAgent = agent;
+          window.__uplinkdevAgent = agent;
         }
         if (agent.href !== location.href) {
           agent.elements = [];

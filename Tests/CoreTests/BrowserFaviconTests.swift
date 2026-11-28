@@ -116,7 +116,7 @@ struct BrowserFaviconTests {
         "javascript:alert(1)",
         "data:image/svg+xml,<svg onload='alert(1)'/>",
         "file:///etc/passwd",
-        "unifieddev://workspace/1",
+        "uplinkdev://workspace/1",
         "",
         "not a url at all",
     ])

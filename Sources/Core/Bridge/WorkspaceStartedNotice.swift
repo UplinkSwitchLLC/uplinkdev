@@ -7,7 +7,7 @@ public enum WorkspaceStartedNotice {
         let name = WorkspaceMessage.oneLine(workspace.name)
         return CrewMessage(
             event: .workspaceStarted,
-            sender: .unifieddev,
+            sender: .uplinkdev,
             from: name,
             text: "\(name) started",
             sent: sentence(
@@ -22,7 +22,7 @@ public enum WorkspaceStartedNotice {
         case .user:
             "the owner"
         case .ownerClient:
-            "the owner, from an agent outside Unified Dev"
+            "the owner, from an agent outside UplinkDev"
         case .agent:
             parentName.map { "the agent in the workspace \"\(WorkspaceMessage.oneLine($0))\"" }
                 ?? "the agent in another workspace"
@@ -35,8 +35,8 @@ public enum WorkspaceStartedNotice {
         "A new workspace \"\(name)\" (id \(workspace.id.rawValue), branch \(WorkspaceMessage.oneLine(workspace.branch))) "
             + "was started in this project by \(startedBy). "
             + (watchesFirstTurn
-                ? "Unified Dev will tell this chat once, by itself, when its first turn comes to rest. "
-                : "It opened with no chat or no task, so Unified Dev will not report on it by itself. ")
+                ? "UplinkDev will tell this chat once, by itself, when its first turn comes to rest. "
+                : "It opened with no chat or no task, so UplinkDev will not report on it by itself. ")
             + "Follow it with workspace_list, workspace_diff and chat_read. "
             + task(prompt)
     }

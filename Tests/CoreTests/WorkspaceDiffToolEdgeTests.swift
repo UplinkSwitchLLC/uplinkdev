@@ -17,7 +17,7 @@ struct WorkspaceDiffToolEdgeTests {
         try repo.write("shared.txt", "one\n")
         try await repo.commit("shared")
         try await Shell.check("git", ["checkout", "-q", "-b", "feature"], cwd: repo.path)
-        let project = try await store.upsert(Repo(name: "unifieddev", path: repo.path))
+        let project = try await store.upsert(Repo(name: "uplinkdev", path: repo.path))
         let workspace = try await store.upsert(Workspace(
             repoID: project.id, name: "Feature", branch: "feature", path: repo.path, baseBranch: base
         ))

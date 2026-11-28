@@ -4,7 +4,7 @@ import Foundation
 
 @Suite("A worktree's preview identity")
 struct PreviewIdentityTests {
-    private let worktree = "/Users/tester/unified-dev/.claude/worktrees/worktree-preview-apps"
+    private let worktree = "/Users/tester/uplinkdev/.claude/worktrees/worktree-preview-apps"
 
     @Test("every name the preview goes by comes from the worktree, the branch and the label")
     func derivesEveryName() throws {
@@ -12,13 +12,13 @@ struct PreviewIdentityTests {
             worktree: worktree, branch: "feat/31-worktree-preview-apps", label: "Preview apps per worktree"
         )
         #expect(identity.slug == "worktree-preview-apps")
-        #expect(identity.bundleIdentifier == "io.akira.unifieddev.dev.worktree-preview-apps")
+        #expect(identity.bundleIdentifier == "com.uplinkswitch.uplinkdev.dev.worktree-preview-apps")
         #expect(identity.appName == "UD #31")
         #expect(identity.windowTitlePrefix == "[DEV \u{00B7} Preview apps per worktree] ")
-        #expect(identity.urlScheme == "unifieddevdev-worktree-preview-apps")
+        #expect(identity.urlScheme == "uplinkdevdev-worktree-preview-apps")
         #expect(identity.servicesMenuItem == "New UD #31 Workspace")
         #expect(identity.appPath == worktree + "/.build/preview/UD #31.app")
-        #expect(identity.databasePath == worktree + "/.build/preview/data/unifieddev.sqlite")
+        #expect(identity.databasePath == worktree + "/.build/preview/data/uplinkdev.sqlite")
         #expect(identity.workspacesRoot == worktree + "/.build/preview/workspaces")
         #expect(identity.transcriptHome == worktree + "/.build/preview/transcripts")
         #expect(identity.scratchRoot == worktree + "/.build/preview/scratch")
@@ -41,7 +41,7 @@ struct PreviewIdentityTests {
     @Test("a preview never takes the name, the database or the socket of the real or the dev copy")
     func neverCollidesWithAFixedIdentity() throws {
         let identity = try PreviewIdentity(worktree: worktree, branch: nil, label: nil)
-        let fixed = [Store.primaryBundleIdentifier, Store.devBundleIdentifier, "io.akira.unifieddev.subagents"]
+        let fixed = [Store.primaryBundleIdentifier, Store.devBundleIdentifier, "com.uplinkswitch.uplinkdev.subagents"]
         #expect(!fixed.contains(identity.bundleIdentifier))
         #expect(!PreviewIdentity.isPreview(bundleIdentifier: Store.primaryBundleIdentifier))
         #expect(!PreviewIdentity.isPreview(bundleIdentifier: Store.devBundleIdentifier))
@@ -49,13 +49,13 @@ struct PreviewIdentityTests {
         #expect(PreviewIdentity.isPreview(bundleIdentifier: identity.bundleIdentifier))
         #expect(identity.bridgeServerName != BridgeRegistration.ownerServerName(forBundleIdentifier: Store.primaryBundleIdentifier))
         #expect(identity.bridgeServerName != BridgeRegistration.ownerServerName(forBundleIdentifier: Store.devBundleIdentifier))
-        #expect(identity.urlScheme != "unifieddev" && identity.urlScheme != "unifieddevdev")
+        #expect(identity.urlScheme != "uplinkdev" && identity.urlScheme != "uplinkdevdev")
     }
 
     @Test("two worktrees are two apps, with nothing shared between them")
     func twoWorktreesShareNothing() throws {
         let one = try PreviewIdentity(worktree: worktree, branch: "feat/31-a", label: nil)
-        let other = try PreviewIdentity(worktree: "/Users/tester/unified-dev/.claude/worktrees/sending-slot", branch: "fix/6-b", label: nil)
+        let other = try PreviewIdentity(worktree: "/Users/tester/uplinkdev/.claude/worktrees/sending-slot", branch: "fix/6-b", label: nil)
         #expect(one.bundleIdentifier != other.bundleIdentifier)
         #expect(one.appName != other.appName)
         #expect(one.urlScheme != other.urlScheme)

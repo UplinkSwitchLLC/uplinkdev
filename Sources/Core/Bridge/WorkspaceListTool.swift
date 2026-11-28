@@ -13,7 +13,7 @@ public struct WorkspaceListTool: BridgeToolHandling {
     public let tool = BridgeTool(
         name: "workspace_list",
         description: """
-            The workspaces Unified Dev has: what each one is, what state it is in, and where its \
+            The workspaces UplinkDev has: what each one is, what state it is in, and where its \
             worktree is on disk. This is how you find out what became of a workspace you \
             started, since workspace_start answers before any work happens and nothing waits \
             for it.
@@ -32,7 +32,7 @@ public struct WorkspaceListTool: BridgeToolHandling {
 
             The worktree path is the most useful thing here. It is an ordinary git checkout, so \
             read the diff, the log and the files in it with your own tools rather than asking \
-            Unified Dev for them. For a workspace in another profile, use chat_read and \
+            UplinkDev for them. For a workspace in another profile, use chat_read and \
             workspace_diff instead, whose answers are marked as coming from outside.
 
             agent_running is about right now, and a workspace with nothing running is still a \
@@ -42,15 +42,15 @@ public struct WorkspaceListTool: BridgeToolHandling {
             agent_running. If the two ever look as though they disagree, one of them is being \
             read as the other's number.
 
-            By default it reads Unified Dev's database and nothing else, and at that price neither \
+            By default it reads UplinkDev's database and nothing else, and at that price neither \
             GitHub nor Bitbucket is consulted at all: there is no pull request, no checks, and the status can never \
             say merged, closed, draft or anything about checks. A default call has not looked, so \
             do not report that a workspace has no pull request on the strength of one. Pass \
             include_github to ask, which costs one git call per workspace and one gh call, or \
             several bkt calls for a repository on Bitbucket, and is slow on a long list.
 
-            The diff counts and the states come from Unified Dev's database, which a running Unified Dev \
-            refreshes every few seconds. With Unified Dev closed they are as old as the last time it \
+            The diff counts and the states come from UplinkDev's database, which a running UplinkDev \
+            refreshes every few seconds. With UplinkDev closed they are as old as the last time it \
             was open. Read only. It changes nothing and starts nothing.
             """,
         inputSchema: .object([
@@ -119,7 +119,7 @@ public struct WorkspaceListTool: BridgeToolHandling {
                     return .failure(reached.isEmpty ? refusal : Self.noProjectThere(named))
                 }
                 guard case .found(let found) = outcome else {
-                    return .failure("Unified Dev has no project called '\(named)'.")
+                    return .failure("UplinkDev has no project called '\(named)'.")
                 }
                 project = found
             }
@@ -161,7 +161,7 @@ public struct WorkspaceListTool: BridgeToolHandling {
             guard !reached.isEmpty || identity.role == .workspace else { return .json(answer) }
             return BridgeWorkspaceQuote.answer(answer, preamble: BridgeWorkspaceQuote.lists("workspaces"))
         } catch {
-            return .failure("Unified Dev could not read its workspaces: \(error.readableMessage)")
+            return .failure("UplinkDev could not read its workspaces: \(error.readableMessage)")
         }
     }
 
@@ -180,7 +180,7 @@ public struct WorkspaceListTool: BridgeToolHandling {
 
         if count == 0 {
             sentences.append(
-                project.map { "Unified Dev has no workspaces in '\($0.name)'." }
+                project.map { "UplinkDev has no workspaces in '\($0.name)'." }
                     ?? "There are no workspaces here."
             )
             if !includeArchived {

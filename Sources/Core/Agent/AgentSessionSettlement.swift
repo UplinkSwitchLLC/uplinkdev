@@ -57,12 +57,12 @@ public struct AgentSessionSettlement: Sendable, Equatable {
     }
 
     public static let noSegment =
-        "Unified Dev could not find this chat's saved state, so it did not start the agent."
+        "UplinkDev could not find this chat's saved state, so it did not start the agent."
 
     public static let chatMoved = writeFailure("the chat moved to another account while it was starting.")
 
     public static func resolutionFailure(_ detail: String) -> String {
-        "Unified Dev could not work out which account to run under: \(detail)"
+        "UplinkDev could not work out which account to run under: \(detail)"
     }
 
     public static func resolutionFailure(_ error: Error) -> String {
@@ -71,6 +71,6 @@ public struct AgentSessionSettlement: Sendable, Equatable {
     }
 
     public static func writeFailure(_ detail: String) -> String {
-        "Unified Dev could not record which account this chat runs under, so it did not start the agent: \(detail)"
+        "UplinkDev could not record which account this chat runs under, so it did not start the agent: \(detail)"
     }
 }

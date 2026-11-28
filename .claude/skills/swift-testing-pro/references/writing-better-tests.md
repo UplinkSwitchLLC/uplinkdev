@@ -15,7 +15,7 @@ Use the project's existing seams; a closure or value may be simpler than another
 Do not change a production API just to make a generic mock example fit.
 
 Use a unique temporary directory or `UserDefaults` suite per test and clean it up with `defer`.
-Never test against the owner's Unified Dev database or preferences. Unit tests should use controlled
+Never test against the owner's UplinkDev database or preferences. Unit tests should use controlled
 network responses; real CLI/network integration tests stay explicitly opt-in.
 
 ## Assertions

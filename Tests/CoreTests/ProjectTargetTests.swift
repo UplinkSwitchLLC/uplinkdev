@@ -6,7 +6,7 @@ import Foundation
 struct ProjectTargetTests {
     private let home = "/Users/tester"
     private let location = "/Users/tester/dev/code"
-    private let workspaces = "/Users/tester/unifieddev/workspaces"
+    private let workspaces = "/Users/tester/uplinkdev/workspaces"
 
     @Test("a bare name is a project in the folder the other projects are in")
     func aNameGoesToTheDefaultLocation() {
@@ -50,7 +50,7 @@ struct ProjectTargetTests {
         #expect(target == ProjectTarget(name: "thing", location: "/opt/things"))
     }
 
-    @Test("a relative path is a place Unified Dev cannot find, not a name it will not take")
+    @Test("a relative path is a place UplinkDev cannot find, not a name it will not take")
     func aRelativePath() {
         let target = ProjectTarget.resolve("dev/sparkline", defaultLocation: location, home: home)
         #expect(target.name == "sparkline")
@@ -107,11 +107,11 @@ struct ProjectTargetTests {
         let parent = ProjectTargetVerdict.of(
             facts(
                 path: location, exists: true, isDirectory: true,
-                children: ["ableton-mcp", "ansible", "unifieddev", "ember"]
+                children: ["ableton-mcp", "ansible", "uplinkdev", "ember"]
             )
         )
         #expect(parent == .refuse(.folder(.containerOfProjects(
-            ["ableton-mcp", "ansible", "ember", "unifieddev"]
+            ["ableton-mcp", "ansible", "ember", "uplinkdev"]
         ))))
         #expect(parent.buttonTitle == "Add Project")
         #expect(ProjectTargetVerdict.of(facts()) == .create(makesLocation: false))
@@ -121,16 +121,16 @@ struct ProjectTargetTests {
     func offersTheEnclosingRepository() {
         let verdict = ProjectTargetVerdict.of(
             facts(
-                path: "/Users/tester/dev/code/unifieddev/Tools",
-                exists: true, isDirectory: true, enclosing: "/Users/tester/dev/code/unifieddev"
+                path: "/Users/tester/dev/code/uplinkdev/Tools",
+                exists: true, isDirectory: true, enclosing: "/Users/tester/dev/code/uplinkdev"
             )
         )
         guard case .refuse(let refusal) = verdict else {
             Issue.record("not refused: \(verdict)")
             return
         }
-        #expect(refusal.alternative == "/Users/tester/dev/code/unifieddev")
-        #expect(refusal.sentence.contains("/Users/tester/dev/code/unifieddev"))
+        #expect(refusal.alternative == "/Users/tester/dev/code/uplinkdev")
+        #expect(refusal.sentence.contains("/Users/tester/dev/code/uplinkdev"))
     }
 
     @Test("the home folder is refused by the rule that knows what is in it")
@@ -144,9 +144,9 @@ struct ProjectTargetTests {
     @Test("a target that does not exist yet is judged by the new project rules")
     func refusesByTheOtherList() {
         let inside = ProjectTargetVerdict.of(
-            facts(path: "/Users/tester/unifieddev/workspaces/thing")
+            facts(path: "/Users/tester/uplinkdev/workspaces/thing")
         )
-        #expect(inside == .refuse(.target(.insideOurWorkspaces("~/unifieddev/workspaces/thing"))))
+        #expect(inside == .refuse(.target(.insideOurWorkspaces("~/uplinkdev/workspaces/thing"))))
         #expect(inside.buttonTitle == "Create Project")
 
         let hidden = ProjectTargetVerdict.of(facts(name: ".hidden"))
@@ -163,7 +163,7 @@ struct ProjectTargetTests {
             .target(.notWritable("/opt")),
             .folder(.homeDirectory), .folder(.systemDirectory), .folder(.notWritable),
             .folder(.containerOfProjects(["a", "b", "c"])),
-            .folder(.insideRepository("/Users/tester/dev/code/unifieddev")),
+            .folder(.insideRepository("/Users/tester/dev/code/uplinkdev")),
         ]
         for refusal in refusals {
             #expect(!refusal.sentence.isEmpty, "\(refusal)")
@@ -195,7 +195,7 @@ struct ProjectTargetTests {
             home: home,
             branch: "main"
         )
-        #expect(said.lead == "~/Developer/sparkline. Unified Dev will create both.")
+        #expect(said.lead == "~/Developer/sparkline. UplinkDev will create both.")
         #expect(said.detail.contains("empty first commit on main"))
         #expect(said.detail.contains("no README, no .gitignore"))
         #expect(said.tone == .going)
@@ -204,10 +204,10 @@ struct ProjectTargetTests {
     @Test("a repository about to be added says that nothing is written to it")
     func theAddBlock() {
         let said = ProjectConsequence.of(
-            .add(root: "/Users/tester/dev/code/unifieddev"), path: "/Users/tester/dev/code/unifieddev",
+            .add(root: "/Users/tester/dev/code/uplinkdev"), path: "/Users/tester/dev/code/uplinkdev",
             home: home, branch: "main"
         )
-        #expect(said.lead == "~/dev/code/unifieddev is a git repository.")
+        #expect(said.lead == "~/dev/code/uplinkdev is a git repository.")
         #expect(said.detail.contains("Nothing is written to it"))
         #expect(said.excluded.isEmpty)
     }

@@ -61,5 +61,5 @@ public struct WorkspaceTabsTool: BridgeToolHandling {
 
 public enum WorkspaceTabTrouble {
     public static let noWorkspace =
-        "That workspace is not open in Unified Dev any more, so its tabs cannot be reached."
+        "That workspace is not open in UplinkDev any more, so its tabs cannot be reached."
 }

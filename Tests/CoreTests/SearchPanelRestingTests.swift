@@ -27,7 +27,7 @@ struct SearchPanelRestingTests {
         )
     }
 
-    private let repo = Repo(id: RepoID("repo"), name: "unifieddev", path: "/tmp/repo")
+    private let repo = Repo(id: RepoID("repo"), name: "uplinkdev", path: "/tmp/repo")
 
     @Test("the workspaces waiting on you lead, under their own heading")
     func waitingLeads() {
@@ -132,6 +132,6 @@ struct SearchPanelRestingTests {
             Issue.record("expected a workspace row")
             return
         }
-        #expect(hit.repo?.name == "unifieddev")
+        #expect(hit.repo?.name == "uplinkdev")
     }
 }

@@ -3,9 +3,9 @@ import Testing
 
 @Suite("Attachment hold")
 struct AttachmentHoldTests {
-    static let first = ".unifieddev/attachments/9JVKW4/shot.png"
-    static let second = ".unifieddev/attachments/aB3xZ9/Pasted 2026-08-20 at 22.29.20.png"
-    static let inWorktree = "Sources/UnifiedDev/Views/Center/ComposerView.swift"
+    static let first = ".uplinkdev/attachments/9JVKW4/shot.png"
+    static let second = ".uplinkdev/attachments/aB3xZ9/Pasted 2026-08-20 at 22.29.20.png"
+    static let inWorktree = "Sources/UplinkDev/Views/Center/ComposerView.swift"
 
     @Test("A held file whose token was removed is reported as unnamed")
     func removedTokenIsUnnamed() {

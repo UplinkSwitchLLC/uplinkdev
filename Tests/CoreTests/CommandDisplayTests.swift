@@ -4,7 +4,7 @@ import Foundation
 
 @Suite("Command display")
 struct CommandDisplayTests {
-    private static let worktree = "/Users/freek/unifieddev/workspaces/there-there/freekmurze-hibiki-sea"
+    private static let worktree = "/Users/freek/uplinkdev/workspaces/there-there/freekmurze-hibiki-sea"
 
     private static func of(_ command: String) -> CommandDisplay {
         CommandDisplay.of(command, worktree: worktree)
@@ -61,10 +61,10 @@ struct CommandDisplayTests {
 
     @Test("another workspace keeps its whole path, marked")
     func anotherWorkspace() {
-        let command = "cd /Users/freek/unifieddev/workspaces/unifieddev/main && git log --oneline -5"
+        let command = "cd /Users/freek/uplinkdev/workspaces/uplinkdev/main && git log --oneline -5"
         let display = Self.of(command)
         #expect(display.leftTheWorkspace)
-        #expect(display.lead == .prefix("cd /Users/freek/unifieddev/workspaces/unifieddev/main &&"))
+        #expect(display.lead == .prefix("cd /Users/freek/uplinkdev/workspaces/uplinkdev/main &&"))
         #expect(display.command == "git log --oneline -5")
         #expect(display.line == command)
     }
@@ -91,7 +91,7 @@ struct CommandDisplayTests {
     @Test("a destination only a shell could work out is outside it, and nothing is hidden")
     func unresolvableDestinations() {
         for command in [
-            "cd ~/unifieddev && ls",
+            "cd ~/uplinkdev && ls",
             "cd $TMPDIR && ls",
             "cd \"$(git rev-parse --show-toplevel)\" && ls",
             "cd `pwd`/build && ls",
@@ -187,11 +187,11 @@ struct CommandDisplayTests {
 
     @Test("a path with a space in it is read, quoted or escaped")
     func spaces() {
-        let spaced = "/Users/freek/unifieddev/workspaces/there there/hibiki sea"
+        let spaced = "/Users/freek/uplinkdev/workspaces/there there/hibiki sea"
         for command in [
             "cd '\(spaced)' && ls",
             "cd \"\(spaced)\" && ls",
-            "cd /Users/freek/unifieddev/workspaces/there\\ there/hibiki\\ sea && ls",
+            "cd /Users/freek/uplinkdev/workspaces/there\\ there/hibiki\\ sea && ls",
         ] {
             let display = CommandDisplay.of(command, worktree: spaced)
             #expect(display.place == .workspace, "\(command)")
@@ -274,7 +274,7 @@ struct CommandDisplayTests {
 
     @Test("a Bash row whose destination could not be read is marked too")
     func bashRowOpaque() {
-        for command in ["cd ~/unifieddev && ls", "cd $TMPDIR && ls", "cd /tmp"] {
+        for command in ["cd ~/uplinkdev && ls", "cd $TMPDIR && ls", "cd /tmp"] {
             let input = JSONValue.object(["command": .string(command)])
             let row = ToolPresenter.present(name: "Bash", input: input, worktree: Self.worktree)
             #expect(row.tint == .warning, "\(command)")

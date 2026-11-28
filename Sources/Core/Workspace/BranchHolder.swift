@@ -42,7 +42,7 @@ public enum BranchHolder: Sendable, Hashable, Codable {
         case .projectCheckout(let path):
             opening = "'\(branch)' is the branch the project itself is on, at \(path)."
         case .otherWorktree(let path):
-            opening = "'\(branch)' is checked out at \(path), which is not one of Unified Dev's workspaces."
+            opening = "'\(branch)' is checked out at \(path), which is not one of UplinkDev's workspaces."
         }
         return opening
             + " Git allows one worktree per branch, so it cannot be opened twice. \(wayOut),"
@@ -54,14 +54,14 @@ public enum BranchHolder: Sendable, Hashable, Codable {
         let opening: String
         switch self {
         case .workspace(let name):
-            opening = "'\(branch)' is already open in Unified Dev's workspace '\(name)'."
+            opening = "'\(branch)' is already open in UplinkDev's workspace '\(name)'."
         case .projectCheckout(let path):
             opening = "'\(branch)' is the branch the project itself is on, at \(path)."
         case .otherWorktree(let path):
-            opening = "'\(branch)' is checked out at \(path), which is not one of Unified Dev's workspaces."
+            opening = "'\(branch)' is checked out at \(path), which is not one of UplinkDev's workspaces."
         }
         return opening
-            + " Git allows one worktree per branch, so Unified Dev cannot open it again."
+            + " Git allows one worktree per branch, so UplinkDev cannot open it again."
             + " Ask again with base_branch '\(branch)' instead of existing_branch, which cuts a"
             + " new branch from it and starts you on the same code, or leave it and say so."
     }

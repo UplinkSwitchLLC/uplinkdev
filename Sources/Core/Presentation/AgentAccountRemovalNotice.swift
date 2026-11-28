@@ -29,9 +29,9 @@ public struct AgentAccountRemovalNotice: Sendable, Equatable {
         let forgets = !row.isUnfinished
         switch error as? AgentAccountError {
         case .folderLeftAlone(let path)? where row.isUnfinished:
-            return ("Could not remove \(row.title): its folder is not where Unified Dev expected it, so it was left alone: \(path)", false)
+            return ("Could not remove \(row.title): its folder is not where UplinkDev expected it, so it was left alone: \(path)", false)
         case .folderLeftAlone(let path)?:
-            return ("\(row.title) was forgotten, but its folder is not where Unified Dev expected it, so it was left alone: \(path)", true)
+            return ("\(row.title) was forgotten, but its folder is not where UplinkDev expected it, so it was left alone: \(path)", true)
         case .forgottenWithFolderKept(let path)?:
             return ("\(row.title) was forgotten, but its folder may still be in use, so it was left alone and is listed as an unfinished sign-in: \(path)", forgets)
         case .keychainEntriesLeft(let services)?:

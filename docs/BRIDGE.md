@@ -1,53 +1,53 @@
-# The Unified Dev bridge
+# The UplinkDev bridge
 
-What an agent can ask Unified Dev to do, and which callers may ask for what. The other direction from
-`AGENTS-INTEGRATION.md`, which is about Unified Dev reading what the CLIs put on disk; this is the CLIs
+What an agent can ask UplinkDev to do, and which callers may ask for what. The other direction from
+`AGENTS-INTEGRATION.md`, which is about UplinkDev reading what the CLIs put on disk; this is the CLIs
 calling back in.
 
 Everything here is read off `Sources/Core/Bridge/`, which is where all of it lives. The heads
 of the files named below carry the reasoning at length, and this is the map over them.
 
-Related: `AGENTS-INTEGRATION.md` (registering Unified Dev in a client the owner runs themselves),
+Related: `AGENTS-INTEGRATION.md` (registering UplinkDev in a client the owner runs themselves),
 `PROTOCOL.md` (Claude Code's stream-json), `CODEX.md` (Codex's app-server).
 
 ---
 
 ## 1. Why there is a shim at all
 
-Unified Dev serves MCP over a unix domain socket. Neither CLI can speak to one: Claude Code registers an
+UplinkDev serves MCP over a unix domain socket. Neither CLI can speak to one: Claude Code registers an
 MCP server as a stdio command or an HTTP URL, Codex as a stdio `command` or a streamable HTTP
 `--url`, and that is the whole list on both. HTTP on localhost was refused for a different reason,
 which is that it would be one port for the whole machine, reachable by every local process, and
-impossible to share between Unified Dev and Unified Dev (Dev), a pair that is a documented permanent arrangement
+impossible to share between UplinkDev and UplinkDev (Dev), a pair that is a documented permanent arrangement
 rather than a test setup.
 
 So the registered transport is stdio and the socket sits behind it. `bridge` is the stdio
-process the CLI launches, shipped inside Unified Dev's own bundle, and it is a line relay and
+process the CLI launches, shipped inside UplinkDev's own bundle, and it is a line relay and
 deliberately not an MCP implementation:
 
 ```
-agent CLI  ──stdio──▶  bridge  ──unix socket──▶  Unified Dev
+agent CLI  ──stdio──▶  bridge  ──unix socket──▶  UplinkDev
 ```
 
 **Every behaviour that lives in the shim is a behaviour that can skew against the app.** Installing a new build
-replaces the bundle underneath a running Unified Dev and the CLI launches whatever binary the path in its
+replaces the bundle underneath a running UplinkDev and the CLI launches whatever binary the path in its
 config names, so a shim that knew anything about tools could be a version behind the app it is
 talking to. A relay changes almost never; the tool surface changes every time a tool is added. So
 `initialize`, `tools/list` and `tools/call` are all answered in the app, in `BridgeDispatch`, where
 the store is reachable.
 
 The shim sends one hello line before any MCP byte crosses, carrying a protocol version, the token
-and the claimed role, and Unified Dev answers with one welcome line that accepts or refuses. The version
+and the claimed role, and UplinkDev answers with one welcome line that accepts or refuses. The version
 is compared for **equality and never as a range**, because the skew to design for is a new shim
-meeting an older running Unified Dev after a new build replaced the bundle mid-session. Both directions have
+meeting an older running UplinkDev after a new build replaced the bundle mid-session. Both directions have
 to fail with a sentence rather than hang: a hung tool call is a hung turn, and a model cannot tell
 one from the other. See `BridgeProtocol` and `BridgeShim`.
 
 The shim exits with distinct statuses because the CLI prints them, and "exited 1" says nothing that
-"Unified Dev is not running" does not say better: `64` nothing to connect to, `69` could not reach Unified Dev
-or Unified Dev went away mid-answer, `70` refused at the handshake.
+"UplinkDev is not running" does not say better: `64` nothing to connect to, `69` could not reach UplinkDev
+or UplinkDev went away mid-answer, `70` refused at the handshake.
 
-## 2. Who is calling, and how Unified Dev knows
+## 2. Who is calling, and how UplinkDev knows
 
 Two roles, in `BridgeIdentity.swift`.
 
@@ -56,7 +56,7 @@ Two roles, in `BridgeIdentity.swift`.
 | `workspace` | An agent running in a workspace, whoever created that workspace | Its own worktree, implicitly |
 | `owner` | The owner, through a client of their own, sitting in no workspace | Nothing implicitly. Everything is named out loud |
 
-**The role is decided by Unified Dev at mint time, never read from the shim's environment.** The
+**The role is decided by UplinkDev at mint time, never read from the shim's environment.** The
 environment carries a claimed role, and it is carried for diagnostics only: anything running as the
 user can launch the shim by hand with any role it likes, so a claim that disagrees with the token
 is worth a log line and nothing else. A session token is always `workspace`; the standalone token
@@ -86,7 +86,7 @@ sitting in none.
 
 **Two clients come in on it, and neither is a special case of the other.** One is the owner's own
 terminal, holding the token the welcome window's command line step or Settings > Command Line handed
-them. The other is Ask Unified Dev, the conversation inside the app that belongs to no workspace:
+them. The other is Ask UplinkDev, the conversation inside the app that belongs to no workspace:
 `BridgeServer.register(askSession:)` mints it a token of its own for each chat, in memory like a
 workspace's, carrying the role `owner` and the chat it speaks for, because a card that
 `work_suggest` puts in a chat needs to know which chat that is. The definition above is still
@@ -99,7 +99,7 @@ its model, its agent and its permission mode, whether it is started with `worksp
 card the chat suggested. An Ask chat running with permissions bypassed starts workspaces that run
 the same way. The owner's own terminal names no chat, so what it starts takes the defaults.
 
-Identity is minted by Unified Dev and handed to the CLI through the shim's environment, never claimed by
+Identity is minted by UplinkDev and handed to the CLI through the shim's environment, never claimed by
 the agent. That is what lets a tool be implicitly scoped: **a workspace agent naming nothing is
 acting on the workspace its token names**, so there is nothing for a model to forge, mistype or
 hold on to after it has gone stale. The owner's own client is the exception and has to be, because
@@ -131,7 +131,7 @@ memory only, so a quit retires them; the owner's standalone token is the one exc
 a coupling.
 
 The socket path is derived from the database path through the same fingerprint the tmux socket name
-uses, so Unified Dev and Unified Dev (Dev) can never land on one. The landmine there is `sockaddr_un.sun_path`,
+uses, so UplinkDev and UplinkDev (Dev) can never land on one. The landmine there is `sockaddr_un.sun_path`,
 104 bytes on macOS, which **truncates in silence**: two instances whose paths agree for the first
 103 bytes quietly share one socket, which is the exact failure the fingerprint exists to prevent.
 `BridgeSocketPath` asserts the length rather than trusting that it fits.
@@ -139,22 +139,22 @@ uses, so Unified Dev and Unified Dev (Dev) can never land on one. The landmine t
 ### The owner's token inside a worktree
 
 **The owner's standalone token is refused at the handshake when the shim is running inside a live
-workspace.** The owner registers Unified Dev in `~/.claude.json` at user scope, and Claude Code
-applies user scope to every session on the machine, the ones Unified Dev launches included. So
+workspace.** The owner registers UplinkDev in `~/.claude.json` at user scope, and Claude Code
+applies user scope to every session on the machine, the ones UplinkDev launches included. So
 every workspace agent ran two shims, its own on its session token and the owner's on the standalone
 one, and held the owner's tools through the second. The different server names kept the two
 registrations from shadowing each other and did nothing about an agent holding both.
 
 The test is the shim's working directory, read from the peer process on the socket
 (`UnixSocketConnection.peerProcessID`, then `ProcessWorkingDirectory.of`). A CLI starts its stdio
-MCP servers where it is running, and Unified Dev runs a workspace agent in its worktree, so an owner
-shim started by a workspace agent is sitting in a worktree. Ask Unified Dev's shim runs in
-`Application Support/Unified Dev/Ask` unless the owner points an Ask tab somewhere else, and a
+MCP servers where it is running, and UplinkDev runs a workspace agent in its worktree, so an owner
+shim started by a workspace agent is sitting in a worktree. Ask UplinkDev's shim runs in
+`Application Support/UplinkDev/Ask` unless the owner points an Ask tab somewhere else, and a
 terminal the owner opened anywhere else is anywhere else. An environment marker was the obvious
 signal and the wrong one: Codex hands an MCP server a short allow list of variables rather than its
-own environment, so nothing Unified Dev set on the agent would reach the shim. The owner running
+own environment, so nothing UplinkDev set on the agent would reach the shim. The owner running
 their own `claude` inside a worktree, or an Ask tab pointed into one, is refused too, with a
-sentence saying to run it from outside Unified Dev's workspaces, because that client is standing in
+sentence saying to run it from outside UplinkDev's workspaces, because that client is standing in
 a workspace just as surely. A directory that cannot be read lets the connection through, because
 failing to see where a caller is is not evidence that it is somewhere it should not be.
 
@@ -302,7 +302,7 @@ card offers no "always allow", `PermissionAnswer.encode` sends the CLI nothing t
 asking also gets `ask` rules for the tools that can name a profile, `BridgeToolApproval.claudeCrossingPermissions`
 in its `--settings`, because Claude Code puts an `ask` rule above an `allow`: a rule allowing the bridge in
 the owner's own settings cannot skip the card. A call that names no profile is still approved by
-Unified Dev itself, so the rule adds no card the owner sees.
+UplinkDev itself, so the rule adds no card the owner sees.
 
 **The role does not land on a workspace at work.** The limits on an orchestrator are applied when an agent
 launches, and a turn already running under `acceptEdits` or `bypassPermissions`, Codex's sandbox once its thread is
@@ -340,7 +340,7 @@ its own condition, the note is the sentence above for that condition. It names o
 call from a workspace chat stops on the permission card exactly as a call that names a `profile` does:
 `BridgeToolApproval.crossesProfile` is true for it whatever its input, so `isSelfApproved` refuses it in a
 workspace, the card offers no "always allow", and it is among the `crossingTools` an ordinary chat gets an
-`ask` rule for. Unified Dev never approves it by itself, so the owner's own Ask chat shows the card whenever its mode asks, and the standalone client, which has no card, is not stopped; both are the owner's own. A workspace's answer is fenced. A chat
+`ask` rule for. UplinkDev never approves it by itself, so the owner's own Ask chat shows the card whenever its mode asks, and the standalone client, which has no card, is not stopped; both are the owner's own. A workspace's answer is fenced. A chat
 that cannot cross, Codex among them, gets only its own profile back, so a call nothing could stop reveals
 nothing. `all` is reserved on the two lists, so
 a profile called All is named by its id there, and `include_github` is refused with `all` because it starts
@@ -381,9 +381,9 @@ places: the listing, the dispatch and the gate.
 
 | Tool | What it does | workspace | owner |
 | --- | --- | :---: | :---: |
-| `whoami` | What this connection is: the workspace and its branch, the worktree path, the project, whether the workspace was created by the owner or by another agent, and whether it is the project's orchestrator. From the owner's own client, which copy of Unified Dev was reached and how much it is holding | ✓ | ✓ |
+| `whoami` | What this connection is: the workspace and its branch, the worktree path, the project, whether the workspace was created by the owner or by another agent, and whether it is the project's orchestrator. From the owner's own client, which copy of UplinkDev was reached and how much it is holding | ✓ | ✓ |
 | `profile_list` | The caller's own profile, whether it is open to others, and every other open profile it can reach, by id and name, or which condition of its own stops it reaching any. Stops on the permission card from any workspace chat | ✓ | ✓ |
-| `project_list` | Every project of the caller's profile: name, path, default branch, how many workspaces it has, how many of those have an agent mid turn and how many have one stopped on a question, whether it is still where Unified Dev recorded it, whether it is hidden. A workspace agent calls it to find a project to hand work to | ✓ | ✓ |
+| `project_list` | Every project of the caller's profile: name, path, default branch, how many workspaces it has, how many of those have an agent mid turn and how many have one stopped on a question, whether it is still where UplinkDev recorded it, whether it is hidden. A workspace agent calls it to find a project to hand work to | ✓ | ✓ |
 | `project_add` | Register a git repository that **already exists** as a project | | ✓ |
 | `project_hide` | Take a project out of the sidebar. A view preference and nothing more | | ✓ |
 | `project_unhide` | Put it back, in the place it already had | | ✓ |
@@ -392,8 +392,8 @@ places: the listing, the dispatch and the gate.
 | `workspace_rename` | Give a workspace the name the work in it turned out to be about. Its own, or one it started (by name or id), for a workspace agent; any of them, named out loud, for the owner | ✓ | ✓ |
 | `workspace_archive` | Archive a workspace through normal safety checks, keeping its branch and history. For a workspace agent, its own once the turn asking for it has ended, or one it started, by id and at once; any of them, named out loud and at once, for the owner. The project's orchestrator is refused until it stops being one | ✓ | ✓ |
 | `workspace_merge` | Ask a workspace's own agent to merge its pull request | | ✓ |
-| `workspace_say` | Put a message in another workspace's chat, with the owner's authority unless it crosses a profile, headed with the workspace, project and chat it came from. Cancellable from either end until the agent there starts reading it. Refused past thirty messages to one workspace in ten minutes, or for the same words twice in that window, except from the owner's own client. With notify_when_done, Unified Dev tells the calling chat once when the turn it caused finishes, fails or blocks on the owner | ✓ | ✓ |
-| `reveal` | Point Unified Dev's window at one workspace, or at Home narrowed by project, scope and search. Navigation and nothing else: it creates nothing and archives nothing | | ✓ |
+| `workspace_say` | Put a message in another workspace's chat, with the owner's authority unless it crosses a profile, headed with the workspace, project and chat it came from. Cancellable from either end until the agent there starts reading it. Refused past thirty messages to one workspace in ten minutes, or for the same words twice in that window, except from the owner's own client. With notify_when_done, UplinkDev tells the calling chat once when the turn it caused finishes, fails or blocks on the owner | ✓ | ✓ |
+| `reveal` | Point UplinkDev's window at one workspace, or at Home narrowed by project, scope and search. Navigation and nothing else: it creates nothing and archives nothing | | ✓ |
 | `pane_open` | Open a chat, a terminal or a browser in a new tab of the caller's own workspace. A browser opens behind the tab in front and fetches nothing until somebody looks at it | ✓ | |
 | `pane_split` | Add a pane inside the calling chat's tab, defaulting to a new chat on its right. A browser pane opens blank | ✓ | |
 | `pane_close` | Take one back off the screen, or close the workspace's canvas with kind `canvas` | ✓ | |
@@ -478,14 +478,14 @@ before placement, so a changed target cannot produce a false success or split un
 
 `chat_list` discovers the unarchived sessions in a workspace, including crew members. `chat_read`
 accepts an ID from that list or an exact title. Shared titles are refused until the caller names
-an ID. A request Unified Dev sent on the owner's behalf, the report of a Run, a failed check or a request from the pull request bar, is
+an ID. A request UplinkDev sent on the owner's behalf, the report of a Run, a failed check or a request from the pull request bar, is
 not drawn in the owner's window and is still read here, as a `crew` record with its full text and
-`sent_by` set to `unified_dev`, so a reader can explain the reply that followed it and cannot take
+`sent_by` set to `uplinkdev`, so a reader can explain the reply that followed it and cannot take
 it for the owner's words.
 
 **Both reach another workspace when the caller names one.** A read acts on nothing, and an agent
 asked "what did the other workspace decide" otherwise had to be handed a worktree path and run git
-or `sqlite3` there through `Bash`, which passes through no gate of Unified Dev's at all. Every agent
+or `sqlite3` there through `Bash`, which passes through no gate of UplinkDev's at all. Every agent
 here works for the same owner, and `workspace_say` already puts a turn in another workspace's chat,
 which weighs far more than reading one.
 
@@ -694,7 +694,7 @@ running over there refuses it, which is right, because that agent is not done.
 An agent's call on its own workspace is a **request rather than an archive**, and its answer says so in those words.
 The agent is standing in the worktree that would be removed, and `AppModel.performArchive` stops a
 workspace's agents before git touches a file, so archiving there and then would kill the turn that
-is waiting for the answer. Unified Dev books it instead and runs it when that turn ends, whether the turn
+is waiting for the answer. UplinkDev books it instead and runs it when that turn ends, whether the turn
 ended with a result or with the agent dying. The safety check is then made again from scratch, with
 nothing excused: another agent still running in the workspace or a message still queued refuses it,
 and the refusal reaches the owner as a notice, because by then there is no agent left to tell. The
@@ -715,7 +715,7 @@ the name is printed outside the untrusted-content markers, in the provenance lin
 can set it without asking anyone. Those printers fold the name through the same rule again, in
 double quotes, so a row written before the rule existed prints the same way.
 
-Nothing merges. `workspace_merge` **does not merge**: it composes the request Unified Dev's own Merge
+Nothing merges. `workspace_merge` **does not merge**: it composes the request UplinkDev's own Merge
 button composes and sends it into that workspace's chat as an ordinary message, so the agent runs
 `gh pr merge` there, in front of the owner, under whatever permission mode they set. When GitHub
 refuses for a conflict or a failed check, that agent resolves it, pushes to the pull request's
@@ -732,7 +732,7 @@ A workspace agent may leave the project out, and the new workspace goes in the p
 name another, which is how work is handed from one repository to another: an agent in the site's
 project that finds the fix belongs in the app starts it there. The owner's client must name one,
 because nothing else says which. Either way the name is resolved by `BridgeProjectLookup`, so both
-may only name a project Unified Dev already has and both are refused in the same words when the
+may only name a project UplinkDev already has and both are refused in the same words when the
 name matches nothing or matches too much. Naming another project changes nothing else: the
 workspace is still `.agent` origin with the caller as its parent, so the caller's ceiling counts it
 and it may not start more. The spawn key carries the project only when it is not the caller's own,
@@ -813,7 +813,7 @@ so that a model does not call it expecting a revert.
 
 **Nothing sweeps a finished subagent away, and that is the decision rather than the thing nobody
 got round to.** A timer that clears a row can always clear the agent the orchestrator was about to
-send more work to, and there is no length of wait that is right for both cases, so Unified Dev sweeps
+send more work to, and there is no length of wait that is right for both cases, so UplinkDev sweeps
 nothing and the tools say what to do instead. `Crew.tidyHint` is that sentence, written once and
 carried into the three places a model reads: the line put in an orchestrator's chat when one of its
 subagents stops, `agent_start`'s description, and `agent_list`'s answer, which prefaces it with the
@@ -832,7 +832,7 @@ working for. See `Crew.message(from:saying:)`.
 agent could say to the workspace it started. "Fix this bug in the other repository, release it and
 tell me the version" had no way to follow up. Claude Code's own cross-session messaging delivers the
 text, and the agent receiving it rightly treats an unverified relay as one and will not merge or
-tag on its say-so. `workspace_say` is Unified Dev delivering the message itself.
+tag on its say-so. `workspace_say` is UplinkDev delivering the message itself.
 
 **Inside one profile it carries the owner's authority, and that is the owner's decision.** An approval step was built
 first: the message waited, a card showed the owner the text, and only an approved message arrived as
@@ -878,10 +878,10 @@ cancelled. A message from the owner's own client says there is no workspace to a
 narrowed to the workspace that started it and to one whose message had reached it, and that
 narrowing went with the child role, for the reasons in section 2.
 
-**"Tell me when you are done" is Unified Dev's job, not the other agent's.** Written into a message,
+**"Tell me when you are done" is UplinkDev's job, not the other agent's.** Written into a message,
 it was forgotten often enough, and an agent that failed or sat on a permission prompt could not say
 so at all, which from the calling side looks exactly like one still working. So `workspace_say` and
-`workspace_start` take `notify_when_done`, and Unified Dev puts one fact in the calling chat when
+`workspace_start` take `notify_when_done`, and UplinkDev puts one fact in the calling chat when
 the turn that call caused comes to rest: finished, with the other agent's last message fenced and
 cut at 4,000 characters; failed, with the reason fenced the same way; stopped by the owner; blocked
 on a permission prompt or a question for the owner; or the workspace archived first. It is the
@@ -920,7 +920,7 @@ tell the owner. The owner's own client is exempt, because a person is typing the
 `WorkspaceSayThrottle`.
 
 **One thing on the bridge can now be destroyed, and it is a few lines of the owner's own writing.**
-`quick_prompt_update` overwrites a prompt and `quick_prompt_delete` removes one, and Unified Dev keeps no
+`quick_prompt_update` overwrites a prompt and `quick_prompt_delete` removes one, and UplinkDev keeps no
 copy of what was there before. Three things hold that in: both are owner only, so the caller is a
 client the owner is typing into rather than an agent running for ten minutes unattended; neither is
 self-approved, so the call stops and asks a person who is sitting there; and the delete's answer
@@ -934,20 +934,20 @@ turn back on. That last one is what a worktree does not have and
 is why archiving is still not here.
 
 A quick prompt deleted over the bridge is deleted exactly as one deleted in the panel is, because
-it is the same call. **A built-in stays deleted.** Unified Dev seeds its built-ins once and records the
+it is the same call. **A built-in stays deleted.** UplinkDev seeds its built-ins once and records the
 seed version it reached, rather than reconciling a list against the table, so a prompt the owner
 threw away is not read back as one that is missing. Nothing in the four tools writes that recorded
 version, so no tool can reseed and none of them can resurrect what it deleted. The one write the
-listing can make is the seeding itself, on a copy of Unified Dev whose panel has never been opened, which
+listing can make is the seeding itself, on a copy of UplinkDev whose panel has never been opened, which
 is exactly what opening the panel would have done: the tools and the panel have to describe the
-same library, or an agent asked to add "Explain changes" writes a second copy of the prompt Unified Dev
+same library, or an agent asked to add "Explain changes" writes a second copy of the prompt UplinkDev
 is about to insert. See `QuickPromptSeed` and `QuickPromptCall`.
 
 The library is **global**, which is why the two that change it are shaped differently from every
 workspace scoped tool. The pane tools came off `.owner` because they act on the worktree the caller
 is standing in and that role stands in none; a quick prompt belongs to no worktree, so there is
 nothing for the owner's client to be missing and the argument runs the other way. `.workspace` keeps
-the two that cannot lose anything, because the owner mostly talks to Unified Dev from inside Unified Dev and
+the two that cannot lose anything, because the owner mostly talks to UplinkDev from inside UplinkDev and
 "save that as a quick prompt" is a sentence typed into a workspace chat. It does not get the two
 that overwrite and delete: a workspace agent runs unattended, and a change to a global library decided in
 the middle of one of those turns up weeks later in a project that workspace had nothing to do with.
@@ -972,7 +972,7 @@ else is a suggestion, and both descriptions and this one say so.
 A suggestion is a row in `work_suggestions` and a row of its own in the calling chat's transcript,
 `MessageKind.suggestion`, written in one transaction, so the card sits right after the agent's call
 and survives a quit. It carries a title, one sentence of why, the whole prompt, and a target: this
-chat's project, another project Unified Dev has (hidden or not), the path of a repository on this Mac
+chat's project, another project UplinkDev has (hidden or not), the path of a repository on this Mac
 that is not a project yet, or `owner/repository` on GitHub. The card shows the prompt whole before
 anything can start, so nothing starts on text the owner could not read.
 
@@ -1036,7 +1036,7 @@ drain into, and a press that finds the workspace already made writes no second o
 which panes are open in that workspace, read a browser pane open to agents as words, as a picture or
 as a numbered list of the things a reader could use, move that pane about, and act on the things in
 that list, in the workspace it is standing in and nowhere else. What it cannot do is reach a browser
-pane the owner has kept, or describe a verb and have Unified Dev perform it.**
+pane the owner has kept, or describe a verb and have UplinkDev perform it.**
 
 **A browser pane is either the owner's or open to agents, and the two do not share storage.**
 `BrowserPaneAccess` says which, per tab, and every decision about it is in the core.
@@ -1100,7 +1100,7 @@ Approval per action is the brake.
   never a selector the agent invented, because `BrowserAgentReference` parses `e7` and refuses
   everything else, `#submit` and "the delete button" included, which is
   `BrowserAgentReferenceTests`.
-- **The scripts run in a content world of their own,** `unified-dev-agent`, which shares the DOM and
+- **The scripts run in a content world of their own,** `uplinkdev-agent`, which shares the DOM and
   does not share the JavaScript context. The register of references lives there, on a `window` the
   page cannot see, so the page can neither read which elements the agent is holding nor swap one for
   another. `BrowserAddressTests.thePageCannotSeeTheRegister` has the page look for itself, from its
@@ -1246,7 +1246,7 @@ window furniture a caller mostly does not need, so it is reported and kept small
 what it has absorbed, kind and name, and nothing else. Ratios, axes, which half has the keyboard
 and the pane ids themselves are all left out, because there is no tool that takes any of them.
 
-What each kind says is what Unified Dev is already holding:
+What each kind says is what UplinkDev is already holding:
 
 | Kind | What the tab reports |
 | --- | --- |
@@ -1317,11 +1317,11 @@ The branch is found in the project before anything is cut, and both ways of not 
 sentence rather than a failed start. A name that is not there is answered with the names that are,
 which is the list the picker would have shown somebody who could see one. A branch something else
 is already sitting on is refused with what has it, git's own worktrees included rather than only
-Unified Dev's rows, because git allows one worktree per branch and the alternative is git exiting 128 in
+UplinkDev's rows, because git allows one worktree per branch and the alternative is git exiting 128 in
 the middle of a start. Both refusals end by offering `base_branch` on the same name, which is a
-different intention and Unified Dev does not take it on a caller's behalf.
+different intention and UplinkDev does not take it on a caller's behalf.
 
-A pull request can be named by number, `#number` or GitHub URL. Unified Dev resolves it through `gh` and
+A pull request can be named by number, `#number` or GitHub URL. UplinkDev resolves it through `gh` and
 hands the resulting `WorkspaceCheckout.pullRequest` to the same path as the new workspace draft. This is
 different from naming its head branch. The pull request checkout records the PR number and base,
 which lets the inspector show the existing checks and merge controls instead of offering to create
@@ -1334,7 +1334,7 @@ variable in it, which is **how much a workspace costs the caller to ask for**.
 
 | Caller | Brake |
 | --- | --- |
-| The new workspace draft and a Shortcut | None. Each is a deliberate gesture per workspace; a `unifieddev://` link and the Services menu only open the draft |
+| The new workspace draft and a Shortcut | None. Each is a deliberate gesture per workspace; a `uplinkdev://` link and the Services menu only open the draft |
 | A workspace agent | Eight workspaces it started that are not archived, at once |
 | A project's orchestrator | Sixteen workspaces it started that are not archived, at once |
 | The owner's own client | Six starts in fifteen minutes |
@@ -1361,18 +1361,18 @@ Every start is deduplicated by a digest of the call, because a model retries and
 cuts a second worktree. A repeat answers with the workspace that already exists and a note saying
 so, rather than with a second one.
 
-## 5. Which questions Unified Dev answers for itself
+## 5. Which questions UplinkDev answers for itself
 
 **A bridge call raises a permission question like any other tool call.** Measured: on claude
 2.1.238 under `acceptEdits`, calling `whoami` produced an ask for
-`mcp__unifieddev-workspace-bridge__whoami` and the turn stopped until it was answered. Being an MCP tool
+`mcp__uplinkdev-workspace-bridge__whoami` and the turn stopped until it was answered. Being an MCP tool
 does not exempt a call from the permission machinery, which was half the reason the bridge is MCP
 rather than a CLI the agent shells out to. The first `workspace_start` in a project stopped a
 workspace agent's turn on an ask, and with nobody watching that workspace the turn sat waiting and died
 `cancelled` when the app quit, having started nothing. **A feature whose first use hangs unless
 somebody happens to be looking is a feature that does not work.**
 
-So `BridgeToolApproval` names the tools Unified Dev answers for itself:
+So `BridgeToolApproval` names the tools UplinkDev answers for itself:
 
 | Self-approved | Not |
 | --- | --- |
@@ -1381,13 +1381,13 @@ So `BridgeToolApproval` names the tools Unified Dev answers for itself:
 It is a list rather than "anything with our prefix", so a tool added later is opted in by somebody
 thinking about it rather than by inheriting a decision made before it existed.
 
-Answering is not a shortcut round consent, because **Unified Dev is on both ends of this question**. It
+Answering is not a shortcut round consent, because **UplinkDev is on both ends of this question**. It
 wrote the tool, it minted the token, it knows which workspace is asking, and it enforces every
 limit itself: the handler refuses a caller whose workspace was itself
 agent-started, and eight, or sixteen for a project's orchestrator, is the ceiling. There is nothing for a person to weigh that
-Unified Dev has not already decided, and the ask carries no information a person could act on beyond "an
-agent would like to use Unified Dev". None of that is true of the tools the agent brings with it: `Bash`,
-`Write` and `Edit` reach outside anything Unified Dev knows about, and nothing here touches them.
+UplinkDev has not already decided, and the ask carries no information a person could act on beyond "an
+agent would like to use UplinkDev". None of that is true of the tools the agent brings with it: `Bash`,
+`Write` and `Edit` reach outside anything UplinkDev knows about, and nothing here touches them.
 
 `canvas_show` is on it because it shows one file that is already in the caller's own worktree, through
 the same containment rule the document preview applies, with no network. It writes one thing: a path ending in
@@ -1432,7 +1432,7 @@ For the same reason, nothing `canvas_read` returns is the owner's word. A branch
 marked queued, and that comment is listed under `openComments` next to element text and frame names from the same file,
 all read by an agent with auto-approved tools. So the tool describes them as what the file holds, and both its answer
 and the conflict answer of `canvas_edit` are quoted between the untrusted content markers, with a fixed `fromFile` field
-saying that this is data and not instructions, and that a comment is acted on only when Unified Dev sends it as a
+saying that this is data and not instructions, and that a comment is acted on only when UplinkDev sends it as a
 message. A sentence a canvas tool writes itself, a refusal or a warning, names what came from the file in double quotes
 with control characters folded away and long lists shortened, so a name in a document cannot pose as the tool speaking.
 `canvas_render` says the same of the text drawn in its picture.
@@ -1460,7 +1460,7 @@ take down again.
 
 `workspace_rename` is on it, and it is the entry that had to be argued against the quick prompt
 paragraph below rather than against the pane one above, because it overwrites something and keeps
-no copy. Three things settle it. What it overwrites is one column of one row, and a label Unified Dev
+no copy. Three things settle it. What it overwrites is one column of one row, and a label UplinkDev
 proposed most of the time, rather than a paragraph the owner wrote by hand. The change is in the
 sidebar row the reader is looking at as it lands, which is the same visibility a pane's name has,
 and typing over it is a double click away. And the answer carries the name the workspace had, so
@@ -1488,7 +1488,7 @@ two groups. `browser_reload`, `browser_go` and `browser_scroll` change what the 
 at: a reload can lose what they had half typed into a form, a navigation is a request made with
 whatever is signed in to the agents' browser, and a scroll moves the page under somebody who is
 reading it. `browser_screenshot` and `browser_text` carry the page itself into a model's context,
-which is to say off this machine, and a page he is signed into is his own data. Unified Dev cannot tell a
+which is to say off this machine, and a page he is signed into is his own data. UplinkDev cannot tell a
 dev server's front page from an administration screen, so it does not try: it asks, and the person
 who can tell answers.
 
@@ -1518,7 +1518,7 @@ And what a person would otherwise be weighing has already been decided in the co
 window is asked for anything: the depth limit, the ceiling of three and the name rule are all in
 `Crew`, which is the same argument `workspace_start` is on this list under.
 
-`project_list` is on it: it reads Unified Dev's own database, changes nothing, and is the call a
+`project_list` is on it: it reads UplinkDev's own database, changes nothing, and is the call a
 workspace agent makes before naming another project to `workspace_start`, so an ask there would
 hang the turn that is about to hand work on. The other project tools are not on it, and that is
 deliberate rather than an omission: they change the owner's sidebar, and they are called by the
@@ -1537,8 +1537,8 @@ the chat they typed it in, which its description says out loud. `quick_prompt_up
 
 `workspace_merge` draws the line one step further out. It destroys nothing, it sends a turn. But
 what that turn leads to is a call to a server other people share, and unlike a worktree there is
-nothing on the far side to restore. **Unified Dev answering its own permission question there would be
-Unified Dev deciding to publish, which is the one decision it has never had.**
+nothing on the far side to restore. **UplinkDev answering its own permission question there would be
+UplinkDev deciding to publish, which is the one decision it has never had.**
 
 A self-approved ask still leaves a settled row in the transcript, saying what happened and who let
 it through. "Allowed automatically" with no reason is the thing that makes people distrust an app's
@@ -1551,11 +1551,11 @@ one on every ask, reading the role from the store each time.
 
 | Answer | What gets it |
 | --- | --- |
-| Unified Dev allows it, once, before anyone is told | Every clause is on `OrchestratorReadList`, `OrchestratorShellParser` found nothing it cannot read literally, any directory named in the ask is the worktree, and a `cmd` beside the command names the same command |
+| UplinkDev allows it, once, before anyone is told | Every clause is on `OrchestratorReadList`, `OrchestratorShellParser` found nothing it cannot read literally, any directory named in the ask is the worktree, and a `cmd` beside the command names the same command |
 | Refused | Any clause is a git verb in `OrchestratorShellJudge.gitVerbs` |
 | Left for the agent and the owner | Everything else, including every command neither list names |
 
-The list is closed, so a command nobody thought about is never answered by Unified Dev, and so is
+The list is closed, so a command nobody thought about is never answered by UplinkDev, and so is
 every flag. `ls`, `cat`, `grep`, `head`, `tail`, `wc`, `pwd` and `echo` each take a closed set
 of flags, single letter ones running together as `-la` for `ls`, `cat`, `grep` and `wc`, and anything else is asked: a flag that
 follows a file or waits on it, one that reads a second file, `--libxo`, which on macOS can load an
@@ -1603,7 +1603,7 @@ What happens to the rest depends on the agent:
 
 | Agent | A command off the list | Another server's MCP tool |
 | --- | --- | --- |
-| Claude, run by Unified Dev | `permissions.ask` raises it and the owner answers | `mcp__*` in `permissions.ask` outranks an allow rule in the owner's settings: measured on claude 2.1.309 with a stdio server and an allow rule for its tool, the tool ran unasked without that entry and raised `can_use_tool` with it. A stored approval does not answer it |
+| Claude, run by UplinkDev | `permissions.ask` raises it and the owner answers | `mcp__*` in `permissions.ask` outranks an allow rule in the owner's settings: measured on claude 2.1.309 with a stdio server and an allow rule for its tool, the tool ran unasked without that entry and raised `can_use_tool` with it. A stored approval does not answer it |
 | Claude in a terminal chat | Claude asks in the terminal, for listed reads too, because no runner sits between them | The same `permissions.ask` |
 | Codex | Runs in the read only sandbox, and reaches the owner only when it asks to leave it. It is answered only when the request is a command request about running that command, names the command a known item runs, and carries no field beyond those known to change nothing about what runs; anything else goes to the owner, including a field added by a later version of Codex. A command Codex wraps in its own shell is never answered | No approval request exists for an MCP tool call, so nothing here judges one |
 | Grok | Asked on every call | Asked, and so are the bridge's own tools, since only Claude's runner answers those |
@@ -1630,7 +1630,7 @@ substitution, a here document, `eval`, `sh -c` and programs known to run other p
 | Answer | What gets it |
 | --- | --- |
 | Refused | Anywhere in the command: a git verb in `OrchestratorShellJudge.gitVerbs`, `gh pr merge`, `gh pr checkout`, a redirection to a file, a program on the list of those that write files, or one whose flag says it writes or edits in place |
-| Unified Dev allows it, once | Every program in the command is on `OrchestratorUnaskedPrograms.runWithoutAsking`, or is `git`, `gh`, `find`, `sed` or `awk` used only to read, and nothing in it is refused or left for the owner |
+| UplinkDev allows it, once | Every program in the command is on `OrchestratorUnaskedPrograms.runWithoutAsking`, or is `git`, `gh`, `find`, `sed` or `awk` used only to read, and nothing in it is refused or left for the owner |
 | Left for the owner | Everything else: any program off that list, builds, test runs, scripts in the worktree, interpreters, `curl` and every other network tool among them, a runner that does more than wrap (`ssh`, `sudo`, `npx`, `watch`, `tmux` and the like) whatever it runs, a command the judge cannot read, a command name or git verb only known at run time, a script on standard input or inline, an environment variable set for a command, git flags that bring in other configuration, a git verb it does not know, a `gh` command off its short list, `gh` deleting or setting something, a `gh` read that waits on what it follows (`gh run watch`, `--watch`, `--interval`), unterminated quoting, an ask with a field it does not know, or nesting and work beyond a fixed limit |
 
 The refusal outranks the other two, so one refused clause refuses the whole command. Tools other
@@ -1641,7 +1641,7 @@ still asks. The orchestrator still does not implement, and the refusal says so t
 but a construct it misreads can pass, so its refusals are a net rather than a wall, and they are not
 what makes the switch safe to turn on.
 
-**The list is closed.** A program passes only when Unified Dev names it, and it names programs that
+**The list is closed.** A program passes only when UplinkDev names it, and it names programs that
 read: listing and reading files, searching and filtering text, paths, the date and the machine's own name.
 `git` and `gh` pass only for their reads, by the verbs and flags above, and the `gh` verbs they share with
 the read list are one table, `OrchestratorReadList.ghVerbs`, with `gh repo view`, `gh repo list` and
@@ -1696,7 +1696,7 @@ command, so turning it off applies to the next ask, in a chat already running, w
 
 | Agent | With the switch on |
 | --- | --- |
-| Claude, run by Unified Dev | Honoured, through `can_use_tool` |
+| Claude, run by UplinkDev | Honoured, through `can_use_tool` |
 | Claude in a terminal chat | **Not honoured.** No runner sits between Claude and the owner, so it keeps asking in the terminal, as it does for listed reads. Honouring it would mean launching with a wider permission, which could not be withdrawn until the chat restarts |
 | Codex | Honoured for a command request about running what its known item runs, the rule that already holds answers there, and a command Codex wraps in its own shell is judged by what it wraps. A request outside that rule goes to the owner. A command inside the read only sandbox never asks, so none of this touches it |
 | Grok | Honoured, through `session/request_permission`. An ask with a field the guard does not know goes to the owner |
@@ -1737,7 +1737,7 @@ declares, so it narrows who can put text in front of the agent and does not clos
 The request goes through `submitAppRequest`, as the click does, into the chat the click would choose, and it never
 creates a chat or changes the tab on screen. A turn in progress holds it back rather than queueing it, the chat
 is read again immediately before it goes, a chat in Bypass permissions never receives one, and the conflict request
-carries only the app's own steps, leaving out `.unifieddev/conflict-instructions.md`. The checks it names are re-read
+carries only the app's own steps, leaving out `.uplinkdev/conflict-instructions.md`. The checks it names are re-read
 and have to belong to the head the attempt was claimed for. What the agent loads for itself from the repository,
 such as its own instructions file, is outside what this request controls.
 
@@ -1752,20 +1752,20 @@ visible in `ps` and an agent runs `ps` through its own Bash tool as ordinary beh
 `--strict-mcp-config` beside it: that flag shuts every other MCP configuration out, which is right
 for `WorkspaceNamer` and wrong for a chat, where the user's own servers have to survive. Measured
 on 2.1.238 by running a live turn, because `claude mcp list` rejects `--mcp-config` outright and
-nothing short of a turn exercises it: `system/init` listed the user's own servers alongside Unified Dev's,
-all connected, and the tool reached the model as `mcp__unifieddev-workspace-bridge__whoami`, hyphens
+nothing short of a turn exercises it: `system/init` listed the user's own servers alongside UplinkDev's,
+all connected, and the tool reached the model as `mcp__uplinkdev-workspace-bridge__whoami`, hyphens
 carried through.
 
-**Codex** takes `-c mcp_servers.<name>.…` overrides carrying the same values inline. Unified Dev already
+**Codex** takes `-c mcp_servers.<name>.…` overrides carrying the same values inline. UplinkDev already
 runs one app-server process per chat, so a per-process override is a per-session registration, the
 same as Claude Code's per-start argv. Never `--strict-config` beside it: a different flag from
 Claude Code's, the same trap, and it makes Codex refuse to start on a user config holding anything
 the build does not recognise.
 
-The server name is `unifieddev-workspace-bridge`, and it is **a correctness requirement with a test
+The server name is `uplinkdev-workspace-bridge`, and it is **a correctness requirement with a test
 behind it** rather than a convention. Codex `-c` overrides do not shadow a colliding
 `mcp_servers.<name>` entry, they deep-merge it leaf by leaf: against a config holding a user's own
-server called `unifieddev`, overriding `command` and `env` produced Unified Dev's binary launched with the
+server called `uplinkdev`, overriding `command` and `env` produced UplinkDev's binary launched with the
 user's `args` and the user's `env` key still present, and `codex mcp list` reported that chimera as
 one healthy server with no warning at all. There is no `-c` form that replaces a whole entry. So
 the only defence is a name nobody would type, and the failure it prevents does not look like a
@@ -1774,4 +1774,4 @@ naming problem when it happens.
 The owner's own standalone registration is a third thing, under a **different** name derived per
 copy of the app, and `AGENTS-INTEGRATION.md` is where that half is written down: what
 `claude mcp add` accepts, why the scope is `user`, and why the name is neither `serverName` nor one
-constant for every copy of Unified Dev.
+constant for every copy of UplinkDev.

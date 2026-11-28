@@ -153,7 +153,7 @@ import Foundation
 
     @Test func theOutputLivesBesideTheDatabase() {
         let directory = CodexBackgroundCommands.outputDirectory(
-            besideDatabaseAt: "/work/.build/preview/data/unifieddev.sqlite", sessionID: SessionID("chat/1")
+            besideDatabaseAt: "/work/.build/preview/data/uplinkdev.sqlite", sessionID: SessionID("chat/1")
         )
         #expect(directory.path == "/work/.build/preview/data/codex-background-output/chat_1")
     }

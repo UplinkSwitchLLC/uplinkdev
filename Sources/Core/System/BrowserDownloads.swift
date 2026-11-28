@@ -24,10 +24,10 @@ public struct BrowserDownloads: Sendable, Equatable {
     private static func notice(from name: String?) -> BrowserNotice {
         let who = name ?? "That page"
         return BrowserNotice(
-            title: "Unified Dev stopped \(who) downloading more files",
+            title: "UplinkDev stopped \(who) downloading more files",
             message: """
                 This page started several downloads at once, which is what a page in a loop does. \
-                Unified Dev kept the first few and refused the rest. What did arrive is in your \
+                UplinkDev kept the first few and refused the rest. What did arrive is in your \
                 Downloads folder.
                 """
         )

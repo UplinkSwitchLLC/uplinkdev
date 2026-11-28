@@ -7,7 +7,7 @@ struct NoticeLifetimeTests {
     @Test("a word is a unit and a long unbroken token is several")
     func units() {
         #expect(NoticeLifetime.units(in: "") == 0)
-        #expect(NoticeLifetime.units(in: "Unified Dev named this workspace") == 5)
+        #expect(NoticeLifetime.units(in: "UplinkDev named this workspace") == 4)
         #expect(NoticeLifetime.units(in: "abcdefghijkl") == 1)
         #expect(NoticeLifetime.units(in: "abcdefghijklm") == 2)
         #expect(NoticeLifetime.units(in: "freekmurze/fade-animation-feel") == 3)
@@ -28,19 +28,19 @@ struct NoticeLifetimeTests {
     @Test("a longer sentence gets longer, and the real one lands where it should")
     func scales() {
         let short = "This workspace is the first to sail the Coral Sea. One sea is still waiting to be discovered."
-        let long = "Unified Dev named this workspace Describe fade-in animation feel. Its branch is still "
+        let long = "UplinkDev named this workspace Describe fade-in animation feel. Its branch is still "
             + "`freekmurze/iyo-sea`, because `freekmurze/fade-animation-feel` is already taken by another branch."
 
         #expect(NoticeLifetime.reading(short) < NoticeLifetime.reading(long))
         #expect(NoticeLifetime.reading(short) > NoticeLifetime.shortest)
         #expect(NoticeLifetime.reading(long) < NoticeLifetime.longest)
         #expect(NoticeLifetime.reading(short) == .milliseconds(3700))
-        #expect(NoticeLifetime.reading(long) == .milliseconds(4750))
+        #expect(NoticeLifetime.reading(long) == .milliseconds(4600))
     }
 
     @Test("news goes on its own and a place the user has to look does not")
     func dismissal() {
-        #expect(Notice(message: "Unified Dev named this workspace Foxglove.").lifetime != nil)
+        #expect(Notice(message: "UplinkDev named this workspace Foxglove.").lifetime != nil)
         #expect(Notice(message: "It moved.", dismissal: .untilDismissed).lifetime == nil)
     }
 }
@@ -49,8 +49,8 @@ struct NoticeLifetimeTests {
 struct NoticeTextTests {
     @Test("the first sentence is the fact and the rest is the reason")
     func split() {
-        let text = NoticeText("Unified Dev named this workspace Foxglove. Its branch is still `add-a-toggle`.")
-        #expect(text.fact.map(\.text).joined() == "Unified Dev named this workspace Foxglove.")
+        let text = NoticeText("UplinkDev named this workspace Foxglove. Its branch is still `add-a-toggle`.")
+        #expect(text.fact.map(\.text).joined() == "UplinkDev named this workspace Foxglove.")
         #expect(text.reason.map(\.text).joined() == "Its branch is still add-a-toggle.")
     }
 
@@ -96,7 +96,7 @@ struct NoticeTextTests {
 
     @Test("the plain reading is the message a screen reader should get")
     func plain() {
-        let message = "Unified Dev named this workspace Foxglove. Its branch is still `add-a-toggle`, because it has 2 commits on it."
+        let message = "UplinkDev named this workspace Foxglove. Its branch is still `add-a-toggle`, because it has 2 commits on it."
         #expect(NoticeText(message).plain == message.replacingOccurrences(of: "`", with: ""))
     }
 

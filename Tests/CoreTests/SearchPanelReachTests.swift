@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Search panel reach")
 struct SearchPanelReachTests {
-    private let visible = Repo(id: RepoID("visible"), name: "unifieddev", path: "/tmp/visible")
+    private let visible = Repo(id: RepoID("visible"), name: "uplinkdev", path: "/tmp/visible")
     private let tidied = Repo(
         id: RepoID("tidied"), name: "there-there", path: "/tmp/tidied", hidden: true
     )

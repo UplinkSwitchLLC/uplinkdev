@@ -18,11 +18,11 @@ struct PermissionScopeOfferTests {
 
     @Test("a chat in a project is offered all three, widest first")
     func inAProject() {
-        let offer = PermissionScopeOffer.of(ask: ask(), project: "unifieddev")
+        let offer = PermissionScopeOffer.of(ask: ask(), project: "uplinkdev")
         #expect(offer.scopes == [.project, .session, .once])
         #expect(offer.prominent == .project)
         #expect(offer.widens)
-        #expect(offer.explanation.contains("unifieddev"))
+        #expect(offer.explanation.contains("uplinkdev"))
     }
 
     @Test("a chat with no project is not offered Always allow, and is told why")
@@ -42,7 +42,7 @@ struct PermissionScopeOfferTests {
 
     @Test("an ask that cannot be widened is one call, in a project or out of one")
     func cannotWiden() {
-        for project in ["unifieddev", nil] {
+        for project in ["uplinkdev", nil] {
             let suppressed = PermissionScopeOffer.of(ask: ask(suppresses: true), project: project)
             #expect(suppressed.scopes == [.once])
             #expect(!suppressed.widens)

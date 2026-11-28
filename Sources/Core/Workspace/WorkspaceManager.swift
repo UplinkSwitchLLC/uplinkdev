@@ -99,7 +99,7 @@ public struct WorkspaceManager: Sendable {
     }
 
     private static let log = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "io.akira.unifieddev",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.uplinkswitch.uplinkdev",
         category: "workspace"
     )
 
@@ -316,7 +316,7 @@ public struct WorkspaceManager: Sendable {
         return env.merging(signedIn) { _, login in login }
     }
 
-    public static let setupStoppedNote = "[unifieddev] Setup was stopped before it finished. "
+    public static let setupStoppedNote = "[uplinkdev] Setup was stopped before it finished. "
         + "Run setup again to finish it."
 
     static let setupStopGrace: DispatchTimeInterval = .seconds(5)
@@ -343,7 +343,7 @@ public struct WorkspaceManager: Sendable {
                 return false
             }
         } catch {
-            onOutput("Unified Dev could not check this workspace's rewind state. Nothing was started.")
+            onOutput("UplinkDev could not check this workspace's rewind state. Nothing was started.")
             return false
         }
         let settings = SettingsLoader.load(repo: repo.path)

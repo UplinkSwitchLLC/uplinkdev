@@ -5,7 +5,7 @@ import Testing
 @Suite("Clipboard content")
 struct ClipboardContentTests {
     private let attachment = BridgeAttachment(
-        shimPath: "/Applications/Unified Dev.app/Contents/MacOS/bridge",
+        shimPath: "/Applications/UplinkDev.app/Contents/MacOS/bridge",
         socketPath: "/tmp/bridge-test.sock",
         token: "fixture-token",
         role: .owner

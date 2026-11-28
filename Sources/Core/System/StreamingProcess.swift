@@ -24,7 +24,7 @@ public final class StreamingProcess: Sendable {
 
     private let state = Mutex(State())
 
-    private let drainQueue = DispatchQueue(label: "io.akira.unifieddev.StreamingProcess.drain")
+    private let drainQueue = DispatchQueue(label: "com.uplinkswitch.uplinkdev.StreamingProcess.drain")
 
     private let linesStream: AsyncThrowingStream<String, Error>
     private let linesContinuation: AsyncThrowingStream<String, Error>.Continuation

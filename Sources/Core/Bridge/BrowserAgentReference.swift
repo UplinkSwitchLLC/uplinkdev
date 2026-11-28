@@ -43,7 +43,7 @@ public struct BrowserAgentHandles: Sendable, Equatable {
 
     public func refusal(for reference: BrowserAgentReference, tool: String) -> String? {
         guard count > 0 else {
-            return "\(tool) acts on an element of the page as it is now, and Unified Dev is "
+            return "\(tool) acts on an element of the page as it is now, and UplinkDev is "
                 + "holding none. Call browser_snapshot first: it writes the page out and gives "
                 + "every element a reference like [e1]. A reference lasts until the next "
                 + "snapshot, and the moment the page navigates they all stop meaning anything."

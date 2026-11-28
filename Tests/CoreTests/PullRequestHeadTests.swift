@@ -8,7 +8,7 @@ struct PullRequestHeadTests {
     func prefersTheCheckedOutBranch() {
         #expect(
             PullRequestHead.branch(
-                recorded: "unifieddev/preview-crash",
+                recorded: "uplinkdev/preview-crash",
                 checkedOut: "fix/issue-2069-transactional-mail-admin-preview",
                 base: "main"
             ) == "fix/issue-2069-transactional-mail-admin-preview"
@@ -18,20 +18,20 @@ struct PullRequestHeadTests {
     @Test("A detached HEAD leaves the recorded branch as the only name there is")
     func fallsBackWhenDetached() {
         #expect(
-            PullRequestHead.branch(recorded: "unifieddev/preview-crash", checkedOut: nil, base: "main")
-                == "unifieddev/preview-crash"
+            PullRequestHead.branch(recorded: "uplinkdev/preview-crash", checkedOut: nil, base: "main")
+                == "uplinkdev/preview-crash"
         )
         #expect(
-            PullRequestHead.branch(recorded: "unifieddev/preview-crash", checkedOut: "  ", base: "main")
-                == "unifieddev/preview-crash"
+            PullRequestHead.branch(recorded: "uplinkdev/preview-crash", checkedOut: "  ", base: "main")
+                == "uplinkdev/preview-crash"
         )
     }
 
     @Test("A worktree standing on the base branch is not asked about")
     func refusesTheBaseBranch() {
         #expect(
-            PullRequestHead.branch(recorded: "unifieddev/preview-crash", checkedOut: "main", base: "main")
-                == "unifieddev/preview-crash"
+            PullRequestHead.branch(recorded: "uplinkdev/preview-crash", checkedOut: "main", base: "main")
+                == "uplinkdev/preview-crash"
         )
     }
 
@@ -52,12 +52,12 @@ struct PullRequestHeadBranchTests {
         let workspace = Workspace(
             repoID: RepoID.new(),
             name: "Preview crash",
-            branch: "unifieddev/preview-crash",
+            branch: "uplinkdev/preview-crash",
             path: repo.path,
             baseBranch: "main"
         )
 
-        #expect(await GitHub.headBranch(of: workspace) == "unifieddev/preview-crash")
+        #expect(await GitHub.headBranch(of: workspace) == "uplinkdev/preview-crash")
 
         try await Shell.check(
             "git", ["checkout", "-q", "-b", "fix/issue-2069-preview"], cwd: repo.path
@@ -98,7 +98,7 @@ struct PullRequestHeadSelectorTests {
         let resolved = context(on: "tarefa-corrigir-achado-06-da", [
             "branch.tarefa-corrigir-achado-06-da.remote": "fork",
             "branch.tarefa-corrigir-achado-06-da.merge": "refs/heads/fix/windows-test-step-exit",
-            "branch.tarefa-corrigir-achado-06-da.unifieddev-base-remote": "origin",
+            "branch.tarefa-corrigir-achado-06-da.uplinkdev-base-remote": "origin",
         ])
         #expect(resolved.headBranch == "fix/windows-test-step-exit")
         #expect(PullRequestHead.selector(in: resolved) == "kidiatoliny:fix/windows-test-step-exit")
@@ -119,7 +119,7 @@ struct PullRequestHeadSelectorTests {
         let resolved = context(on: "akira/peaceful-taussig-23d36e", [
             "branch.akira/peaceful-taussig-23d36e.remote": "fork",
             "branch.akira/peaceful-taussig-23d36e.merge": "refs/heads/akira/peaceful-taussig-23d36e",
-            "branch.akira/peaceful-taussig-23d36e.unifieddev-base-remote": "origin",
+            "branch.akira/peaceful-taussig-23d36e.uplinkdev-base-remote": "origin",
         ])
         #expect(PullRequestHead.selector(in: resolved) == "kidiatoliny:akira/peaceful-taussig-23d36e")
     }
@@ -163,7 +163,7 @@ struct PullRequestHeadSelectorTests {
             "remote.kid.url": "git@gh-kid:kidiatoliny/kriol.git",
             "branch.fix/x.remote": "kid",
             "branch.fix/x.merge": "refs/heads/fix/x",
-            "branch.fix/x.unifieddev-base-remote": "origin",
+            "branch.fix/x.uplinkdev-base-remote": "origin",
         ])
         #expect(PullRequestHead.selector(in: resolved) == "fix/x")
     }
@@ -203,7 +203,7 @@ struct PullRequestHeadSelectorTests {
             "remote.fork.pushurl": "git@github.com:helper/kriol.git",
             "branch.fix/x.remote": "fork",
             "branch.fix/x.merge": "refs/heads/fix/x",
-            "branch.fix/x.unifieddev-base-remote": "origin",
+            "branch.fix/x.uplinkdev-base-remote": "origin",
         ])
         #expect(PullRequestHead.selector(in: resolved) == "helper:fix/x")
     }
@@ -214,7 +214,7 @@ struct PullRequestHeadSelectorTests {
             "remote.elsewhere.url": "https://gitlab.com/stranger/kriol.git",
             "branch.feature.remote": "elsewhere",
             "branch.feature.merge": "refs/heads/feature",
-            "branch.feature.unifieddev-base-remote": "origin",
+            "branch.feature.uplinkdev-base-remote": "origin",
         ])
         #expect(PullRequestHead.selector(in: resolved) == "feature")
     }
@@ -234,7 +234,7 @@ struct PullRequestHeadSelectorTests {
         let resolved = context(on: "work", [
             "branch.work.remote": "fork",
             "branch.work.merge": "refs/heads/2069",
-            "branch.work.unifieddev-base-remote": "origin",
+            "branch.work.uplinkdev-base-remote": "origin",
         ])
         #expect(PullRequestHead.selector(in: resolved) == "kidiatoliny:2069")
     }
@@ -276,7 +276,7 @@ struct PullRequestHeadLookupTests {
         try await Shell.check("git", ["config", "branch.\(branch).merge", merge], cwd: repo.path)
         try await Shell.check("git", ["config", "branch.\(branch).gh-merge-base", "main"], cwd: repo.path)
         try await Shell.check(
-            "git", ["config", "branch.\(branch).unifieddev-base-remote", "origin"], cwd: repo.path
+            "git", ["config", "branch.\(branch).uplinkdev-base-remote", "origin"], cwd: repo.path
         )
     }
 

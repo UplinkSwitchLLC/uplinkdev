@@ -235,7 +235,7 @@ public struct ConversationHandoff: Sendable, Equatable {
         if ownerShown, let owner = turn.owner { lines.append(turn.speaker + ": " + owner) }
         if detailed {
             if let seq = turn.appRequestSeq {
-                lines.append("Unified Dev sent the request that opened this turn, not the owner (row \(seq)). Read it with chat_read.")
+                lines.append("UplinkDev sent the request that opened this turn, not the owner (row \(seq)). Read it with chat_read.")
             }
             let useCaps = !turn.isComplete && cuts.capped
             let replies = (useCaps ? turn.cappedReplies : turn.replies).dropFirst(cuts.repliesDropped)

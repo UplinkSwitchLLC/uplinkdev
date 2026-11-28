@@ -6,9 +6,9 @@ import Foundation
 struct AttachmentTrailerTests {
     @Test("one file reads as one file")
     func composesSingular() {
-        let text = AttachmentTrailer.compose(text: "look at this", paths: [".unifieddev/a/IMG.jpeg"])
+        let text = AttachmentTrailer.compose(text: "look at this", paths: [".uplinkdev/a/IMG.jpeg"])
 
-        #expect(text == "look at this\n\nAttached file:\n- .unifieddev/a/IMG.jpeg")
+        #expect(text == "look at this\n\nAttached file:\n- .uplinkdev/a/IMG.jpeg")
     }
 
     @Test("several are listed under a plural header")
@@ -33,7 +33,7 @@ struct AttachmentTrailerTests {
     @Test("a composed prompt comes back as what was typed and what was attached")
     func roundTrips() {
         let cases: [(String, [String])] = [
-            ("look at this", [".unifieddev/attachments/9JVKW4/IMG_4395.jpeg"]),
+            ("look at this", [".uplinkdev/attachments/9JVKW4/IMG_4395.jpeg"]),
             ("compare these", ["a.png", "b.png", "Sources/Foo.swift"]),
             ("", ["only.png"]),
             ("two\nlines of it", ["one.png"]),
@@ -114,7 +114,7 @@ struct AttachmentTrailerTests {
 
     @Test("a path with spaces in its name survives, because macOS names look like that")
     func keepsNamesWithSpaces() {
-        let path = ".unifieddev/attachments/aB3xY9/CleanShot 2026-08-19 at 00.04.38@2x.jpg"
+        let path = ".uplinkdev/attachments/aB3xY9/CleanShot 2026-08-19 at 00.04.38@2x.jpg"
         let split = AttachmentTrailer.split(AttachmentTrailer.compose(text: "this", paths: [path]))
 
         #expect(split.paths == [path])

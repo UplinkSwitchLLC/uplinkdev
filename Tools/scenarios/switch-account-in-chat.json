@@ -8,7 +8,7 @@
     {
       "name": "harbour",
       "files": {
-        "README.md": "# Harbour\n\nA scratch project for trying Unified Dev out.\n",
+        "README.md": "# Harbour\n\nA scratch project for trying UplinkDev out.\n",
         "src/pier.txt": "wood\n"
       },
       "commits": ["Lay the pier", "Paint the boats"],

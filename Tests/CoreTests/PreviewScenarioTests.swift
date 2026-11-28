@@ -108,7 +108,7 @@ struct PreviewScenarioTests {
         let root = "/tmp/wt/.build/preview"
         let info: [String: Any] = [
             PreviewIdentity.rootOverride: root,
-            Store.databaseOverride: root + "/data/unifieddev.sqlite",
+            Store.databaseOverride: root + "/data/uplinkdev.sqlite",
             WorkspacesRoot.override: root + "/workspaces",
             TranscriptHome.override: root + "/transcripts",
         ]
@@ -121,13 +121,13 @@ struct PreviewScenarioTests {
             }
         }
         var realDatabase = info
-        realDatabase[Store.databaseOverride] = "/Users/tester/Library/Application Support/Unified Dev/unifieddev.sqlite"
+        realDatabase[Store.databaseOverride] = "/Users/tester/Library/Application Support/UplinkDev/uplinkdev.sqlite"
         #expect(throws: PreviewScenarioError.notAPreview) {
             try PreviewLaunch.root(bundleIdentifier: preview, environment: [:], info: realDatabase)
         }
         #expect(try PreviewLaunch.root(
             bundleIdentifier: preview,
-            environment: [Store.databaseOverride: "/Users/tester/Library/Application Support/Unified Dev (Dev)/unifieddev.sqlite"],
+            environment: [Store.databaseOverride: "/Users/tester/Library/Application Support/UplinkDev (Dev)/uplinkdev.sqlite"],
             info: info
         ) == root)
         var relative = info
@@ -146,7 +146,7 @@ struct PreviewScenarioTests {
             try PreviewLaunch.root(bundleIdentifier: preview, environment: [:], info: missing)
         }
         var realWorkspaces = info
-        realWorkspaces[WorkspacesRoot.override] = "/Users/tester/unifieddev/workspaces.noindex"
+        realWorkspaces[WorkspacesRoot.override] = "/Users/tester/uplinkdev/workspaces.noindex"
         #expect(throws: PreviewScenarioError.notAPreview) {
             try PreviewLaunch.root(bundleIdentifier: preview, environment: [:], info: realWorkspaces)
         }
@@ -182,7 +182,7 @@ struct PreviewScenarioTests {
     func commandLine() {
         let printed = PreviewCommand.run(["identity", "--worktree", "/tmp/wt/abc", "--branch", "feat/7-x"])
         #expect(printed.status == 0)
-        #expect(printed.output.contains("bundle_id=io.akira.unifieddev.dev.abc\n"))
+        #expect(printed.output.contains("bundle_id=com.uplinkswitch.uplinkdev.dev.abc\n"))
         #expect(printed.output.contains("app_name=UD #7\n"))
         #expect(PreviewCommand.run(["identity"]).status == 1)
         #expect(PreviewCommand.run(["identity", "--worktree"]).status == 1)
@@ -260,7 +260,7 @@ struct PreviewScenarioTests {
     func menusAndNoticesRunScript() throws {
         let scenario = try TestScenarios.shipped("menus-and-notices")
         let project = try #require(scenario.projects.first)
-        let settings = try TOML.parse(try #require(project.files[".unifieddev/settings.toml"]))
+        let settings = try TOML.parse(try #require(project.files[".uplinkdev/settings.toml"]))
         let clock = settings.tableValue?["scripts"]?.tableValue?["run"]?.tableValue?["clock"]?.tableValue
         #expect(clock?["name"]?.stringValue == "Clock")
         #expect(project.workspaces.map(\.name) == ["Wick", "Oil"])
@@ -272,10 +272,10 @@ struct PreviewScenarioTests {
         #expect(scenario.projects.map(\.name) == ["kestrel", "merlin"])
 
         let kestrel = try #require(scenario.projects.first)
-        #expect(kestrel.files[".unifieddev/settings.toml"] == nil)
+        #expect(kestrel.files[".uplinkdev/settings.toml"] == nil)
 
         let merlin = try #require(scenario.projects.last)
-        let settings = try TOML.parse(try #require(merlin.files[".unifieddev/settings.toml"]))
+        let settings = try TOML.parse(try #require(merlin.files[".uplinkdev/settings.toml"]))
         let model = settings["models.default"]?.stringValue
         #expect(model == "codex:" + TestScenarios.codexModel)
         #expect(ModelIdentifier.resolve(try #require(model)).kind == .codex)

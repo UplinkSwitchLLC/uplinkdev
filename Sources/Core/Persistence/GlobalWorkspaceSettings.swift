@@ -1,7 +1,7 @@
 import Foundation
 
 public enum GlobalWorkspaceSettings {
-    public static var file: String { "\(SettingsLoader.homeDirectory)/.unifieddev/settings.toml" }
+    public static var file: String { "\(SettingsLoader.homeDirectory)/.uplinkdev/settings.toml" }
 
     public static func deleteBranchOnArchive(paths: [String] = SettingsLoader.homePaths()) -> Bool {
         SettingsLoader.loadHome(paths: paths).deleteBranchOnArchive

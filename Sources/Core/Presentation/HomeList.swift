@@ -394,7 +394,7 @@ public enum HomeList {
     }
 
     private static func databaseClause(_ size: DatabaseSize) -> String {
-        let total = "Unified Dev\u{2019}s database is \(ArchiveDeletion.bytes(size.totalBytes))"
+        let total = "UplinkDev\u{2019}s database is \(ArchiveDeletion.bytes(size.totalBytes))"
         guard size.isWorthCompacting else { return total }
         return "\(total), \(ArchiveDeletion.bytes(size.freeBytes)) of it unused"
     }

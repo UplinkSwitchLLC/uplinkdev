@@ -37,7 +37,7 @@ public enum AgentAccountSignOut {
         case .notSignedIn:
             "\(provider.label) says \(account) is not signed in. It may have been signed out somewhere else "
                 + "or its sign-in may have expired. Agents already running on it fail on their next turn, "
-                + "whatever Unified Dev did."
+                + "whatever UplinkDev did."
         case .afterSwitch:
             "\(provider.label) says \(account) is not signed in. When the CLI cannot refresh a saved "
                 + "sign-in it removes it, so trying this account may have cost it."
@@ -48,7 +48,7 @@ public enum AgentAccountSignOut {
         guard let standing, !standing.home.isDefault, !AgentAccountSignInAgain.isOffered(for: standing) else {
             return "Sign in to it again in Settings, under Agents, \(provider.label)."
         }
-        return "Unified Dev cannot sign this account in again, because its folder is gone or does not keep its "
+        return "UplinkDev cannot sign this account in again, because its folder is gone or does not keep its "
             + "login apart. Remove it in Settings, under Agents, \(provider.label)."
     }
 }

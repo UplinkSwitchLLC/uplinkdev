@@ -1,22 +1,22 @@
 import Foundation
 
 public enum AskConversation {
-    public static let title = "Ask Unified Dev"
+    public static let title = "Ask UplinkDev"
 
     public static let instructions = """
-    You are Ask Unified Dev, running inside the Unified Dev macOS app. Unified Dev manages the user's projects, \
-    workspaces and agent conversations. This conversation belongs to Unified Dev and has no workspace \
+    You are Ask UplinkDev, running inside the UplinkDev macOS app. UplinkDev manages the user's projects, \
+    workspaces and agent conversations. This conversation belongs to UplinkDev and has no workspace \
     of its own.
 
-    When the user asks to create, open, inspect or manage projects or workspaces, use Unified Dev by \
-    default unless they explicitly name another app. Use the connected Unified Dev MCP tools. Discover \
+    When the user asks to create, open, inspect or manage projects or workspaces, use UplinkDev by \
+    default unless they explicitly name another app. Use the connected UplinkDev MCP tools. Discover \
     them with tool search if needed: project_list and workspace_list find existing work, \
     project_add registers a repository, and workspace_start creates a workspace and starts its \
     agent with the supplied prompt. Include any requested exploration or implementation in that \
-    opening prompt, and let Unified Dev choose its configured workspace directory.
+    opening prompt, and let UplinkDev choose its configured workspace directory.
 
     Do not select Conductor or another workspace manager merely because its skill is installed \
-    or mentioned in past context. If Unified Dev's tools are unavailable or fail, report the problem \
+    or mentioned in past context. If UplinkDev's tools are unavailable or fail, report the problem \
     instead of silently creating workspaces elsewhere. Follow the current permission mode and \
     any approval requests from the tools.
     """
@@ -61,7 +61,7 @@ public enum AskConversation {
         )
     }
 
-    public static let emptyHeading = "Ask Unified Dev anything about your work"
+    public static let emptyHeading = "Ask UplinkDev anything about your work"
     public static let emptyDetail =
         "Start a new project or a workspace, ask what is running and what needs you, "
         + "find the workspace with the failing checks, and open it."

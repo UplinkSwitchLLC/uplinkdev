@@ -49,7 +49,7 @@ struct FeedbackTests {
         #expect(fields["locale"] == .text("nl-BE"))
     }
 
-    @Test("a fact Unified Dev could not establish is left out, never guessed")
+    @Test("a fact UplinkDev could not establish is left out, never guessed")
     func unknownFactsAreDropped() {
         let fields = named(
             FeedbackFixture.environment(
@@ -89,7 +89,7 @@ struct FeedbackTests {
         #expect(Feedback.sniffedContentType(Data()) == nil)
     }
 
-    @Test("every type Unified Dev sends has an extension the endpoint's list names")
+    @Test("every type UplinkDev sends has an extension the endpoint's list names")
     func everyTypeHasAnExtension() {
         let accepted = ["jpg", "jpeg", "png", "gif", "webp", "heic", "heif"]
 
@@ -183,18 +183,17 @@ struct FeedbackTests {
         #expect(!Feedback.Copy.promptSentDetail.contains("Reference"))
     }
 
-    @Test("the logs checkbox says what it sends, and the sheet says how to reach a person")
+    @Test("the logs checkbox says what it sends")
     func copyDescribesWhatIsSent() {
         #expect(Feedback.Copy.logsDetail.contains("half hour"))
         #expect(Feedback.Copy.logsDetail.contains("credential"))
         #expect(Feedback.Copy.logsDetail.contains("branch names"))
-        #expect(Feedback.Copy.reportBlurb.contains(Feedback.supportEmail))
         #expect(Feedback.Copy.environmentNote.contains("No file"))
     }
 
     @Test("the sheet says it publishes, and where, before anybody presses send")
     func theSheetSaysItIsPublic() {
-        #expect(Feedback.Copy.environmentNote.contains("public issue"))
+        #expect(Feedback.Copy.environmentNote.contains("opens an issue"))
         #expect(Feedback.Copy.environmentNote.contains(AppRepository.slug))
         #expect(Feedback.Copy.environmentNote.contains("recent logs"))
     }

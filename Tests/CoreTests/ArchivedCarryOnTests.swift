@@ -77,7 +77,7 @@ struct CarryOnGateTests {
         #expect(CarryOnGate.decide(facts(thread: "   ")).refusal == .neverRan)
     }
 
-    @Test("a backend Unified Dev has no runner for cannot pick a thread up")
+    @Test("a backend UplinkDev has no runner for cannot pick a thread up")
     func backend() {
         #expect(
             CarryOnGate.decide(facts(kind: .cursor)).refusal == .backendCannotResume(.cursor)
@@ -147,9 +147,9 @@ struct CarryOnGateTests {
 struct ArchivedCarryOnTests {
     private let handover = ArchivedCarryOn(
         name: "Dark mode toggle",
-        project: "Unified Dev",
+        project: "UplinkDev",
         previousBranch: "freek/dark-mode-toggle",
-        previousPath: "/Users/freek/unifieddev-workspaces/unifieddev/dark-mode-toggle",
+        previousPath: "/Users/freek/uplinkdev-workspaces/uplinkdev/dark-mode-toggle",
         branch: "freek/dark-mode-toggle-2",
         baseBranch: "main"
     )
@@ -168,17 +168,17 @@ struct ArchivedCarryOnTests {
         )
         #expect(render.text.contains("Dark mode toggle"))
         #expect(render.text.contains("freek/dark-mode-toggle-2"))
-        #expect(render.text.contains("/Users/freek/unifieddev-workspaces/unifieddev/dark-mode-toggle"))
+        #expect(render.text.contains("/Users/freek/uplinkdev-workspaces/uplinkdev/dark-mode-toggle"))
         #expect(render.text.contains("main"))
-        #expect(render.text.contains("Unified Dev"))
+        #expect(render.text.contains("UplinkDev"))
         #expect(!render.text.contains("{{"))
     }
 
     @Test("the banner sentence says what is on offer without promising the workspace comes back")
     func standingSentence() {
-        let sentence = ArchivedCarryOn.standing(project: "Unified Dev", baseBranch: "main")
+        let sentence = ArchivedCarryOn.standing(project: "UplinkDev", baseBranch: "main")
         #expect(sentence.contains("main"))
-        #expect(sentence.contains("Unified Dev"))
+        #expect(sentence.contains("UplinkDev"))
         #expect(sentence.contains("This archive is left exactly as it is."))
     }
 
@@ -188,12 +188,12 @@ struct ArchivedCarryOnTests {
             repoID: RepoID("repo"),
             name: "Dark mode toggle",
             branch: "freek/dark-mode-toggle",
-            path: "/Users/freek/unifieddev-workspaces/unifieddev/dark-mode-toggle",
+            path: "/Users/freek/uplinkdev-workspaces/uplinkdev/dark-mode-toggle",
             baseBranch: "main"
         )
         let built = ArchivedCarryOn(
             workspace: workspace,
-            project: "Unified Dev",
+            project: "UplinkDev",
             plan: CarryOnPlan(
                 branch: "freek/dark-mode-toggle-2",
                 baseBranch: "main",

@@ -61,7 +61,7 @@ struct SetupLifecycleTests {
         var subject = workspace(.running, log: "installing")
         #expect(subject.apply(.runInterrupted) == .moves(to: .pending))
         #expect(subject.setupState == .pending)
-        #expect(subject.setupLog.hasPrefix("installing\n[unifieddev] The app stopped"))
+        #expect(subject.setupLog.hasPrefix("installing\n[uplinkdev] The app stopped"))
     }
 
     @Test("there is nothing to interrupt outside a run", arguments: [

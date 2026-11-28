@@ -47,7 +47,7 @@ public actor CanvasImageCache {
         var bytesPerPixel = CanvasImageCache.bytesPerPixel
     }
 
-    private let queue = DispatchSerialQueue(label: "io.akira.unifieddev.canvas-images", qos: .userInitiated)
+    private let queue = DispatchSerialQueue(label: "com.uplinkswitch.uplinkdev.canvas-images", qos: .userInitiated)
     private let decode: Decoder
     private let maximumPixels: Int
     private var budget: CanvasImageBudget<Key, CGImage>

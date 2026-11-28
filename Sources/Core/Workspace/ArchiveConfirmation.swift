@@ -91,8 +91,8 @@ public struct ArchiveRequest: Identifiable, Sendable, Equatable {
     private var refusalReason: String {
         if let problem { return problem }
         let reasons = losses + notes
-        guard !reasons.isEmpty else { return "Confirm this archive in Unified Dev." }
-        return "Archiving would discard \(reasons.joined(separator: "; ")). Resolve this or review it in Unified Dev."
+        guard !reasons.isEmpty else { return "Confirm this archive in UplinkDev." }
+        return "Archiving would discard \(reasons.joined(separator: "; ")). Resolve this or review it in UplinkDev."
     }
 
     public var severity: Severity {
@@ -114,10 +114,10 @@ public struct ArchiveRequest: Identifiable, Sendable, Equatable {
     }
 
     public static let uncheckedOnConfirming =
-        "Unified Dev could not check this workspace again for work written since you were asked."
+        "UplinkDev could not check this workspace again for work written since you were asked."
 
     public static let checkingSentence =
-        "Unified Dev is checking this workspace for work that is not in git yet."
+        "UplinkDev is checking this workspace for work that is not in git yet."
 
     public func reconfirmation(isAgentMidTurn: Bool, report fresh: WorkspaceSafetyReport?) -> ArchiveRequest? {
         guard !hazards.isAgentMidTurn else { return nil }

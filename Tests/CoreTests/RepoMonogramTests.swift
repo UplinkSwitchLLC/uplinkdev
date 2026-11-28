@@ -8,7 +8,7 @@ struct RepoMonogramTests {
         ("laravel-backup", "LB"),
         ("my_app", "MA"),
         ("freek.dev", "FD"),
-        ("Unified Dev", "UD"),
+        ("UplinkDev", "UD"),
         ("akira-io/laravel-pdf", "AI"),
     ])
     func twoWords(name: String, initials: String) {
@@ -16,8 +16,8 @@ struct RepoMonogramTests {
     }
 
     @Test("takes two letters from a name that is one word", arguments: [
-        ("unifieddev", "UN"),
-        ("Unifieddev", "UN"),
+        ("uplinkdev", "UP"),
+        ("Uplinkdev", "UP"),
         ("conductor", "CO"),
     ])
     func oneWord(name: String, initials: String) {
@@ -44,7 +44,7 @@ struct RepoMonogramTests {
 
     @Test("treats a camel hump as a word break", arguments: [
         ("MyApp", "MA"),
-        ("UnifiedDevCore", "UD"),
+        ("UplinkDevCore", "UD"),
         ("iOSClient", "IO"),
     ])
     func camelCase(name: String, initials: String) {
@@ -68,7 +68,7 @@ struct RepoMonogramTests {
 
     @Test("ignores an emoji that is not first")
     func trailingEmoji() {
-        #expect(RepoMonogram.initials(for: "unifieddev 🌸") == "UN")
+        #expect(RepoMonogram.initials(for: "uplinkdev 🌸") == "UP")
     }
 
     @Test("uppercases without widening the monogram")
@@ -92,7 +92,7 @@ struct RepoMonogramTests {
     }
 
     @Test("never returns more than two characters", arguments: [
-        "there-there", "unifieddev", "a-very-long-project-name-indeed", "2048", "ærø", "ßeta",
+        "there-there", "uplinkdev", "a-very-long-project-name-indeed", "2048", "ærø", "ßeta",
     ])
     func neverWiderThanTwo(name: String) {
         #expect(RepoMonogram.initials(for: name).count <= 2)
@@ -111,7 +111,7 @@ struct RepoMarkTests {
     }
 
     @Test("finds no mark where the name has none", arguments: [
-        "unifieddev 🌸", "there-there", "2048", "", "   ",
+        "uplinkdev 🌸", "there-there", "2048", "", "   ",
     ])
     func findsNoMark(name: String) {
         #expect(RepoMonogram.mark(in: name).isEmpty)
@@ -126,7 +126,7 @@ struct RepoMarkTests {
     @Test("leaves a name that carries no mark exactly as it is")
     func leavesUnmarkedNames() {
         #expect(RepoMonogram.nameWithoutMark("Garden") == "Garden")
-        #expect(RepoMonogram.nameWithoutMark("unifieddev 🌸") == "unifieddev 🌸")
+        #expect(RepoMonogram.nameWithoutMark("uplinkdev 🌸") == "uplinkdev 🌸")
     }
 
     @Test("answers with nothing when the emoji was the whole name")

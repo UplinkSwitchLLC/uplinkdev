@@ -132,9 +132,9 @@ struct AppLogExcerptTests {
 
     @Test("anything introduced as a secret loses its value and keeps its name")
     func scrubsNamedSecrets() {
-        let text = AppLogExcerpt.scrubbed("Authorization: Unified Dev-Token-Value-Here")
+        let text = AppLogExcerpt.scrubbed("Authorization: UplinkDev-Token-Value-Here")
 
-        #expect(!text.contains("Unified Dev-Token-Value-Here"))
+        #expect(!text.contains("UplinkDev-Token-Value-Here"))
         #expect(text.lowercased().contains("authorization"))
     }
 

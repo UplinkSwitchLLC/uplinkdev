@@ -5,7 +5,7 @@ import Testing
 @Suite("Seeing a browser pane", .scratchDirectory)
 struct BrowserPaneToolTests {
     private func report(
-        _ number: Int, address: String = "http://localhost:3000", name: String = "Unified Dev"
+        _ number: Int, address: String = "http://localhost:3000", name: String = "UplinkDev"
     ) -> BrowserPaneReport {
         BrowserPaneReport(number: number, name: name, address: address, access: .agents)
     }
@@ -22,7 +22,7 @@ struct BrowserPaneToolTests {
     func severalNeedANumber() {
         let browsers = [
             report(1, address: "http://localhost:3000"),
-            report(2, address: "https://unified-dev.akira-io.com"),
+            report(2, address: "https://uplinkdev.akira-io.com"),
         ]
         guard case .failure(let refusal) = BrowserPaneChoice.choose(
             number: nil, among: browsers, tool: "browser_text"
@@ -31,7 +31,7 @@ struct BrowserPaneToolTests {
         }
         #expect(refusal.sentence.contains("browser_text"))
         #expect(refusal.sentence.contains("1 on http://localhost:3000"))
-        #expect(refusal.sentence.contains("2 on https://unified-dev.akira-io.com"))
+        #expect(refusal.sentence.contains("2 on https://uplinkdev.akira-io.com"))
     }
 
     @Test("a workspace with no browser is told so, not asked to choose")
@@ -207,14 +207,14 @@ struct BrowserPaneToolTests {
 
     @Test("browser_go opens http and https and nothing else")
     func goTakesTheTwoSchemes() {
-        for url in ["file:///Users/freek/.ssh/id_rsa", "ftp://example.com", "unifieddev://open"] {
+        for url in ["file:///Users/freek/.ssh/id_rsa", "ftp://example.com", "uplinkdev://open"] {
             guard case .failure(let refusal) = BrowserGoTool.address(url) else {
                 Issue.record("\(url) was not refused"); return
             }
             #expect(refusal.sentence.contains("http and https"))
         }
         #expect(
-            (try? BrowserGoTool.address("  https://unified-dev.akira-io.com ").get()) == "https://unified-dev.akira-io.com"
+            (try? BrowserGoTool.address("  https://uplinkdev.akira-io.com ").get()) == "https://uplinkdev.akira-io.com"
         )
     }
 
@@ -285,10 +285,10 @@ struct BrowserPaneToolTests {
             PaneCensusEntry(kind: .chat, name: "Bridge tools", isShowing: true),
             PaneCensusEntry(
                 kind: .browser,
-                name: "Unified Dev",
+                name: "UplinkDev",
                 isShowing: true,
                 browser: BrowserPaneReport(
-                    number: 1, name: "Unified Dev", address: "http://localhost:3000", isLoading: true, access: .agents
+                    number: 1, name: "UplinkDev", address: "http://localhost:3000", isLoading: true, access: .agents
                 )
             ),
             PaneCensusEntry(kind: .review, name: "All changes", isShowing: false),
@@ -320,9 +320,9 @@ struct BrowserPaneToolTests {
         let withBrowser = PaneCensus(entries: [
             PaneCensusEntry(
                 kind: .browser,
-                name: "Unified Dev",
+                name: "UplinkDev",
                 isShowing: true,
-                browser: BrowserPaneReport(number: 1, name: "Unified Dev", address: "http://x.test", access: .agents)
+                browser: BrowserPaneReport(number: 1, name: "UplinkDev", address: "http://x.test", access: .agents)
             ),
         ])
         let without = PaneCensus(entries: [

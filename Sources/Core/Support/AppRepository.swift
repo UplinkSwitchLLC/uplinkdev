@@ -1,8 +1,8 @@
 import Foundation
 
 public enum AppRepository {
-    public static let owner = "akira-foundation"
-    public static let name = "unified-dev-swift"
+    public static let owner = "UplinkSwitchLLC"
+    public static let name = "uplinkdev"
     public static let slug = "\(owner)/\(name)"
 
     public static let page = URL(string: "https://github.com/\(owner)/\(name)")!

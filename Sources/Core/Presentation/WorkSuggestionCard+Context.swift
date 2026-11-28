@@ -11,10 +11,10 @@ extension WorkSuggestionCard.Context {
         let project = WorkSuggestionCard.project(of: suggestion, workspaces: workspaces, repos: repos)
         let name = switch suggestion.target {
         case .sameProject: project?.name ?? "this project"
-        case .project: project?.name ?? "a project no longer in Unified Dev"
+        case .project: project?.name ?? "a project no longer in UplinkDev"
         case .folder(let path): URL(fileURLWithPath: path).lastPathComponent
         case .remote(let slug): slug
-        case .orchestrator: project?.name ?? "a project no longer in Unified Dev"
+        case .orchestrator: project?.name ?? "a project no longer in UplinkDev"
         }
         return Self(
             projectName: name,

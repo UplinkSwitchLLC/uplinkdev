@@ -10,15 +10,15 @@ public enum WorkspaceStartTrouble: Sendable, Equatable {
         switch self {
         case let .projectMissingFromDisk(project, path):
             return """
-                Unified Dev could not start that workspace because the project '\(project)' is no longer \
-                on disk at \(path). It has been moved, renamed or deleted since Unified Dev recorded it, \
+                UplinkDev could not start that workspace because the project '\(project)' is no longer \
+                on disk at \(path). It has been moved, renamed or deleted since UplinkDev recorded it, \
                 so there is no repository left to cut a worktree from. Retrying will not help. \
                 Tell the owner where the project went.
                 """
 
         case let .noCommitsYet(project):
             return """
-                Unified Dev could not start that workspace because the project '\(project)' has no \
+                UplinkDev could not start that workspace because the project '\(project)' has no \
                 commits yet. A worktree is cut from a commit, so there is nothing to start from \
                 until the first one is made. No branch name will work, so do not retry with \
                 another one. Say so and carry on with your own work.
@@ -26,10 +26,10 @@ public enum WorkspaceStartTrouble: Sendable, Equatable {
 
         case let .baseBranchMissing(branch, project, wasRequested, branches):
             let opening = wasRequested
-                ? "Unified Dev could not start that workspace because the project '\(project)' has no "
+                ? "UplinkDev could not start that workspace because the project '\(project)' has no "
                     + "branch called '\(branch)'."
-                : "Unified Dev could not start that workspace because '\(branch)', the default branch "
-                    + "Unified Dev cuts from when a call does not name one, does not exist in the "
+                : "UplinkDev could not start that workspace because '\(branch)', the default branch "
+                    + "UplinkDev cuts from when a call does not name one, does not exist in the "
                     + "project '\(project)'."
             guard !branches.isEmpty else {
                 return opening + " It has no branches at all, so there is nothing to cut from. "
@@ -44,7 +44,7 @@ public enum WorkspaceStartTrouble: Sendable, Equatable {
                     : " Call workspace_start again with one of those as base_branch.")
 
         case let .unexplained(message):
-            return "Unified Dev could not start that workspace: \(message)"
+            return "UplinkDev could not start that workspace: \(message)"
         }
     }
 

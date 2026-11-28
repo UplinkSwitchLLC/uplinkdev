@@ -199,7 +199,7 @@ struct QuickPromptTests {
         }
     }
 
-    @Test("The prompt Unified Dev ships with is the one that was asked for")
+    @Test("The prompt UplinkDev ships with is the one that was asked for")
     func shippedPrompt() {
         let explain = QuickPromptSeed.all.first { $0.name == "Explain changes" }
         #expect(explain?.text == """

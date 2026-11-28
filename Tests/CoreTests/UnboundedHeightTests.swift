@@ -13,7 +13,7 @@ struct UnboundedHeightTests {
         #expect(Set(subjects.map(\.key)).count == 12)
         #expect(Set(subjects.map { "\($0.file):\($0.line)" }).count == 12)
         for subject in subjects {
-            #expect(subject.file.hasPrefix("Sources/UnifiedDev/Views/"))
+            #expect(subject.file.hasPrefix("Sources/UplinkDev/Views/"))
             #expect(subject.file.hasSuffix(".swift"))
             #expect(subject.line > 0)
             #expect(subject.path.count > 40)

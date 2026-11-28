@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AgentAccountAssignment {
-    public static let noDatabase = "Unified Dev has no database open."
+    public static let noDatabase = "UplinkDev has no database open."
 
     public struct UnknownTarget: Error, Sendable, Equatable {
         public let sentence: String

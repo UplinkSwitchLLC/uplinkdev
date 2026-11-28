@@ -40,7 +40,7 @@ public enum WorkspaceStartAllowance: Sendable, Equatable {
 
         case .running(let limit):
             return """
-                You have started \(count) workspaces that are not archived, and Unified Dev's limit \
+                You have started \(count) workspaces that are not archived, and UplinkDev's limit \
                 is \(limit) at once. A workspace counts until it is archived, whether or not an agent \
                 is still working in it, so you can start another only when the number of those is \
                 below \(limit). Archive the ones that are finished with workspace_archive, or wait for \
@@ -50,14 +50,14 @@ public enum WorkspaceStartAllowance: Sendable, Equatable {
         case .rate(_, let window):
             let minutes = Int(window / 60)
             return """
-                Unified Dev has already started \(count) workspaces for you in the last \(minutes) \
+                UplinkDev has already started \(count) workspaces for you in the last \(minutes) \
                 minutes, which is as many as it will start from a client outside the app. Each one \
                 is a real git worktree, a real agent process and real spend, and this many in this \
                 short a time is what a misread instruction looks like rather than a plan. Calling \
                 again will be refused for the same reason, and nothing you can do here shortens \
                 the \(minutes) minutes, so do not retry and do not wait for it. Tell the owner what \
                 you have already started and what is left over, and leave the rest to them: \
-                Unified Dev's own window starts workspaces with no limit, one deliberate press at a time.
+                UplinkDev's own window starts workspaces with no limit, one deliberate press at a time.
                 """
         }
     }

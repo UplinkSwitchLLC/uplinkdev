@@ -56,7 +56,7 @@ struct ShellTests {
 
     @Test("a name with no answer is asked again rather than remembered as missing")
     func doesNotRememberAMiss() {
-        let name = "unifieddev-not-installed-\(UUID().uuidString.prefix(8))"
+        let name = "uplinkdev-not-installed-\(UUID().uuidString.prefix(8))"
         #expect(Shell.which(name) == nil)
         #expect(Shell.which(name) == nil)
     }

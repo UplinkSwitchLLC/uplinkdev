@@ -244,7 +244,7 @@ public enum CheckFailureHandoff {
                 : ""
             sentence += " Its log is in \(AttachmentDraft.token(for: logPath)).\(cut)"
         } else {
-            sentence += " Unified Dev could not fetch its log."
+            sentence += " UplinkDev could not fetch its log."
         }
 
         if let detailsURL, !detailsURL.isEmpty { sentence += " The run is at \(oneLine(detailsURL))." }

@@ -155,7 +155,7 @@ struct WorkspaceManagerTests {
     @Test("refuses a folder that is not a repository")
     func refusesNonRepository() async throws {
         let manager = WorkspaceManager(store: try makeTestStore("wm"))
-        let plain = TestScratch.unique("unifieddev-plain")
+        let plain = TestScratch.unique("uplinkdev-plain")
         try FileManager.default.createDirectory(atPath: plain, withIntermediateDirectories: true)
 
         let error = await #expect(throws: WorkspaceError.self) {
@@ -541,7 +541,7 @@ struct WorkspaceManagerTests {
         try await upstream.commit("add the check")
         try await Shell.check("git", ["checkout", "-q", "main"], cwd: upstream.path)
 
-        let clonePath = TestScratch.unique("unifieddev-git")
+        let clonePath = TestScratch.unique("uplinkdev-git")
         try await Shell.check("git", ["clone", "-q", upstream.path, clonePath], cwd: upstream.path)
         return (upstream, TempRepo(existing: clonePath))
     }

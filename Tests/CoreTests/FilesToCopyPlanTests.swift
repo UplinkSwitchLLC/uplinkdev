@@ -5,7 +5,7 @@ import Foundation
 @Suite("Files to copy", .scratchDirectory)
 struct FilesToCopyPlanTests {
     private func makeRepo(files: [String] = [], directories: [String] = []) throws -> String {
-        let root = TestScratch.unique("unifieddev-globs")
+        let root = TestScratch.unique("uplinkdev-globs")
         let manager = FileManager.default
         try manager.createDirectory(atPath: root, withIntermediateDirectories: true)
         for directory in directories {
@@ -109,7 +109,7 @@ struct FilesToCopyPlanTests {
             files: [".env", ".env.local", "certs/one.pem", "certs/two.pem", "README.md", "src/.env"],
             directories: [".envs"]
         )
-        let destination = TestScratch.unique("unifieddev-globs-dest")
+        let destination = TestScratch.unique("uplinkdev-globs-dest")
         try FileManager.default.createDirectory(atPath: destination, withIntermediateDirectories: true)
 
         let patterns = [".env*", "certs/*.pem", "*.nothing"]

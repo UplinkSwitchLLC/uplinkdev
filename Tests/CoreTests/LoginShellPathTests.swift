@@ -70,7 +70,7 @@ struct LoginShellPathTests {
         #expect(merged == ["/Users/x/.rbenv/shims", "/opt/homebrew/bin", "/usr/bin", "/bin", "/sbin"])
     }
 
-    @Test("no answer merges to what Unified Dev already had")
+    @Test("no answer merges to what UplinkDev already had")
     func mergeWithoutAnAnswerIsWhatTheAppAlreadyHad() {
         let merged = LoginShellPath.merge(
             discovered: [], inherited: ["/usr/bin", ""], guessed: ["/opt/homebrew/bin", "/usr/bin"]

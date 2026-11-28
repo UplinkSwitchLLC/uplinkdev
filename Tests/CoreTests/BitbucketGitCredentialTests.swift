@@ -13,12 +13,12 @@ struct BitbucketGitCredentialTests {
     private let quiet: URL
 
     init() throws {
-        quiet = URL(fileURLWithPath: TestScratch.unique("unifieddev-quiet"), isDirectory: true)
+        quiet = URL(fileURLWithPath: TestScratch.unique("uplinkdev-quiet"), isDirectory: true)
         try FileManager.default.createDirectory(at: quiet, withIntermediateDirectories: true)
     }
 
     private func secrets(holding sealed: String) throws -> URL {
-        let folder = URL(fileURLWithPath: TestScratch.unique("unifieddev-bkt-secrets"), isDirectory: true)
+        let folder = URL(fileURLWithPath: TestScratch.unique("uplinkdev-bkt-secrets"), isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try sealed.write(
             to: folder.appending(path: "host%2Fapi.bitbucket.org%2Ftoken"), atomically: true, encoding: .utf8
@@ -28,7 +28,7 @@ struct BitbucketGitCredentialTests {
 
     private func profile(holding sealed: String) throws -> [String: String] {
         [
-            "BKT_CONFIG_DIR": TestScratch.unique("unifieddev-bkt-config"),
+            "BKT_CONFIG_DIR": TestScratch.unique("uplinkdev-bkt-config"),
             "KEYRING_FILE_DIR": try secrets(holding: sealed).path,
             "BKT_KEYRING_PASSPHRASE": BitbucketTokenFixtures.passphrase,
         ]
@@ -41,9 +41,9 @@ struct BitbucketGitCredentialTests {
     }
 
     private static let signedInConfig = """
-        active_context: unifieddev
+        active_context: uplinkdev
         contexts:
-            unifieddev:
+            uplinkdev:
                 host: api.bitbucket.org
                 workspace: debtges
         hosts:
@@ -53,7 +53,7 @@ struct BitbucketGitCredentialTests {
 
     private static let contextOnlyConfig = """
         contexts:
-            unifieddev:
+            uplinkdev:
                 host: api.bitbucket.org
         hosts: {}
         """
@@ -142,7 +142,7 @@ struct BitbucketGitCredentialTests {
 
     @Test("a profile of its own that is signed out answers nothing and never reaches for this Mac's Keychain")
     func ownProfileSignedOut() async {
-        let environment = ["BKT_CONFIG_DIR": TestScratch.unique("unifieddev-bkt-config")]
+        let environment = ["BKT_CONFIG_DIR": TestScratch.unique("uplinkdev-bkt-config")]
 
         let answer = await BitbucketCredentialHelper.answer(
             markers: quiet, action: "get", request: request, environment: environment,
@@ -307,7 +307,7 @@ struct BitbucketGitCredentialTests {
 
     @Test("git keeps the helpers it already had unless there is a bkt sign-in to hand over")
     func helperOnlyWithASignIn() throws {
-        let signedOut = ["BKT_CONFIG_DIR": "/tmp/profile", "KEYRING_FILE_DIR": TestScratch.unique("unifieddev-empty")]
+        let signedOut = ["BKT_CONFIG_DIR": "/tmp/profile", "KEYRING_FILE_DIR": TestScratch.unique("uplinkdev-empty")]
         let signedIn = try profile(holding: BitbucketTokenFixtures.oauth)
 
         let declined = BitbucketKeychainToken.declined(in: quiet)

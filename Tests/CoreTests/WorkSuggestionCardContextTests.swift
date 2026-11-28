@@ -71,11 +71,11 @@ struct WorkSuggestionCardContextTests {
         #expect(found.workspaceName == "Importer")
     }
 
-    @Test("a project removed from Unified Dev is named as such")
+    @Test("a project removed from UplinkDev is named as such")
     func removedProject() {
         let found = context(suggestion(.project(RepoID("r-gone"))))
 
-        #expect(found.projectName == "a project no longer in Unified Dev")
+        #expect(found.projectName == "a project no longer in UplinkDev")
         #expect(!found.projectIsHidden)
     }
 

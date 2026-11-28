@@ -51,7 +51,7 @@ struct MenuBarSummaryTests {
 
     @Test("a workspace waiting on a person is listed, first")
     func waitingIsListed() {
-        let asking = workspace(name: "Test unifieddev mcp")
+        let asking = workspace(name: "Test uplinkdev mcp")
         let sections = MenuBarSummary.sections(
             in: [asking],
             isRunning: { _ in true },
@@ -60,7 +60,7 @@ struct MenuBarSummaryTests {
 
         #expect(sections.first?.heading == MenuBarSummary.waitingHeading)
         #expect(sections.first?.symbolName == MenuBarSummary.waitingSymbol)
-        #expect(sections.first?.workspaces.map(\.name) == ["Test unifieddev mcp"])
+        #expect(sections.first?.workspaces.map(\.name) == ["Test uplinkdev mcp"])
     }
 
     @Test("a blocked agent is not also listed as running")

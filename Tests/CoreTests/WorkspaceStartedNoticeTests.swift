@@ -6,7 +6,7 @@ import Testing
 struct WorkspaceStartedNoticeTests {
     private let started = Workspace(
         id: WorkspaceID("new-id"), repoID: RepoID("project"), name: "changelog",
-        branch: "unifieddev/changelog", path: "/tmp/changelog", baseBranch: "main"
+        branch: "uplinkdev/changelog", path: "/tmp/changelog", baseBranch: "main"
     )
 
     private func occurrences(of marker: String, in text: String) -> Int {
@@ -19,7 +19,7 @@ struct WorkspaceStartedNoticeTests {
 
         #expect(message.text == "changelog started")
         #expect(message.event == .workspaceStarted)
-        #expect(message.sender == .unifieddev)
+        #expect(message.sender == .uplinkdev)
         #expect(message.route?.workspaceID == started.id)
     }
 
@@ -29,7 +29,7 @@ struct WorkspaceStartedNoticeTests {
 
         #expect(sent.contains("\"changelog\""))
         #expect(sent.contains("id new-id"))
-        #expect(sent.contains("unifieddev/changelog"))
+        #expect(sent.contains("uplinkdev/changelog"))
         #expect(sent.contains("by the owner"))
         #expect(sent.contains("comes to rest"))
         #expect(sent.contains("workspace_list"))
@@ -64,7 +64,7 @@ struct WorkspaceStartedNoticeTests {
 
         #expect(WorkspaceStartedNotice.startedBy(.user, parentName: nil) == "the owner")
         #expect(WorkspaceStartedNotice.startedBy(.ownerClient(spawnToolUseID: "t"), parentName: nil)
-            == "the owner, from an agent outside Unified Dev")
+            == "the owner, from an agent outside UplinkDev")
         #expect(WorkspaceStartedNotice.startedBy(
             .agent(parentWorkspaceID: parent, spawnToolUseID: "t"), parentName: "fixer"
         ) == "the agent in the workspace \"fixer\"")

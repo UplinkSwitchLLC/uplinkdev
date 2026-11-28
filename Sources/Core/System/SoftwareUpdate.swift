@@ -34,7 +34,7 @@ public enum SoftwareUpdate {
     }
 
     public static func assetName(for version: ReleaseVersion) -> String {
-        "unified_dev_\(version)_aarch64.zip"
+        "uplinkdev_\(version)_aarch64.zip"
     }
 
     public enum Offer: Equatable, Sendable {
@@ -106,14 +106,14 @@ public enum SoftwareUpdate {
     public static let localBuildExplanation =
         "This copy was built from source, so it updates when you build it again."
 
-    public static let upToDateTitle = "Unified Dev is up to date"
+    public static let upToDateTitle = "UplinkDev is up to date"
 
     public static func upToDateDetail(current: ReleaseVersion) -> String {
         "Version \(current) is the newest release."
     }
 
     public static func availableTitle(_ release: GitHubRelease) -> String {
-        "Unified Dev \(release.version) is available"
+        "UplinkDev \(release.version) is available"
     }
 
     public static let installButtonTitle = "Install and Restart"
@@ -234,7 +234,7 @@ public enum SoftwareUpdate {
         "A preview offers a release that was never published, so there is nothing to download and nothing to "
         + "install. Everything up to this button is what a real update does."
 
-    public static let checkFailureTitle = "Unified Dev could not check for updates"
+    public static let checkFailureTitle = "UplinkDev could not check for updates"
 
     public static func interruptionTitle(runningCount: Int) -> String {
         runningCount == 1
@@ -250,7 +250,7 @@ public enum SoftwareUpdate {
 
     public static func unsavedEditsDetail(paths: [String]) -> String {
         let names = paths.map { ($0 as NSString).lastPathComponent }
-        return "Installing this update restarts Unified Dev, and edits that were not saved are lost."
+        return "Installing this update restarts UplinkDev, and edits that were not saved are lost."
             + namedList(names)
     }
 
@@ -266,8 +266,8 @@ public enum SoftwareUpdate {
 
     public static func interruptionDetail(runningCount: Int, workspaceNames: [String]) -> String {
         let detail = runningCount == 1
-            ? "Installing this update restarts Unified Dev. The turn it is in the middle of will not be finished, and it cannot be resumed."
-            : "Installing this update restarts Unified Dev. The turns they are in the middle of will not be finished, and they cannot be resumed."
+            ? "Installing this update restarts UplinkDev. The turn it is in the middle of will not be finished, and it cannot be resumed."
+            : "Installing this update restarts UplinkDev. The turns they are in the middle of will not be finished, and they cannot be resumed."
         return detail + namedList(workspaceNames)
     }
 }

@@ -32,8 +32,8 @@ struct WorkspaceStartToolTests {
             if let failure { throw failure }
             return StartedWorkspaceSummary(
                 workspaceID: WorkspaceID(rawValue: "w-new"),
-                name: order.name ?? "Named by Unified Dev",
-                branch: "claude/named-by-unifieddev",
+                name: order.name ?? "Named by UplinkDev",
+                branch: "claude/named-by-uplinkdev",
                 path: "/tmp/worktrees/w-new"
             )
         }
@@ -337,7 +337,7 @@ struct WorkspaceStartToolTests {
         #expect(recorder.orders.isEmpty)
     }
 
-    @Test("an agent Unified Dev cannot run is refused, and the refusal says which ones it can")
+    @Test("an agent UplinkDev cannot run is refused, and the refusal says which ones it can")
     func unrunnableAgent() async throws {
         let fixture = try await fixture()
         let recorder = Recorder()
@@ -370,7 +370,7 @@ struct WorkspaceStartToolTests {
         )
 
         #expect(result.isError)
-        #expect(result.text.contains("no longer in Unified Dev's database"))
+        #expect(result.text.contains("no longer in UplinkDev's database"))
     }
 
     @Test("a caller that already holds the limit is refused")
@@ -494,7 +494,7 @@ struct WorkspaceStartToolTests {
 
     @Test("a start that failed in a repository with no commits says so through the tool")
     func startFailureIsDiagnosed() async throws {
-        let repoPath = TestScratch.unique("unifieddev-git")
+        let repoPath = TestScratch.unique("uplinkdev-git")
         try FileManager.default.createDirectory(atPath: repoPath, withIntermediateDirectories: true)
         try await Shell.check("git", ["init", "-q", "-b", "main"], cwd: repoPath)
 
@@ -626,12 +626,12 @@ struct WorkspaceStartDedupTests {
     }
 }
 
-@Suite("Unified Dev's own tools")
+@Suite("UplinkDev's own tools")
 struct BridgeToolApprovalTests {
-    @Test("Unified Dev answers for the tools it wrote")
+    @Test("UplinkDev answers for the tools it wrote")
     func ownToolsAreApproved() {
-        #expect(BridgeToolApproval.isSelfApproved(toolName: "mcp__unifieddev-workspace-bridge__whoami"))
-        #expect(BridgeToolApproval.isSelfApproved(toolName: "mcp__unifieddev-workspace-bridge__workspace_start"))
+        #expect(BridgeToolApproval.isSelfApproved(toolName: "mcp__uplinkdev-workspace-bridge__whoami"))
+        #expect(BridgeToolApproval.isSelfApproved(toolName: "mcp__uplinkdev-workspace-bridge__workspace_start"))
     }
 
     @Test("it answers for nothing else, whoever is asking")
@@ -641,16 +641,16 @@ struct BridgeToolApprovalTests {
         }
     }
 
-    @Test("a lookalike server name is not Unified Dev")
+    @Test("a lookalike server name is not UplinkDev")
     func lookalikesAreRefused() {
-        #expect(!BridgeToolApproval.isSelfApproved(toolName: "mcp__unifieddev-workspace-bridge-evil__workspace_start"))
+        #expect(!BridgeToolApproval.isSelfApproved(toolName: "mcp__uplinkdev-workspace-bridge-evil__workspace_start"))
         #expect(!BridgeToolApproval.isSelfApproved(toolName: "mcp__other__workspace_start"))
         #expect(!BridgeToolApproval.isSelfApproved(toolName: "workspace_start"))
     }
 
     @Test("a tool of ours that is not on the list still asks")
     func newToolsAreNotAutomaticallyIn() {
-        #expect(!BridgeToolApproval.isSelfApproved(toolName: "mcp__unifieddev-workspace-bridge__workspace_archive"))
+        #expect(!BridgeToolApproval.isSelfApproved(toolName: "mcp__uplinkdev-workspace-bridge__workspace_archive"))
     }
 
     @Test("the prefix follows the server's name rather than repeating it")

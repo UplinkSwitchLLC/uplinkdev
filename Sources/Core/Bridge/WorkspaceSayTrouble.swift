@@ -57,14 +57,14 @@ public enum WorkspaceSayTrouble: Error, Sendable, Equatable {
 
         case .callerHasGone:
             return """
-                Unified Dev no longer has the workspace this connection speaks for, so it cannot say \
+                UplinkDev no longer has the workspace this connection speaks for, so it cannot say \
                 where a message from it came from. Its row has gone, which retrying will not undo.
                 """
 
         case .repeated(let workspace):
             return """
                 You already sent exactly that message to "\(WorkspaceMessage.oneLine(workspace))" in the last \
-                \(WorkspaceSayThrottle.windowMinutes) minutes, so Unified Dev did not send it again. \
+                \(WorkspaceSayThrottle.windowMinutes) minutes, so UplinkDev did not send it again. \
                 Do not retry. Wait for the answer, which lands in this chat, or tell the owner if \
                 you are stuck.
                 """
@@ -72,14 +72,14 @@ public enum WorkspaceSayTrouble: Error, Sendable, Equatable {
         case let .tooMany(workspace, count):
             return """
                 You have sent \(count) messages to "\(WorkspaceMessage.oneLine(workspace))" in the last \
-                \(WorkspaceSayThrottle.windowMinutes) minutes, which is as many as Unified Dev lets \
+                \(WorkspaceSayThrottle.windowMinutes) minutes, which is as many as UplinkDev lets \
                 one workspace send another, so this one was not sent. Two agents answering each \
                 other is a loop that spends a turn on both sides every round. Do not retry and do \
                 not acknowledge: wait for the answer you are owed, or tell the owner what you need.
                 """
 
         case .appRefused(let sentence):
-            return "Unified Dev did not deliver it: \(sentence)"
+            return "UplinkDev did not deliver it: \(sentence)"
 
         case .onlyOrchestrators(let given):
             return """
@@ -110,12 +110,12 @@ public enum WorkspaceSayTrouble: Error, Sendable, Equatable {
         case .cardsFull(let undecided):
             return """
                 That project has no orchestrator, and the owner already has \(undecided) cards from here \
-                waiting for a decision, so Unified Dev did not add another. Wait for the owner, or \
+                waiting for a decision, so UplinkDev did not add another. Wait for the owner, or \
                 withdraw one with work_withdraw.
                 """
 
         case .unexplained(let message):
-            return "Unified Dev could not complete workspace_say: \(message)"
+            return "UplinkDev could not complete workspace_say: \(message)"
         }
     }
 }

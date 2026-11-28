@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 
-real_workflow=".github/workflows/release.yml"
+real_workflow=".github/upstream-workflows/release.yml"
 broken="$(mktemp)"
 trap 'rm -f "$broken"' EXIT
 

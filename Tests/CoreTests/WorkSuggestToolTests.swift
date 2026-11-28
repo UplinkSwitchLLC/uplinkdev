@@ -45,7 +45,7 @@ struct WorkSuggestToolTests {
         #expect(BridgeToolbox.standard.handler(named: "work_suggest", for: .workspace) != nil)
     }
 
-    @Test("Unified Dev answers its permission question, because suggesting starts nothing")
+    @Test("UplinkDev answers its permission question, because suggesting starts nothing")
     func selfApproved() {
         #expect(BridgeToolApproval.isSelfApproved(toolName: BridgeToolApproval.toolPrefix + "work_suggest"))
     }
@@ -121,7 +121,7 @@ struct WorkSuggestToolTests {
         #expect(sixth.text.contains("work_withdraw"))
     }
 
-    @Test("a project Unified Dev has is kept as that project, and naming its own is naming none")
+    @Test("a project UplinkDev has is kept as that project, and naming its own is naming none")
     func namesAProject() async throws {
         let f = try await fixture("suggest-project")
         let almanac = try await f.store.upsert(Repo(name: "almanac", path: "/tmp/almanac", defaultBranch: "main"))
@@ -135,7 +135,7 @@ struct WorkSuggestToolTests {
         #expect(stored.map(\.target) == [.project(almanac.id), .sameProject])
     }
 
-    @Test("a repository on disk that Unified Dev does not have is kept as its path",
+    @Test("a repository on disk that UplinkDev does not have is kept as its path",
           arguments: ["/tmp/tidewater", "/tmp/tidewater/"])
     func keepsAFolder(given: String) async throws {
         let f = try await fixture("suggest-folder")
@@ -146,7 +146,7 @@ struct WorkSuggestToolTests {
         #expect(stored.map(\.target) == [.folder("/tmp/tidewater")])
     }
 
-    @Test("a path Unified Dev already has is that project, not a folder to add")
+    @Test("a path UplinkDev already has is that project, not a folder to add")
     func aKnownPathIsTheProject() async throws {
         let f = try await fixture("suggest-known-path")
         let almanac = try await f.store.upsert(Repo(name: "almanac", path: "/tmp/almanac", defaultBranch: "main"))
@@ -172,7 +172,7 @@ struct WorkSuggestToolTests {
         #expect(stored.map(\.target) == [.remote("octo/parsekit")])
     }
 
-    @Test("a name Unified Dev does not know is refused with the names it does")
+    @Test("a name UplinkDev does not know is refused with the names it does")
     func refusesAnUnknownName() async throws {
         let f = try await fixture("suggest-unknown")
 
@@ -190,7 +190,7 @@ struct WorkSuggestToolTests {
         let result = await WorkSuggestTool().call(suggesting(["project": .string("lantern")]), as: .owner, store: f.store)
 
         #expect(result.isError)
-        #expect(result.text.contains("Ask Unified Dev"))
+        #expect(result.text.contains("Ask UplinkDev"))
     }
 
     @Test("an Ask chat has to name a project, and may")

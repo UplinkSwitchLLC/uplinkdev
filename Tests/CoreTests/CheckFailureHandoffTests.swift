@@ -7,7 +7,7 @@ struct CheckFailureHandoffTests {
     @Test("A job URL names the job, so a matrix hands over the one that failed")
     func readsJob() {
         let target = CheckFailureHandoff.logTarget(
-            detailsURL: "https://github.com/akira-io/unifieddev/actions/runs/42/job/99"
+            detailsURL: "https://github.com/akira-io/uplinkdev/actions/runs/42/job/99"
         )
         #expect(target == CheckFailureHandoff.LogTarget(runID: "42", jobID: "99"))
     }
@@ -15,7 +15,7 @@ struct CheckFailureHandoffTests {
     @Test("A rerun puts an attempt between the run and the job, and both are still found")
     func readsRerun() {
         let target = CheckFailureHandoff.logTarget(
-            detailsURL: "https://github.com/akira-io/unifieddev/actions/runs/42/attempts/2/job/99"
+            detailsURL: "https://github.com/akira-io/uplinkdev/actions/runs/42/attempts/2/job/99"
         )
         #expect(target == CheckFailureHandoff.LogTarget(runID: "42", jobID: "99"))
     }
@@ -23,7 +23,7 @@ struct CheckFailureHandoffTests {
     @Test("A bare run URL is still a log worth fetching")
     func readsRun() {
         let target = CheckFailureHandoff.logTarget(
-            detailsURL: "https://github.com/akira-io/unifieddev/actions/runs/42"
+            detailsURL: "https://github.com/akira-io/uplinkdev/actions/runs/42"
         )
         #expect(target == CheckFailureHandoff.LogTarget(runID: "42", jobID: nil))
     }
@@ -33,7 +33,7 @@ struct CheckFailureHandoffTests {
         #expect(CheckFailureHandoff.logTarget(detailsURL: nil) == nil)
         #expect(CheckFailureHandoff.logTarget(detailsURL: "") == nil)
         #expect(CheckFailureHandoff.logTarget(detailsURL: "https://circleci.com/gh/x/1") == nil)
-        #expect(CheckFailureHandoff.logTarget(detailsURL: "https://github.com/akira-io/unifieddev/pull/7") == nil)
+        #expect(CheckFailureHandoff.logTarget(detailsURL: "https://github.com/akira-io/uplinkdev/pull/7") == nil)
         #expect(CheckFailureHandoff.logTarget(detailsURL: "https://github.com.evil.test/actions/runs/42") == nil)
     }
 
@@ -124,14 +124,14 @@ struct CheckFailureHandoffTests {
             name: "Run tests",
             workflow: "CI",
             state: .failed,
-            detailsURL: "https://github.com/akira-io/unifieddev/actions/runs/42/job/99",
-            logPath: ".unifieddev/attachments/aB3dEf/Run tests.log",
+            detailsURL: "https://github.com/akira-io/uplinkdev/actions/runs/42/job/99",
+            logPath: ".uplinkdev/attachments/aB3dEf/Run tests.log",
             excerpt: excerpt
         )
         #expect(sentence.contains("\"Run tests\""))
         #expect(sentence.contains("in CI"))
         #expect(sentence.contains("failed."))
-        #expect(sentence.contains(AttachmentDraft.token(for: ".unifieddev/attachments/aB3dEf/Run tests.log")))
+        #expect(sentence.contains(AttachmentDraft.token(for: ".uplinkdev/attachments/aB3dEf/Run tests.log")))
         #expect(sentence.contains("actions/runs/42/job/99"))
         #expect(!sentence.contains("Only part of the log"))
     }
@@ -164,7 +164,7 @@ struct CheckFailureHandoffTests {
 
     @Test("The parsed draft finds the log path, so the agent is handed a chip and not a code span")
     func theSentenceIsAValidDraft() {
-        let path = ".unifieddev/attachments/aB3dEf/Run tests.log"
+        let path = ".uplinkdev/attachments/aB3dEf/Run tests.log"
         let sentence = CheckFailureHandoff.sentence(name: "Run tests", state: .failed, logPath: path)
         #expect(AttachmentDraft.parse(sentence).paths == [path])
     }

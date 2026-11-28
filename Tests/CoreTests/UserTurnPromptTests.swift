@@ -28,7 +28,7 @@ struct UserTurnPromptTests {
     @Test("an attachment trailer stays out of the pinned question")
     func attachmentsStayOut() {
         let turn = AttachmentTrailer.compose(
-            text: "Please inspect this", paths: [".unifieddev/attachments/screenshot.png"]
+            text: "Please inspect this", paths: [".uplinkdev/attachments/screenshot.png"]
         )
 
         #expect(UserTurnPrompt.summary(in: payload(turn)) == "Please inspect this")
@@ -37,7 +37,7 @@ struct UserTurnPromptTests {
     @Test("an attachment-only turn still has a useful name")
     func attachmentOnly() {
         let turn = AttachmentTrailer.compose(
-            text: "", paths: [".unifieddev/attachments/screenshot.png"]
+            text: "", paths: [".uplinkdev/attachments/screenshot.png"]
         )
 
         #expect(UserTurnPrompt.summary(in: payload(turn)) == "Attached screenshot.png")

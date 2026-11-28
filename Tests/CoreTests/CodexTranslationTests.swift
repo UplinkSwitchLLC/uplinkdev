@@ -43,8 +43,8 @@ private func translated(
             }
         }
 
-        #expect(deltas == "unifieddev")
-        #expect(texts == ["unifieddev"])
+        #expect(deltas == "uplinkdev")
+        #expect(texts == ["uplinkdev"])
         #expect(inits.first?.sessionID.isEmpty == false)
         #expect(inits.first?.model == "gpt-5.6-sol")
 

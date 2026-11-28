@@ -441,7 +441,7 @@ struct SlashCommandTests {
         #expect(SlashCommandIndex.documentation(of: "/nowhere/SKILL.md", lines: 24, columns: 160) == nil)
     }
 
-    @Test("the built in list only holds things a Unified Dev turn can actually carry out")
+    @Test("the built in list only holds things a UplinkDev turn can actually carry out")
     func builtInsAreDeliberate() {
         let names = Set(SlashCommandIndex.builtIns.map(\.name))
         #expect(names.contains("review"))

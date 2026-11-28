@@ -35,7 +35,7 @@ struct TurnAnswerTests {
         let completed = try #require(result)
         let footer = try #require(rows.last(where: { $0.kind == .result }))
         #expect(completed.summary.isEmpty)
-        #expect(TurnAnswer.text(summary: completed.summary, rows: rows, endingAt: footer.seq) == "unifieddev")
+        #expect(TurnAnswer.text(summary: completed.summary, rows: rows, endingAt: footer.seq) == "uplinkdev")
     }
 
     @Test(arguments: [MessageKind.user, .crew, .result])

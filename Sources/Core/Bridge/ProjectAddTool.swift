@@ -8,7 +8,7 @@ public struct ProjectAddTool: BridgeToolHandling {
     public let tool = BridgeTool(
         name: "project_add",
         description: """
-            Register a git repository that already exists as a project in Unified Dev, so workspaces \
+            Register a git repository that already exists as a project in UplinkDev, so workspaces \
             can be started in it. Takes the absolute path of the repository's folder.
 
             It only registers. It will not create a repository, and a folder that is not one \
@@ -57,7 +57,7 @@ public struct ProjectAddTool: BridgeToolHandling {
 
         do {
             guard let profile = try await BridgeProfileScope.profile(of: identity, store: store) else {
-                return .failure("Unified Dev could not add that project: this connection speaks for no profile.")
+                return .failure("UplinkDev could not add that project: this connection speaks for no profile.")
             }
             let known = try await store.repo(path: root) != nil
 
@@ -74,12 +74,12 @@ public struct ProjectAddTool: BridgeToolHandling {
                 "state": .string(known ? "already_a_project" : "added"),
                 "note": .string(
                     known
-                        ? "Unified Dev already had this repository as a project. Nothing changed."
-                        : "It is in Unified Dev's sidebar now. Start work in it with workspace_start."
+                        ? "UplinkDev already had this repository as a project. Nothing changed."
+                        : "It is in UplinkDev's sidebar now. Start work in it with workspace_start."
                 ),
             ]))
         } catch {
-            return .failure("Unified Dev could not add that project: \(error.readableMessage)")
+            return .failure("UplinkDev could not add that project: \(error.readableMessage)")
         }
     }
 }

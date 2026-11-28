@@ -84,7 +84,7 @@ extension PreviewScenario {
                     "header": .string(part.header),
                     "multiSelect": .bool(part.multiSelect),
                     "isSecret": .bool(part.isSecret),
-                    "unifieddevAnswerID": .string(Self.answerID(at: index)),
+                    "uplinkdevAnswerID": .string(Self.answerID(at: index)),
                     "options": .array(part.options.map { option in
                         .object([
                             "label": .string(option.label),

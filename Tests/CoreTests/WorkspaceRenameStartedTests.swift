@@ -9,16 +9,16 @@ struct WorkspaceRenameStartedTests {
     }
 
     private func seed(_ store: Store) async throws -> Workspace {
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         return try await store.upsert(Workspace(
-            repoID: repo.id, name: "test", branch: "unifieddev/redesign",
+            repoID: repo.id, name: "test", branch: "uplinkdev/redesign",
             path: TestScratch.unique("worktree"), baseBranch: "main"
         ))
     }
 
     private func started(by starter: Workspace, named name: String, in store: Store) async throws -> Workspace {
         try await store.upsert(Workspace(
-            repoID: starter.repoID, name: name, branch: "unifieddev/started-\(UUID().uuidString)",
+            repoID: starter.repoID, name: name, branch: "uplinkdev/started-\(UUID().uuidString)",
             path: TestScratch.unique("worktree"), baseBranch: "main",
             origin: .agent(parentWorkspaceID: starter.id, spawnToolUseID: "toolu_rename")
         ))

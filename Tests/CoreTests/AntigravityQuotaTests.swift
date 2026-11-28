@@ -13,7 +13,7 @@ private func source(
     AntigravityQuotaSource(
         executable: "/bin/agy",
         cwd: "/tmp/scratch",
-        bundleIdentifier: "io.akira.unifieddev",
+        bundleIdentifier: "com.uplinkswitch.uplinkdev",
         refusal: refusal,
         run: { _, arguments, _ in
             calls.record(arguments)

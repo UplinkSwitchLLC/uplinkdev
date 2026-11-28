@@ -98,7 +98,7 @@ public struct OnboardingFlow: Sendable, Hashable {
     public static let forwardTitle = "Continue"
     public static let startTitle = "Get started"
     public static let backTitle = "Back"
-    public static let finishTitle = "Start using Unified Dev"
+    public static let finishTitle = "Start using UplinkDev"
     public static let checkAgainTitle = "Check again"
 
     public var forwardButtonTitle: String {

@@ -27,7 +27,7 @@ public extension AgentKind {
             executable: "/bin/sh", arguments: [file.path]
         )
         guard command.utf8.count < 1_000 else {
-            throw NSError(domain: "Unified Dev", code: 1, userInfo: [
+            throw NSError(domain: "UplinkDev", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "The launch file path is too long to start an agent in a terminal."
             ])
         }

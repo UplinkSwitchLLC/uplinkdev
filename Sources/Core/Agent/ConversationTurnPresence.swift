@@ -14,7 +14,7 @@ public extension CheckpointRewind {
     }
 
     static let unprovenRecoveryNotice =
-        "Unified Dev could not confirm the agent went back, so the rewind was undone and the conversation kept."
+        "UplinkDev could not confirm the agent went back, so the rewind was undone and the conversation kept."
 
     func recoveryDecision(given presence: ConversationTurnPresence) -> RecoveryDecision {
         switch presence {

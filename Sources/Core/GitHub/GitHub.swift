@@ -722,12 +722,12 @@ public extension GitHub {
 
     static func repositoryAvailability(owner: String, name: String) async -> NameAvailability {
         guard GitHubRepositoryName.isValid(name), isPlausibleLogin(owner) else {
-            return .unknown("Unified Dev did not check that name.")
+            return .unknown("UplinkDev did not check that name.")
         }
         guard let result = try? await run(
             "gh", ["api", "--silent", "repos/\(owner)/\(name)"], timeout: .seconds(15)
         ) else {
-            return .unknown("Unified Dev could not reach GitHub to check that name.")
+            return .unknown("UplinkDev could not reach GitHub to check that name.")
         }
         if result.ok { return .taken }
 
@@ -735,7 +735,7 @@ public extension GitHub {
         if output.contains("HTTP 404") || output.localizedCaseInsensitiveContains("not found") {
             return .available
         }
-        return .unknown("Unified Dev could not check that name with GitHub.")
+        return .unknown("UplinkDev could not check that name with GitHub.")
     }
 
     static func createRepository(

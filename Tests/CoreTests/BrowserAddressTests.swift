@@ -40,7 +40,7 @@ struct BrowserAddressTests {
     }
 }
 
-@Suite("Opening a page outside Unified Dev")
+@Suite("Opening a page outside UplinkDev")
 struct BrowserAddressExternalTests {
     @Test("A page the pane is really on is handed over as it stands", arguments: [
         "https://example.com/docs",

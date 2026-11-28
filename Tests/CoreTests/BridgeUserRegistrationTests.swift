@@ -5,7 +5,7 @@ import Testing
 @Suite("BridgeUserRegistration")
 struct BridgeUserRegistrationTests {
     private let attachment = BridgeAttachment(
-        shimPath: "/Applications/UnifiedDev.app/Contents/MacOS/bridge",
+        shimPath: "/Applications/UplinkDev.app/Contents/MacOS/bridge",
         socketPath: "/tmp/bridge-abc123.sock",
         token: "0123456789abcdef",
         role: .owner
@@ -34,18 +34,18 @@ struct BridgeUserRegistrationTests {
     }
 
     private func state(_ data: Data?) -> BridgeUserRegistration.State {
-        BridgeUserRegistration.state(userConfig: data, serverNamed: "unifieddev", matching: attachment)
+        BridgeUserRegistration.state(userConfig: data, serverNamed: "uplinkdev", matching: attachment)
     }
 
-    @Test("An entry naming this Unified Dev, this socket and this token is the offer already taken")
+    @Test("An entry naming this UplinkDev, this socket and this token is the offer already taken")
     func registered() throws {
-        let data = try config(["unifieddev": entry()])
+        let data = try config(["uplinkdev": entry()])
         #expect(state(data) == .registered)
     }
 
     @Test("The role is not compared, because an entry that disagrees about it still works")
     func ignoresTheRole() throws {
-        let data = try config(["unifieddev": entry(role: "parent")])
+        let data = try config(["uplinkdev": entry(role: "parent")])
         #expect(state(data) == .registered)
     }
 
@@ -60,16 +60,16 @@ struct BridgeUserRegistrationTests {
 
     @Test("The name from before the rename does not count as this copy being registered")
     func theLegacyName() throws {
-        let data = try config(["unifieddev-owner-bridge": entry()])
+        let data = try config(["uplinkdev-owner-bridge": entry()])
         #expect(state(data) == .notRegistered)
     }
 
     @Test("An entry wearing the name and pointing somewhere else is not registered")
     func stale() throws {
-        let elsewhere = try config(["unifieddev": entry(command: "/Volumes/Old/bridge")])
-        let otherSocket = try config(["unifieddev": entry(socket: "/tmp/bridge-other.sock")])
-        let otherToken = try config(["unifieddev": entry(token: "deadbeef")])
-        let noEnvironment = try config(["unifieddev": ["command": attachment.shimPath]])
+        let elsewhere = try config(["uplinkdev": entry(command: "/Volumes/Old/bridge")])
+        let otherSocket = try config(["uplinkdev": entry(socket: "/tmp/bridge-other.sock")])
+        let otherToken = try config(["uplinkdev": entry(token: "deadbeef")])
+        let noEnvironment = try config(["uplinkdev": ["command": attachment.shimPath]])
         #expect(state(elsewhere) == .notRegistered)
         #expect(state(otherSocket) == .notRegistered)
         #expect(state(otherToken) == .notRegistered)
@@ -84,10 +84,10 @@ struct BridgeUserRegistrationTests {
             token: "the-revoked-one",
             role: .owner
         )
-        let data = try config(["unifieddev": entry(token: old.token)])
+        let data = try config(["uplinkdev": entry(token: old.token)])
         let state = BridgeUserRegistration.state(
             userConfig: data,
-            serverNamed: "unifieddev",
+            serverNamed: "uplinkdev",
             matching: attachment
         )
         #expect(state == .notRegistered)
@@ -103,20 +103,20 @@ struct BridgeUserRegistrationTests {
 
     @Test("With no bridge to compare against, an entry of the right name is taken at face value")
     func noAttachment() throws {
-        let data = try config(["unifieddev": entry()])
+        let data = try config(["uplinkdev": entry()])
         let state = BridgeUserRegistration.state(
             userConfig: data,
-            serverNamed: "unifieddev",
+            serverNamed: "uplinkdev",
             matching: nil
         )
         #expect(state == .registered)
     }
 
-    @Test("The name looked for is the one the command registers, per copy of Unified Dev")
+    @Test("The name looked for is the one the command registers, per copy of UplinkDev")
     func namedPerCopy() throws {
-        let dev = BridgeRegistration.ownerServerName(forBundleIdentifier: "io.akira.unifieddev.dev")
-        #expect(dev == "unified-dev-dev")
-        let data = try config(["unifieddev": entry()])
+        let dev = BridgeRegistration.ownerServerName(forBundleIdentifier: "com.uplinkswitch.uplinkdev.dev")
+        #expect(dev == "uplinkdev-dev")
+        let data = try config(["uplinkdev": entry()])
         let state = BridgeUserRegistration.state(userConfig: data, serverNamed: dev, matching: attachment)
         #expect(state == .notRegistered)
     }

@@ -35,7 +35,7 @@ struct WorkspaceStartRefusalTests {
 
     @Test("only a branch the start cut itself is deleted when it is refused")
     func aCheckedOutBranchIsNotTheStartsToDelete() throws {
-        let repo = Repo(name: "unified-dev", path: "/tmp/unified-dev", defaultBranch: "main")
+        let repo = Repo(name: "uplinkdev", path: "/tmp/uplinkdev", defaultBranch: "main")
         let cut = WorkspaceStartRequest(repo: repo, prompt: "Lead the work", origin: .user)
         let checkedOut = WorkspaceStartRequest(
             repo: repo, prompt: "Lead the work", origin: .user,

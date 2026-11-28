@@ -12,7 +12,7 @@ public enum ProbeFolderError: Error, Equatable, LocalizedError {
 }
 
 public enum ProbeFolder {
-    public static let markerName = ".unifieddev-probe"
+    public static let markerName = ".uplinkdev-probe"
 
     public static func renew(_ root: URL) throws {
         let files = FileManager.default

@@ -43,7 +43,7 @@ struct BridgeOwnerHandshakeTests {
         let store = try makeTestStore("bridge-owner-placement")
         let repo = try await store.upsert(Repo(name: "billing", path: "/tmp/billing", defaultBranch: "main"))
         let workspace = try await store.upsert(Workspace(
-            repoID: repo.id, name: "standing here", branch: "unifieddev/standing-here",
+            repoID: repo.id, name: "standing here", branch: "uplinkdev/standing-here",
             path: directory, baseBranch: "main"
         ))
         let server = try server(store)
@@ -65,7 +65,7 @@ struct BridgeOwnerHandshakeTests {
         let store = try makeTestStore("bridge-session-placement")
         let repo = try await store.upsert(Repo(name: "billing", path: "/tmp/billing", defaultBranch: "main"))
         let workspace = try await store.upsert(Workspace(
-            repoID: repo.id, name: "standing here", branch: "unifieddev/standing-here",
+            repoID: repo.id, name: "standing here", branch: "uplinkdev/standing-here",
             path: directory, baseBranch: "main"
         ))
         let session = try await store.upsert(Session(workspaceID: workspace.id, title: "Chat"))
@@ -89,7 +89,7 @@ struct BridgeOwnerHandshakeTests {
         let store = try makeTestStore("bridge-owner-outside")
         let repo = try await store.upsert(Repo(name: "billing", path: "/tmp/billing", defaultBranch: "main"))
         _ = try await store.upsert(Workspace(
-            repoID: repo.id, name: "elsewhere", branch: "unifieddev/elsewhere",
+            repoID: repo.id, name: "elsewhere", branch: "uplinkdev/elsewhere",
             path: TestScratch.unique("elsewhere"), baseBranch: "main"
         ))
         let server = try server(store)

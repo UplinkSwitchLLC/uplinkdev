@@ -7,28 +7,28 @@ struct RepoIconRefreshTests {
     private func project(
         _ source: RepoIconSource,
         icon: String? = nil,
-        path: String = "/projects/unifieddev"
+        path: String = "/projects/uplinkdev"
     ) -> Repo {
-        Repo(name: "unifieddev", path: path, iconPath: icon, iconSource: source)
+        Repo(name: "uplinkdev", path: path, iconPath: icon, iconSource: source)
     }
 
     private let everything: (String) -> Bool = { _ in true }
-    private let folderOnly: (String) -> Bool = { $0 == "/projects/unifieddev" }
+    private let folderOnly: (String) -> Bool = { $0 == "/projects/uplinkdev" }
 
     @Test("a project nobody has ever looked at is searched")
     func neverLooked() {
         #expect(RepoIconRefresh.reasonToSearch(project(.undetected), exists: everything) == .neverLooked)
     }
 
-    @Test("a project added before Unified Dev looked for icons is searched even with a stale path on it")
+    @Test("a project added before UplinkDev looked for icons is searched even with a stale path on it")
     func neverLookedWithAPath() {
-        let stale = project(.undetected, icon: "/projects/unifieddev/public/favicon.svg")
+        let stale = project(.undetected, icon: "/projects/uplinkdev/public/favicon.svg")
         #expect(RepoIconRefresh.reasonToSearch(stale, exists: everything) == .neverLooked)
     }
 
     @Test("a guess the ranking would no longer make is looked at again, once")
     func plainerArtwork() {
-        let badged = project(.detected, icon: "/projects/unifieddev/public/favicon-unread-1.svg")
+        let badged = project(.detected, icon: "/projects/uplinkdev/public/favicon-unread-1.svg")
         let publicFolder = [
             "favicon.svg", "favicon.ico", "favicon-unread-1.svg", "favicon-unread-1.ico",
             "site.webmanifest", "index.php",
@@ -38,13 +38,13 @@ struct RepoIconRefreshTests {
                 == .plainerArtwork
         )
 
-        let plain = project(.detected, icon: "/projects/unifieddev/public/favicon.svg")
+        let plain = project(.detected, icon: "/projects/uplinkdev/public/favicon.svg")
         #expect(
             RepoIconRefresh.reasonToSearch(plain, exists: everything, contents: { _ in publicFolder })
                 == nil
         )
 
-        let onlyDark = project(.detected, icon: "/projects/unifieddev/assets/logo-dark.svg")
+        let onlyDark = project(.detected, icon: "/projects/uplinkdev/assets/logo-dark.svg")
         #expect(
             RepoIconRefresh.reasonToSearch(onlyDark, exists: everything, contents: { _ in ["logo-dark.svg"] })
                 == nil
@@ -52,7 +52,7 @@ struct RepoIconRefreshTests {
 
         #expect(
             RepoIconRefresh.reasonToSearch(
-                project(.detected, icon: "/projects/unifieddev/public/favicon-unread.png"),
+                project(.detected, icon: "/projects/uplinkdev/public/favicon-unread.png"),
                 exists: everything,
                 contents: { _ in ["favicon-unread.png", "favicon.svg"] }
             ) == nil
@@ -71,15 +71,15 @@ struct RepoIconRefreshTests {
         #expect(RepoIconRefresh.reasonToSearch(project(.monogram), exists: everything) == nil)
     }
 
-    @Test("artwork Unified Dev found and can still read is left exactly as it is")
+    @Test("artwork UplinkDev found and can still read is left exactly as it is")
     func detectedAndPresentIsLeftAlone() {
-        let detected = project(.detected, icon: "/projects/unifieddev/public/favicon.svg")
+        let detected = project(.detected, icon: "/projects/uplinkdev/public/favicon.svg")
         #expect(RepoIconRefresh.reasonToSearch(detected, exists: everything) == nil)
     }
 
     @Test("artwork that has gone is looked for again")
     func detectedAndGoneIsSearched() {
-        let detected = project(.detected, icon: "/projects/unifieddev/public/favicon.svg")
+        let detected = project(.detected, icon: "/projects/uplinkdev/public/favicon.svg")
         #expect(RepoIconRefresh.reasonToSearch(detected, exists: folderOnly) == .artworkGone)
     }
 
@@ -90,20 +90,20 @@ struct RepoIconRefreshTests {
 
     @Test("nothing is searched in a folder that is not there", arguments: RepoIconSource.allCases)
     func aMissingFolderIsSkipped(source: RepoIconSource) {
-        let away = project(source, icon: "/volumes/work/unifieddev/favicon.svg", path: "/volumes/work/unifieddev")
+        let away = project(source, icon: "/volumes/work/uplinkdev/favicon.svg", path: "/volumes/work/uplinkdev")
         #expect(RepoIconRefresh.reasonToSearch(away, exists: { _ in false }) == nil)
     }
 
     @Test("a path written with a tilde is asked about as the folder it means")
     func homeRelativePathsAreExpanded() {
-        let repo = Repo(name: "unifieddev", path: "~/dev/unifieddev", iconSource: .undetected)
+        let repo = Repo(name: "uplinkdev", path: "~/dev/uplinkdev", iconSource: .undetected)
         var asked: [String] = []
         let reason = RepoIconRefresh.reasonToSearch(repo) { path in
             asked.append(path)
             return true
         }
         #expect(reason == .neverLooked)
-        #expect(asked == [(("~/dev/unifieddev") as NSString).expandingTildeInPath])
+        #expect(asked == [(("~/dev/uplinkdev") as NSString).expandingTildeInPath])
         #expect(!asked[0].contains("~"))
     }
 
@@ -134,16 +134,16 @@ struct RepoIconRefreshTests {
         #expect(RepoIconRefresh.reasonToSearch(repo, exists: everything) == nil)
     }
 
-    @Test("a search that finds something stores it as Unified Dev's own guess rather than as a choice")
+    @Test("a search that finds something stores it as UplinkDev's own guess rather than as a choice")
     func somethingFoundIsStoredAsDetected() {
         var repo = project(.undetected)
         let found = RepoIconCandidate(
-            path: "/projects/unifieddev/public/favicon.svg", format: .svg, origin: .favicon, pixels: 0
+            path: "/projects/uplinkdev/public/favicon.svg", format: .svg, origin: .favicon, pixels: 0
         )
         let answer = RepoIconAnswer(found: found)
         answer.apply(to: &repo)
 
-        #expect(repo.iconPath == "/projects/unifieddev/public/favicon.svg")
+        #expect(repo.iconPath == "/projects/uplinkdev/public/favicon.svg")
         #expect(repo.iconSource == .detected)
         #expect(repo.hasIcon)
         #expect(RepoIconRefresh.reasonToSearch(repo, exists: everything) == nil)
@@ -153,9 +153,9 @@ struct RepoIconRefreshTests {
     @Test("an answer only writes when it is different from what the project already has")
     func anUnchangedAnswerWritesNothing() {
         let found = RepoIconCandidate(
-            path: "/projects/unifieddev/public/favicon.svg", format: .svg, origin: .favicon, pixels: 0
+            path: "/projects/uplinkdev/public/favicon.svg", format: .svg, origin: .favicon, pixels: 0
         )
-        let same = project(.detected, icon: "/projects/unifieddev/public/favicon.svg")
+        let same = project(.detected, icon: "/projects/uplinkdev/public/favicon.svg")
         #expect(!RepoIconAnswer(found: found).changes(same))
         #expect(RepoIconAnswer(found: nil).changes(same))
         #expect(RepoIconAnswer(found: found).changes(project(.undetected)))
@@ -165,8 +165,8 @@ struct RepoIconRefreshTests {
     func applyingTouchesOnlyTheIcon() {
         var repo = Repo(
             id: RepoID("repo-1"),
-            name: "Unified Dev",
-            path: "/projects/unifieddev",
+            name: "UplinkDev",
+            path: "/projects/uplinkdev",
             defaultBranch: "trunk",
             accent: "FF3B30",
             sortOrder: 4,

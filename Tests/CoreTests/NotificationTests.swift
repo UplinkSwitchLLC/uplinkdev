@@ -193,7 +193,7 @@ struct NotificationDigestTests {
         #expect(prepared?.title == "auth-refactor")
         #expect(prepared?.body == "Added the token refresh.")
         #expect(prepared?.workspaceID == WorkspaceID("w1"))
-        #expect(prepared?.identifier == "unifieddev.turnFinished.w1")
+        #expect(prepared?.identifier == "uplinkdev.turnFinished.w1")
     }
 
     @Test("a workspace with nothing to say still says something")
@@ -222,7 +222,7 @@ struct NotificationDigestTests {
         #expect(prepared?.title == "3 agents finished")
         #expect(prepared?.body == "auth, billing, search")
         #expect(prepared?.workspaceID == WorkspaceID("w1"))
-        #expect(prepared?.threadIdentifier == "unifieddev.turnFinished")
+        #expect(prepared?.threadIdentifier == "uplinkdev.turnFinished")
     }
 
     @Test("the same workspace twice inside one window counts once, and the later one wins")
@@ -278,7 +278,7 @@ struct NotificationDigestTests {
 
             #expect(prepared?.title == event.summaryTitle(count: 2))
             #expect(prepared?.title.contains("2") == true)
-            #expect(prepared?.identifier == "unifieddev.\(event.rawValue).digest")
+            #expect(prepared?.identifier == "uplinkdev.\(event.rawValue).digest")
         }
     }
 

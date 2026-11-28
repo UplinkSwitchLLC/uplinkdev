@@ -38,13 +38,13 @@ struct WorkspaceListToolTests {
         #expect(await toolbox.tools(for: agent, store: store).map(\.name) == ["workspace_list"])
     }
 
-    @Test("it is served by a Unified Dev with no app behind it, because it needs no seam into one")
+    @Test("it is served by a UplinkDev with no app behind it, because it needs no seam into one")
     func isInTheStandardToolbox() {
         #expect(BridgeToolbox.standard.tools(for: .owner).map(\.name).contains("workspace_list"))
     }
 
-    @Test("an empty Unified Dev says so rather than answering with nothing")
-    func emptyUnifiedDev() async throws {
+    @Test("an empty UplinkDev says so rather than answering with nothing")
+    func emptyUplinkDev() async throws {
         let store = try makeTestStore("list-empty")
 
         let result = await WorkspaceListTool().call(request(), as: .owner, store: store)
@@ -331,28 +331,28 @@ struct WorkspaceListToolTests {
         let ember = try await store.upsert(
             Repo(name: "ember", path: "/tmp/ember", defaultBranch: "main")
         )
-        let unifieddev = try await store.upsert(
-            Repo(name: "unifieddev", path: "/tmp/unifieddev", defaultBranch: "main")
+        let uplinkdev = try await store.upsert(
+            Repo(name: "uplinkdev", path: "/tmp/uplinkdev", defaultBranch: "main")
         )
         _ = try await store.upsert(Workspace(
             repoID: ember.id, name: "in ember", branch: "b1", path: "/tmp/w1", baseBranch: "main"
         ))
         _ = try await store.upsert(Workspace(
-            repoID: unifieddev.id, name: "in unifieddev", branch: "b2", path: "/tmp/w2", baseBranch: "main"
+            repoID: uplinkdev.id, name: "in uplinkdev", branch: "b2", path: "/tmp/w2", baseBranch: "main"
         ))
 
         let byName = await WorkspaceListTool().call(
             request(["project": .string("EMBER")]), as: .owner, store: store
         )
         let byPath = await WorkspaceListTool().call(
-            request(["project": .string("/tmp/unifieddev/")]), as: .owner, store: store
+            request(["project": .string("/tmp/uplinkdev/")]), as: .owner, store: store
         )
 
         #expect(try workspaces(byName).map { $0["name"]?.stringValue } == ["in ember"])
-        #expect(try workspaces(byPath).map { $0["name"]?.stringValue } == ["in unifieddev"])
+        #expect(try workspaces(byPath).map { $0["name"]?.stringValue } == ["in uplinkdev"])
     }
 
-    @Test("a project Unified Dev does not have is refused, and told what it does have")
+    @Test("a project UplinkDev does not have is refused, and told what it does have")
     func unknownProject() async throws {
         let store = try makeTestStore("list-unknown")
         _ = try await store.upsert(Repo(name: "ember", path: "/tmp/ember", defaultBranch: "main"))

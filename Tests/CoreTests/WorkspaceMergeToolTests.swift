@@ -126,7 +126,7 @@ struct WorkspaceMergeToolTests {
         #expect(result.text.contains("workspace_list"))
     }
 
-    @Test("a merge method Unified Dev does not have is refused by name rather than merged some other way")
+    @Test("a merge method UplinkDev does not have is refused by name rather than merged some other way")
     func unknownMethod() async throws {
         let store = try makeTestStore("merge-bad-method")
         let target = try await workspace(in: store)
@@ -181,7 +181,7 @@ struct WorkspaceMergeToolTests {
         )
 
         #expect(result.isError)
-        #expect(result.text.contains("Unified Dev has no workspace with the id 'nope'"))
+        #expect(result.text.contains("UplinkDev has no workspace with the id 'nope'"))
         #expect(result.text.contains("workspace_list"))
     }
 
@@ -338,7 +338,7 @@ struct WorkspaceMergeToolTests {
         #expect(result.text.contains("asking again in a minute"))
     }
 
-    @Test("gh's own words reach the caller, and the command line Unified Dev built does not")
+    @Test("gh's own words reach the caller, and the command line UplinkDev built does not")
     func ghsWordsWithoutTheCommandLine() {
         let error = ShellError(
             command: "gh pr view b --json number,title,url,state,isDraft,mergeable",
@@ -667,7 +667,7 @@ struct WorkspaceMergeToolTests {
         #expect(projectOwn.last?.method == .squash)
     }
 
-    @Test("the workspace and the pull request reach the app exactly as Unified Dev read them")
+    @Test("the workspace and the pull request reach the app exactly as UplinkDev read them")
     func handsOverWhatItRead() async throws {
         let store = try makeTestStore("merge-handover")
         let target = try await workspace(in: store)
@@ -728,7 +728,7 @@ struct WorkspaceMergeToolTests {
         ).call(request(["workspace": .string(target.id.rawValue)]), as: .owner, store: store)
 
         #expect(result.isError)
-        #expect(result.text.contains("Unified Dev did not send the merge request."))
+        #expect(result.text.contains("UplinkDev did not send the merge request."))
         #expect(result.text.contains("is still working"))
     }
 }

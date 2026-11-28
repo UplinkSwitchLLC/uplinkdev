@@ -16,7 +16,7 @@ public struct CrewMessage: Sendable, Equatable, Codable {
     public enum Sender: String, Sendable, Codable {
         case orchestrator
         case subagent
-        case unifieddev
+        case uplinkdev
         case otherWorkspace = "other_workspace"
     }
 
@@ -60,14 +60,14 @@ public struct CrewMessage: Sendable, Equatable, Codable {
     public static func stopped(name: String, lastMessage: String?) -> CrewMessage {
         let sentence = Crew.stoppedSentence(name: name, lastMessage: lastMessage)
         return CrewMessage(
-            event: .stopped, sender: .unifieddev, from: name,
+            event: .stopped, sender: .uplinkdev, from: name,
             text: Crew.stoppedSummary(name: name), sent: sentence
         )
     }
 
     public static func stoppedByOwner(name: String) -> CrewMessage {
         CrewMessage(
-            event: .stopped, sender: .unifieddev, from: name,
+            event: .stopped, sender: .uplinkdev, from: name,
             text: Crew.stoppedByOwnerSummary(name: name),
             sent: Crew.stoppedByOwnerSentence(name: name)
         )
@@ -76,7 +76,7 @@ public struct CrewMessage: Sendable, Equatable, Codable {
     public static func failed(name: String, reason: String) -> CrewMessage {
         let sentence = Crew.failedSentence(name: name, reason: reason)
         return CrewMessage(
-            event: .failed, sender: .unifieddev, from: name,
+            event: .failed, sender: .uplinkdev, from: name,
             text: Crew.failedSummary(name: name, reason: reason), sent: sentence
         )
     }
@@ -85,7 +85,7 @@ public struct CrewMessage: Sendable, Equatable, Codable {
         let workspace = acrossProfilesID?.rawValue ?? WorkspaceMessage.oneLine(named)
         let excerpt = text.count > 120 ? String(text.prefix(120)) + "…" : text
         return CrewMessage(
-            event: .cancelled, sender: .unifieddev, from: workspace,
+            event: .cancelled, sender: .uplinkdev, from: workspace,
             text: "The owner cancelled your message to \(workspace)",
             sent: """
                 The owner cancelled the message you sent to the workspace "\(workspace)" with \
@@ -96,7 +96,7 @@ public struct CrewMessage: Sendable, Equatable, Codable {
     }
 
     public static func appRequest(_ text: String) -> CrewMessage {
-        CrewMessage(event: .appRequest, sender: .unifieddev, from: "Unified Dev", text: "", sent: text)
+        CrewMessage(event: .appRequest, sender: .uplinkdev, from: "UplinkDev", text: "", sent: text)
     }
 
     public static let type = "crew"

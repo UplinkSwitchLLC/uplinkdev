@@ -47,11 +47,11 @@ struct SessionWithoutWorkspaceTests {
     @Test("a chat with no worktree round-trips")
     func roundTrips() async throws {
         let store = try makeTestStore("ask-session")
-        let session = try await store.upsert(Session(workspaceID: nil, title: "Ask Unified Dev"))
+        let session = try await store.upsert(Session(workspaceID: nil, title: "Ask UplinkDev"))
 
         let loaded = try #require(try await store.session(id: session.id))
         #expect(loaded.workspaceID == nil)
-        #expect(loaded.title == "Ask Unified Dev")
+        #expect(loaded.title == "Ask UplinkDev")
     }
 
     @Test("it is invisible to every list that is about a worktree")
@@ -62,7 +62,7 @@ struct SessionWithoutWorkspaceTests {
             repoID: repo.id, name: "w", branch: "b", path: "/tmp/r-w", baseBranch: "main"
         ))
         let inWorktree = try await store.upsert(Session(workspaceID: workspace.id, title: "Chat"))
-        let ask = try await store.upsert(Session(workspaceID: nil, title: "Ask Unified Dev"))
+        let ask = try await store.upsert(Session(workspaceID: nil, title: "Ask UplinkDev"))
 
         #expect(try await store.sessions(workspaceID: workspace.id).map(\.id) == [inWorktree.id])
         #expect(try await store.sessionsWithoutWorkspace().map(\.id) == [ask.id])
@@ -71,7 +71,7 @@ struct SessionWithoutWorkspaceTests {
     @Test("a running chat with no worktree stays out of the workspace activity mirror")
     func staysOutOfActivity() async throws {
         let store = try makeTestStore("ask-activity")
-        var ask = Session(workspaceID: nil, title: "Ask Unified Dev")
+        var ask = Session(workspaceID: nil, title: "Ask UplinkDev")
         ask.apply(.turnStarted)
         _ = try await store.upsert(ask)
 
@@ -106,7 +106,7 @@ struct SessionWithoutWorkspaceTests {
         #expect(try await reopened.session(id: session.id)?.title == "Chat")
         #expect(try await reopened.sessions(workspaceID: workspace.id).count == 1)
 
-        let ask = try await reopened.upsert(Session(workspaceID: nil, title: "Ask Unified Dev"))
+        let ask = try await reopened.upsert(Session(workspaceID: nil, title: "Ask UplinkDev"))
         #expect(try await reopened.sessionsWithoutWorkspace().map(\.id) == [ask.id])
     }
 
@@ -114,7 +114,7 @@ struct SessionWithoutWorkspaceTests {
     func replaysOverTheNewShape() async throws {
         let path = TestScratch.unique("ask-replay") + ".sqlite"
         let store = try Store(path: path)
-        let ask = try await store.upsert(Session(workspaceID: nil, title: "Ask Unified Dev"))
+        let ask = try await store.upsert(Session(workspaceID: nil, title: "Ask UplinkDev"))
         _ = try await store.appendNext(sessionID: ask.id, kind: .user, payload: Data("hello".utf8))
 
         let raw = try SQLiteDatabase(path: path)

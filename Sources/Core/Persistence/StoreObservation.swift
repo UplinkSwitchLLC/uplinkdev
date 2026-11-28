@@ -59,7 +59,7 @@ public final class StoreChangeHub: Sendable {
     private static let runawayCount = 1_000
 
     private static let log = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "io.akira.unifieddev",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.uplinkswitch.uplinkdev",
         category: "store"
     )
 

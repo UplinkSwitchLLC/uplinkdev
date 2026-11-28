@@ -1,4 +1,4 @@
-# Unified Dev
+# UplinkDev
 
 Project skills for development builds, releases and Swift work are indexed in [AGENTS.md](AGENTS.md).
 Claude and Codex share the same skill files; load only the skill and references relevant to the task.
@@ -22,7 +22,7 @@ was drawn from, which is a page to open in a browser rather than to read here.
 `Sources/Core` is everything that is not a view: `Store`, `Git`, `Shell`, `WorkspaceManager`,
 the agent protocols, the parsers, the models. **It never imports a UI framework.**
 
-`Sources/UnifiedDev` is the SwiftUI app and the only target allowed to import SwiftUI, AppKit
+`Sources/UplinkDev` is the SwiftUI app and the only target allowed to import SwiftUI, AppKit
 or SwiftTerm.
 
 `Sources/bridge` is the MCP stdio shim an agent CLI launches as a child process, which
@@ -58,9 +58,9 @@ Everything real is a script in `Tools/`; the `Makefile` is the index.
     make build      compile every target    make test       the Core suite
     make swiftlint  Tools/swiftlint.sh      make test-browser  the scripts, in a real page
     make app        assemble a debug .app   make run        release .app, launched
-    make master     install /Applications/UnifiedDev.app   (see the guard below)
-    make dev-fast   install current edits as Unified Dev (Dev) (debug)
-    make dev        install committed HEAD as Unified Dev (Dev) (release)
+    make master     install /Applications/UplinkDev.app   (see the guard below)
+    make dev-fast   install current edits as UplinkDev (Dev) (debug)
+    make dev        install committed HEAD as UplinkDev (Dev) (release)
     make dev-db     copy the real database into the dev copy
     make preview    build this worktree's own preview app into .build/preview
     make preview-clean  remove that preview and everything it made
@@ -86,7 +86,7 @@ rather than against the line you wrote. Lift it: `let moved = flow.advance()` an
 `OnboardingFlow`, and it is the sort of thing nobody deduces twice.
 
 **A green `make test` does not mean the app compiles.** The mirror has no app target, so the
-core suite has stayed green while `Sources/UnifiedDev` was broken, four times, every one of them a
+core suite has stayed green while `Sources/UplinkDev` was broken, four times, every one of them a
 widened enum leaving a switch in a view non-exhaustive. Run `make build` before committing
 anything that adds a case to an enum.
 
@@ -113,7 +113,7 @@ spelling, typed ids, a view that does not run a subprocess, only the app target 
 framework. SwiftLint is the half every Swift codebase shares, and `.swiftlint.yml` is tuned rather
 than default, because the defaults reported 1,634 violations here. The head of that file carries
 the count each disabled rule produced and the reason it is off, so a rule is argued with rather
-than guessed at. Both run in the `lint` job of `.github/workflows/test.yml`, on the Linux runner.
+than guessed at. Both run in the `lint` job of `.github/upstream-workflows/test.yml`, on the Linux runner.
 
 SwiftLint is not installed by anything here. `brew install swiftlint`, or take the binary from the
 releases page; `Tools/swiftlint.sh` says so and stops rather than installing it for you. CI pins
@@ -134,7 +134,7 @@ question keeps coming back, so the answer is written down here.
 
 **Xcode already has the targets and the schemes.** Open `Package.swift` in Xcode and it builds,
 runs, debugs, profiles and previews. `xcodebuild -list` in this directory, with no `.xcodeproj`
-anywhere, answers with four schemes: `Unified Dev`, `bridge`, `Core` and `Unified Dev-Package`.
+anywhere, answers with four schemes: `UplinkDev`, `bridge`, `Core` and `UplinkDev-Package`.
 Apple's own position is in the tooling: `swift package generate-xcodeproj` was removed years ago,
 and `swift build --build-system xcode` is labelled "discouraged" in its own help text.
 
@@ -146,7 +146,7 @@ the strings live in `DevToolsCore.framework` next to `PBXProjectAttribute_LastUp
 no `project.pbxproj`, so there is nothing to stamp, which is why the prompt never appears. It is
 a real feature and it is genuinely unavailable here; the question is what it would modernise. It
 edits `XCBuildConfiguration`, which is a set of build settings that **`swift build` never reads**.
-`make build`, `Tools/build.sh`, `Tools/test-core.sh`, `.github/workflows/test.yml` and
+`make build`, `Tools/build.sh`, `Tools/test-core.sh`, `.github/upstream-workflows/test.yml` and
 `release.yml` all go through SwiftPM, so a project accepting a recommended setting and the app
 everybody actually installs would be two different builds, free to disagree, with only the project
 file being told about it.
@@ -183,19 +183,19 @@ not a thing to sit and repeat.** The owner is working at this Mac while you run,
 build at once, and a day of that took the load average to 205. A sweep of everything on every edit
 is how his machine stalls, and the machine stalling costs more than the answer is worth.
 
-**The green that counts is CI on a pushed branch.** `.github/workflows/test.yml` builds the app
+**The green that counts is CI on a pushed branch.** `.github/upstream-workflows/test.yml` builds the app
 target with `-warnings-as-errors`, runs the house rules, parses every script and runs the whole
 core suite and then the browser scripts on a macOS 26 runner, on hardware that is not his. Push,
 wait for it, and read what it says before calling anything done. `gh run watch` and `gh run list --branch <name>` are how you
 wait without polling the browser.
 
 **Work is based on `develop`.** A branch is cut from it and its pull request targets it, and
-`main` receives a `release/*` merge and nothing else. `.github/workflows/branch-policy.yml` is
+`main` receives a `release/*` merge and nothing else. `.github/upstream-workflows/branch-policy.yml` is
 what holds that, and it is worth reading rather than guessing at: which base a branch may target
 depends on its prefix, a `feat/*` or `fix/*` may also target a `milestone/*` or a `release/*`
 branch, and a prefix the file does not recognise, `ci/*` among them, may target `develop` alone.
 
-`.github/workflows/test.yml` runs on **push to `develop` and to `main`, on pull request, and from
+`.github/upstream-workflows/test.yml` runs on **push to `develop` and to `main`, on pull request, and from
 the Actions tab**, and `release.yml` calls it on every tagged commit and publishes nothing until it
 is green there. A pull request run builds the head already merged into its base rather than the
 head, because the `ref:` its checkout steps name is empty unless `release.yml` passed one. So the
@@ -274,7 +274,7 @@ one to see which of the two things it would do.
 A type conforming to `View` does not run a subprocess. `Shell` and `Git` are reached from a store,
 a model or a helper type beside the view (`FileRevert`, `FileIndex`, `TerminalPersistence`, or
 `WorkspaceModel` over in `State/`), never from a `body` or a button action. `make lint` holds this
-one too, by looking for `await Git.` and `await Shell.` under `Sources/UnifiedDev/Views/`: the subprocess
+one too, by looking for `await Git.` and `await Shell.` under `Sources/UplinkDev/Views/`: the subprocess
 calls are all async and the pure helpers on the same types are not, so the test costs no exception
 list of its own. A terminal is the one process that starts synchronously, so the rule also names
 `TerminalLaunch(` and `startProcess(`; a login terminal is handed a `LoginCommand` the core already
@@ -321,7 +321,7 @@ two colours are far enough apart. They are here rather than beside the views for
 whole three-target split exists, and they are in their own directory rather than mixed into the
 subjects so that "this is a view's decision, moved" stays visible.
 
-`Sources/UnifiedDev` is grouped the same way, by **pane rather than by kind**. `Views/` holds one
+`Sources/UplinkDev` is grouped the same way, by **pane rather than by kind**. `Views/` holds one
 directory per region of the window (`Sidebar`, `Center`, `Inspector`, `Home`, `Transcript`,
 `Terminal`, `Chrome`, `Tabs`) and one per thing that gets a window or a sheet of its own
 (`Archive`, `Code`, `DocumentPreview`, `Markdown`, `Oceans`, `OpenIn`, `RepoSettings`, `Spend`), and the
@@ -382,7 +382,7 @@ thing left in a source file, and even that is better as an issue.
 ## Prose
 
 **No em dashes and no en dashes anywhere.** Use a comma, a full stop or brackets. **British
-spelling.** The app is called Unified Dev, and it had another name before it was renamed, which still
+spelling.** The app is called UplinkDev, and it had another name before it was renamed, which still
 arrives from stale memory. `make lint` checks all three, knows the old name so this file does not
 have to, and names the file and line.
 
@@ -409,39 +409,39 @@ which has twice turned out to be the owner's own screen.
 
 ## The dev build, and the rules that keep the owner's data alive
 
-Unified Dev is developed in Unified Dev. The app you are running inside is the owner's, holding his real
+UplinkDev is developed in UplinkDev. The app you are running inside is the owner's, holding his real
 projects, and he is using it right now.
 
-**Never touch any of these.** `/Applications/UnifiedDev.app`. `~/Library/Application Support/Unified Dev/`.
-The `io.akira.unifieddev` UserDefaults domain. Not to test something, not briefly.
+**Never touch any of these.** `/Applications/UplinkDev.app`. `~/Library/Application Support/UplinkDev/`.
+The `com.uplinkswitch.uplinkdev` UserDefaults domain. Not to test something, not briefly.
 
 **Use `make dev-fast` for everyday local development.** It builds current files in debug mode,
 including uncommitted edits and untracked files Git does not ignore, with a persistent cache per
 checkout. Use `make dev` for committed HEAD in release mode, or `./Tools/dev-build.sh <ref>` for a
-specific committed revision. Both install the same `~/Applications/Unified Dev (Dev).app`, keep its
+specific committed revision. Both install the same `~/Applications/UplinkDev (Dev).app`, keep its
 existing dev data, and restart only the dev copy. Fast mode cannot be combined with a revision.
 
 For agent verification without installation or launch, use
 `./Tools/dev-build.sh --fast --no-install`. To install without restarting, use
 `./Tools/dev-build.sh --fast --no-launch`. Restarting the dev app still needs authorisation.
-See `.claude/skills/unifieddev-dev-build/SKILL.md` for the full workflow.
+See `.claude/skills/uplinkdev-dev-build/SKILL.md` for the full workflow.
 
-**Unified Dev (Dev) has its own identity:** bundle id `io.akira.unifieddev.dev`, and with it its own
+**UplinkDev (Dev) has its own identity:** bundle id `com.uplinkswitch.uplinkdev.dev`, and with it its own
 preferences domain, its own saved window
-state and its own notifications; its own database under `~/Library/Application Support/Unified Dev (Dev)/`
-through `UD_DB_PATH` in `LSEnvironment`, and therefore its own tmux socket; its own `unifieddevdev:`
-URL scheme, so it cannot swallow a `unifieddev://` link meant for the real copy. It is told apart by an
-orange icon, by "Unified Dev (Dev)" in the Dock and the switcher, and by `[DEV] ` in front of every
+state and its own notifications; its own database under `~/Library/Application Support/UplinkDev (Dev)/`
+through `UD_DB_PATH` in `LSEnvironment`, and therefore its own tmux socket; its own `uplinkdevdev:`
+URL scheme, so it cannot swallow a `uplinkdev://` link meant for the real copy. It is told apart by an
+orange icon, by "UplinkDev (Dev)" in the Dock and the switcher, and by `[DEV] ` in front of every
 window title. Both copies run at once.
 
 **Open the dev copy with `open`, never by running its executable.** `LSEnvironment` is applied by
-LaunchServices, so `~/Applications/Unified Dev\ Dev.app/Contents/MacOS/UnifiedDev` started by hand gets no
+LaunchServices, so `~/Applications/UplinkDev\ Dev.app/Contents/MacOS/UplinkDev` started by hand gets no
 `UD_DB_PATH`. That used to mean it fell back to the real database and defeated every separation
 above. It does not any more: with no `UD_DB_PATH`, `Store` derives the directory from
-`Bundle.main.bundleIdentifier`, and only `io.akira.unifieddev` resolves to `Unified Dev`. The dev bundle id
-resolves to `Unified Dev (Dev)`, which is where `make dev` points it anyway; a binary in no bundle at all,
-which is `swift run` or `.build/debug/Unified Dev` and which nothing used to warn about, resolves to
-`Unified Dev (unbundled)` and starts empty. Open it properly all the same, because the check at the foot
+`Bundle.main.bundleIdentifier`, and only `com.uplinkswitch.uplinkdev` resolves to `UplinkDev`. The dev bundle id
+resolves to `UplinkDev (Dev)`, which is where `make dev` points it anyway; a binary in no bundle at all,
+which is `swift run` or `.build/debug/UplinkDev` and which nothing used to warn about, resolves to
+`UplinkDev (unbundled)` and starts empty. Open it properly all the same, because the check at the foot
 of `dev-build.sh` is worth having and because two agreeing mechanisms are the point.
 
 **A pull request is shown in its own preview, not in the dev copy.** `make preview` builds the
@@ -453,14 +453,14 @@ part of finishing the work. `Tools/dev-build.sh` compiles under `.claude/preview
 checkout; opening needs no reservation. `docs/PREVIEW-APPS.md` has the rules and why they are what they are.
 
 **`make dev-db`** copies the real database into the dev container so there is something real to look
-at. It never writes back. It copies the `-wal` and `-shm` as well as `unifieddev.sqlite`, because in WAL
+at. It never writes back. It copies the `-wal` and `-shm` as well as `uplinkdev.sqlite`, because in WAL
 mode everything since the last checkpoint lives in the WAL and the main file alone is stale, and it
 never opens the real database at all, because opening a WAL database writes to it. It also points
 the copied workspace rows at a root that does not exist, so the dev copy can show every workspace
 and cannot delete a real worktree. `--keep-paths` opts out and says why you should not.
 
 **`make master` will refuse if you are inside the app it would replace**, because that script
-removes `/Applications/UnifiedDev.app` and kills the process running from it. `Tools/guard.sh` finds the
+removes `/Applications/UplinkDev.app` and kills the process running from it. `Tools/guard.sh` finds the
 app either as a real ancestor of this shell or, for a terminal pane whose tmux server has reparented
 away, by the socket name derived from the database path. Do not work around it. Use the isolated
 dev build described above instead.

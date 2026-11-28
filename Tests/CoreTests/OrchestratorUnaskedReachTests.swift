@@ -67,7 +67,7 @@ struct OrchestratorUnaskedReachTests {
         let owner = try await UnaskedSwitchOwner.seed(store, repo: registered)
         let planted = Self.plantedSettings(key: owner.key)
         let home = TestScratch.unique("unasked-home")
-        let homePaths = ["\(home)/.conductor/settings.toml", "\(home)/.unifieddev/settings.toml"]
+        let homePaths = ["\(home)/.conductor/settings.toml", "\(home)/.uplinkdev/settings.toml"]
         for path in SettingsLoader.repoPaths(repo: temp.path) + homePaths {
             try Self.plant(planted, at: path)
         }

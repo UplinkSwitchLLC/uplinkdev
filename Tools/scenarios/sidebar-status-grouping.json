@@ -37,7 +37,7 @@
       "name": "beacon",
       "files": {
         "README.md": "# Beacon\n\nA setup script that fails, for Needs you.\n",
-        ".unifieddev/settings.toml": "[scripts]\nsetup = \"sleep 2; echo aground >&2; exit 1\"\n"
+        ".uplinkdev/settings.toml": "[scripts]\nsetup = \"sleep 2; echo aground >&2; exit 1\"\n"
       },
       "commits": ["Raise the mast"],
       "workspaces": [

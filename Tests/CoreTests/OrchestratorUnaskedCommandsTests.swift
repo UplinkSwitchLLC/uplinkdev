@@ -12,7 +12,7 @@ extension OrchestratorUnaskedCommands {
 
 @Suite("The orchestrator's run without asking switch", .tags(.persistence), .scratchDirectory)
 struct OrchestratorUnaskedCommandsTests {
-    private static let repositoryRefusal = "This workspace is the project's orchestrator, and Unified Dev refuses "
+    private static let repositoryRefusal = "This workspace is the project's orchestrator, and UplinkDev refuses "
         + "running a command that changes files or the repository here. "
         + "Start a workspace with workspace_start for the change and follow it from here."
 
@@ -153,12 +153,12 @@ struct OrchestratorUnaskedCommandsTests {
     @Test("on, the switch reaches shell tools alone")
     func onlyShellTools() {
         let command = shell("git log && git status")
-        for tool in ["Edit", "Write", "Read", "mcp__other__tool", "mcp__unifieddev-workspace-bridge__terminal_start"] {
+        for tool in ["Edit", "Write", "Read", "mcp__other__tool", "mcp__uplinkdev-workspace-bridge__terminal_start"] {
             #expect(!OrchestratorToolGuard.answersItself(toolName: tool, input: command, worktree: "/w", runsUnasked: true))
         }
         #expect(OrchestratorToolGuard.refusal(toolName: "Edit", input: command, runsUnasked: true) != nil)
         #expect(OrchestratorToolGuard.refusal(
-            toolName: "mcp__unifieddev-workspace-bridge__terminal_start", input: command, runsUnasked: true
+            toolName: "mcp__uplinkdev-workspace-bridge__terminal_start", input: command, runsUnasked: true
         ) != nil)
         let unnamed = JSONValue.object(["cmd": .string("ls && ls")])
         #expect(!OrchestratorToolGuard.answersItself(toolName: "Bash", input: unnamed, worktree: "/w", runsUnasked: true))

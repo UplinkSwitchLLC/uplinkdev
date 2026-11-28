@@ -11,7 +11,7 @@ struct PlainRepository {
         try "hello\n".write(toFile: path + "/README.md", atomically: true, encoding: .utf8)
         try await Shell.check("git", ["add", "-A"], cwd: path)
         try await Shell.check("git", [
-            "-c", "user.name=Unified Dev Test", "-c", "user.email=test@unifieddev.local",
+            "-c", "user.name=UplinkDev Test", "-c", "user.email=test@uplinkdev.local",
             "-c", "commit.gpgsign=false", "commit", "-q", "-m", "Start",
         ], cwd: path)
     }

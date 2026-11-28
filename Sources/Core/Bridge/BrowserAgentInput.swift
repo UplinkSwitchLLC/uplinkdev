@@ -21,7 +21,7 @@ public enum BrowserKeyPress: String, Sendable, Equatable, CaseIterable {
         guard let key = Self(rawValue: asked) else {
             return .failure(
                 PaneRefusal(
-                    "Unified Dev does not send '\(asked)'. 'key' takes \(offered), one at a time. "
+                    "UplinkDev does not send '\(asked)'. 'key' takes \(offered), one at a time. "
                         + "There are no modifiers here: a shortcut of the person's own is theirs "
                         + "to press."
                 )

@@ -228,8 +228,8 @@ struct AgentQuestionCollapseTests {
     func secretAnswersAreMasked() {
         let input = JSONValue.parse(Data(#"""
             {"questions":[
-              {"question":"Which token?","unifieddevAnswerID":"q1","isSecret":true},
-              {"question":"Which host?","unifieddevAnswerID":"q2",
+              {"question":"Which token?","uplinkdevAnswerID":"q1","isSecret":true},
+              {"question":"Which host?","uplinkdevAnswerID":"q2",
                "options":[{"label":"Herd"}]}]}
             """#.utf8)) ?? .object([:])
 
@@ -245,7 +245,7 @@ struct AgentQuestionCollapseTests {
     @Test("the answer a decision carries has already had its secrets taken out of it")
     func decisionMasksItsOwnAnswers() {
         let input = JSONValue.parse(Data(#"""
-            {"questions":[{"question":"Which token?","unifieddevAnswerID":"q1","isSecret":true}]}
+            {"questions":[{"question":"Which token?","uplinkdevAnswerID":"q1","isSecret":true}]}
             """#.utf8)) ?? .object([:])
         let answered = AgentQuestionnaire.answered(input, answers: ["q1": "sk-live-41"])
 

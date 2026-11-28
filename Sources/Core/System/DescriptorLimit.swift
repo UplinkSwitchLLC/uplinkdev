@@ -5,7 +5,7 @@ public enum DescriptorLimit {
     public static let ceiling: rlim_t = 10240
 
     private static let log = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "io.akira.unifieddev",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.uplinkswitch.uplinkdev",
         category: "descriptor-limit"
     )
 

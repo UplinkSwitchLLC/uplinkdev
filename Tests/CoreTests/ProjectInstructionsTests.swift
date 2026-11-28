@@ -123,7 +123,7 @@ struct ProjectInstructionsTests {
         #expect(turn.contains(MergeInstructions.canonical))
     }
 
-    @Test("the merge turn carries Unified Dev's rules whatever the project says")
+    @Test("the merge turn carries UplinkDev's rules whatever the project says")
     func mergeAlwaysCarriesTheRules() throws {
         let worktree = try emptyWorktree()
 
@@ -161,7 +161,7 @@ struct ProjectInstructionsTests {
         #expect(SentTurn.segments(in: text) == [.text(text)])
     }
 
-    @Test("resolving a conflict adds no rules of Unified Dev's own here")
+    @Test("resolving a conflict adds no rules of UplinkDev's own here")
     func conflictsAddNothingOfOurs() {
         #expect(ProjectInstructions.canonical(for: .fixConflicts) == nil)
         #expect(ProjectInstructions.turn("Fix #42.", for: .fixConflicts, adding: .nothing)
@@ -177,9 +177,9 @@ struct ProjectInstructionsTests {
 
         #expect(merge.contains("instructions for merging"))
         #expect(conflicts.contains("instructions for resolving merge conflicts"))
-        #expect(ProjectInstructions.projectPath(for: .merge) == ".unifieddev/merge-instructions.md")
+        #expect(ProjectInstructions.projectPath(for: .merge) == ".uplinkdev/merge-instructions.md")
         #expect(ProjectInstructions.projectPath(for: .fixConflicts)
-            == ".unifieddev/conflict-instructions.md")
+            == ".uplinkdev/conflict-instructions.md")
     }
 
     @Test("the settings window is told about a file that outranks its field")

@@ -1,4 +1,4 @@
-# Contributing to Unified Dev
+# Contributing to UplinkDev
 
 Thanks for your interest in contributing.
 
@@ -9,7 +9,7 @@ Open an issue at https://github.com/akira-foundation/unified-dev-swift/issues. I
 - What you expected to happen.
 - What actually happened.
 - A minimal reproduction.
-- Versions: Unified Dev, macOS, and the agent CLI involved.
+- Versions: UplinkDev, macOS, and the agent CLI involved.
 
 ## Working on a pull request
 
@@ -23,7 +23,7 @@ Open an issue at https://github.com/akira-foundation/unified-dev-swift/issues. I
    dependency bumps belong in separate pull requests.
 
 [CLAUDE.md](CLAUDE.md) is the full working agreement, and
-[.github/workflows/branch-policy.yml](.github/workflows/branch-policy.yml) says which base each
+[.github/upstream-workflows/branch-policy.yml](.github/upstream-workflows/branch-policy.yml) says which base each
 branch prefix may target.
 
 ## Style

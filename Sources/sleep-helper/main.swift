@@ -1,26 +1,26 @@
 import Foundation
 
-/// The one thing Unified Dev cannot do for itself: turn the system's sleep switch off while a Keep Awake
+/// The one thing UplinkDev cannot do for itself: turn the system's sleep switch off while a Keep Awake
 /// session runs, so a closing lid does not take the Mac down with it.
 ///
 /// **A closing lid is not idle sleep.** No `IOPMAssertion` an application can take will hold it;
 /// `pmset -a disablesleep 1` is the only lever, and it is root's. Amphetamine, which people reach
 /// for because it does beat the lid, is a sandboxed App Store app and gets there by writing a
-/// sudoers rule granting every admin account passwordless `pmset`. Unified Dev is not sandboxed, so it
+/// sudoers rule granting every admin account passwordless `pmset`. UplinkDev is not sandboxed, so it
 /// can use the door Apple opened instead: a `LaunchDaemon` registered with `SMAppService`, approved
-/// once, which changes nothing outside Unified Dev and leaves nothing behind when Unified Dev is deleted.
+/// once, which changes nothing outside UplinkDev and leaves nothing behind when UplinkDev is deleted.
 ///
 /// It does exactly two things, and it is deliberately this small: it flips the switch, and it
-/// watches the process that asked. If Unified Dev dies with sleep disabled, the watchdog puts it back.
+/// watches the process that asked. If UplinkDev dies with sleep disabled, the watchdog puts it back.
 /// That is the failure Amphetamine's own alert says it cannot cover ("your Mac may be unable to
 /// return to normal sleeping behavior until you relaunch Amphetamine").
-let machServiceName = "io.akira.unifieddev.sleep"
+let machServiceName = "com.uplinkswitch.uplinkdev.sleep"
 
-/// Only Unified Dev may ask. Checked by the system rather than by us: `setConnectionCodeSigningRequirement`
+/// Only UplinkDev may ask. Checked by the system rather than by us: `setConnectionCodeSigningRequirement`
 /// refuses the connection before a byte of it reaches this process.
 let clientRequirement = """
 anchor apple generic and certificate leaf[subject.OU] = "97KRXCRMAY" \
-and (identifier "io.akira.unifieddev" or identifier "io.akira.unifieddev.dev")
+and (identifier "com.uplinkswitch.uplinkdev" or identifier "com.uplinkswitch.uplinkdev.dev")
 """
 
 @objc protocol SleepControl {

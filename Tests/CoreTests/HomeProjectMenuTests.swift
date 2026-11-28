@@ -37,14 +37,14 @@ struct HomeProjectMenuTests {
     func hiddenLast() {
         let menu = HomeProjectMenu([
             repo("scotty", order: 0),
-            repo("unifieddev", order: 1, hidden: true),
+            repo("uplinkdev", order: 1, hidden: true),
             repo("alix-backend", order: 2),
             repo("ohdear", order: 3, hidden: true),
             repo("card-service", order: 4, hidden: true),
         ])
 
         #expect(menu.visible.map(\.name) == ["alix-backend", "scotty"])
-        #expect(menu.hidden.map(\.name) == ["card-service", "ohdear", "unifieddev"])
+        #expect(menu.hidden.map(\.name) == ["card-service", "ohdear", "uplinkdev"])
     }
 
     @Test("nothing hidden leaves the second group empty")

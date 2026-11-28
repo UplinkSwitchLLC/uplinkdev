@@ -15,7 +15,7 @@ public enum AppRequest {
     }
 
     public static let unconfirmedSentence =
-        "Unified Dev could not confirm that its request reached the agent. Send it again only if the agent did not answer."
+        "UplinkDev could not confirm that its request reached the agent. Send it again only if the agent did not answer."
 
     public static let mergeWaitsForTheTurn =
         "The agent is still working here, so the merge was not queued out of sight. Merge again when it finishes."
@@ -24,7 +24,7 @@ public enum AppRequest {
         source.hidesTurn && agentIsBusy ? mergeWaitsForTheTurn : nil
     }
 
-    public static let sentBy = "unified_dev"
+    public static let sentBy = "uplinkdev"
 
     private static let eventMarker = Data("\"app_request\"".utf8)
 

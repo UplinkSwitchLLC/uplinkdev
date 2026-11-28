@@ -299,7 +299,7 @@ struct HomeListTests {
     func rowsCarryTheirRepo() {
         let now = date(2025, 8, 19, 12, 0, 0)
         let listing = HomeList.build(
-            repos: [repo("a", name: "Unified Dev")],
+            repos: [repo("a", name: "UplinkDev")],
             workspaces: [
                 workspace("known", repoID: RepoID("a"), at: now),
                 workspace("orphan", repoID: RepoID("gone"), at: now),
@@ -311,7 +311,7 @@ struct HomeListTests {
         )
 
         let rows = listing.groups.flatMap(\.rows)
-        #expect(rows.first { $0.id == WorkspaceID("known") }?.repo?.name == "Unified Dev")
+        #expect(rows.first { $0.id == WorkspaceID("known") }?.repo?.name == "UplinkDev")
         #expect(rows.first { $0.id == WorkspaceID("orphan") }?.repo == nil)
     }
 
@@ -525,7 +525,7 @@ struct HomeListTests {
     @Test("the search reaches the name, the branch and the project, in any case")
     func searchMatchesThreeFields() {
         let now = date(2025, 8, 19, 12, 0, 0)
-        let repos = [repo("a", name: "Unified Dev"), repo("b", name: "Baton")]
+        let repos = [repo("a", name: "UplinkDev"), repo("b", name: "Baton")]
         let workspaces = [
             workspace("Sidebar rewrite", repoID: RepoID("a"), branch: "feature/sidebar", at: now),
             workspace("Diff colours", repoID: RepoID("b"), branch: "feature/palette", at: now),
@@ -637,7 +637,7 @@ struct HomeListTests {
         let now = date(2025, 8, 19, 12, 0, 0)
         func rows(_ query: String) -> [HomeRow] {
             HomeList.build(
-                repos: [repo("a", name: "Unified Dev")],
+                repos: [repo("a", name: "UplinkDev")],
                 workspaces: [
                     workspace("Sidebar rewrite", repoID: RepoID("a"), branch: "agent/glass", at: now),
                 ],
@@ -649,7 +649,7 @@ struct HomeListTests {
         }
 
         #expect(rows("glass").first?.match == "agent/glass")
-        #expect(rows("unified dev").first?.match == "Unified Dev")
+        #expect(rows("uplinkdev").first?.match == "UplinkDev")
         #expect(rows("sidebar").first?.match == nil)
         #expect(rows("").first?.match == nil)
     }
@@ -658,7 +658,7 @@ struct HomeListTests {
     func aSearchIsOneGroup() {
         let now = date(2025, 8, 19, 12, 0, 0)
         let listing = HomeList.build(
-            repos: [repo("repo", name: "Unified Dev")],
+            repos: [repo("repo", name: "UplinkDev")],
             workspaces: [
                 workspace("sidebar today", at: now),
                 workspace("sidebar last month", at: date(2025, 6, 1, 9, 0, 0)),
@@ -679,7 +679,7 @@ struct HomeListTests {
     func transcriptsAreASecondKindOfResult() {
         let now = date(2025, 8, 19, 12, 0, 0)
         let listing = HomeList.build(
-            repos: [repo("repo", name: "Unified Dev")],
+            repos: [repo("repo", name: "UplinkDev")],
             workspaces: [workspace("sidebar rewrite", at: now), workspace("quiet", at: now)],
             archived: [],
             transcripts: [
@@ -703,7 +703,7 @@ struct HomeListTests {
     func theProjectFilterReachesTranscripts() {
         let now = date(2025, 8, 19, 12, 0, 0)
         let listing = HomeList.build(
-            repos: [repo("a", name: "Unified Dev"), repo("b", name: "Baton")],
+            repos: [repo("a", name: "UplinkDev"), repo("b", name: "Baton")],
             workspaces: [
                 workspace("one", repoID: RepoID("a"), at: now),
                 workspace("two", repoID: RepoID("b"), at: now),
@@ -741,7 +741,7 @@ struct HomeListTests {
         let now = date(2025, 8, 19, 12, 0, 0)
         func listing(_ scope: HomeScope) -> HomeListing {
             HomeList.build(
-                repos: [repo("repo", name: "Unified Dev")],
+                repos: [repo("repo", name: "UplinkDev")],
                 workspaces: [workspace("sidebar rewrite", at: now)],
                 archived: [],
                 transcripts: [transcriptResult("sidebar rewrite", matches: 4)],
@@ -763,7 +763,7 @@ struct HomeListTests {
     func archivedNarrowsBothHalves() {
         let now = date(2025, 8, 19, 12, 0, 0)
         let listing = HomeList.build(
-            repos: [repo("repo", name: "Unified Dev")],
+            repos: [repo("repo", name: "UplinkDev")],
             workspaces: [workspace("sidebar live", at: now)],
             archived: [workspace("sidebar gone", at: now, state: .archived)],
             transcripts: [

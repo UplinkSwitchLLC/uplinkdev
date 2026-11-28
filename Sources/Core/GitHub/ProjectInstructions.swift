@@ -13,7 +13,7 @@ public enum ProjectInstructions {
     }
 
     public static func projectPath(for subject: Subject) -> String {
-        ".unifieddev/\(fileStem(for: subject))-instructions.md"
+        ".uplinkdev/\(fileStem(for: subject))-instructions.md"
     }
 
     public static func scratchPath(for subject: Subject) -> String {

@@ -6,7 +6,7 @@ import Testing
 struct HunkDiscardWritePathTests {
     @Test("a file that offers no hunk is refused before git is asked anything at all")
     func refusedBeforeGitIsAsked() async throws {
-        let folder = TestScratch.unique("unifieddev-not-a-repo")
+        let folder = TestScratch.unique("uplinkdev-not-a-repo")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(atPath: folder) }
         #expect(!(await Git.isRepository(folder)))

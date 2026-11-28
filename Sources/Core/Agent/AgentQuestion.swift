@@ -56,8 +56,8 @@ public struct AgentQuestion: Sendable, Hashable, Identifiable {
             header: json["header"]?.stringValue ?? "",
             multiSelect: json["multiSelect"]?.boolValue ?? false,
             options: (json["options"]?.arrayValue ?? []).compactMap(Option.decode),
-            answerID: json["unifieddevAnswerID"]?.stringValue,
-            allowsOther: json["unifieddevAllowsOther"]?.boolValue ?? true,
+            answerID: json["uplinkdevAnswerID"]?.stringValue,
+            allowsOther: json["uplinkdevAllowsOther"]?.boolValue ?? true,
             isSecret: json["isSecret"]?.boolValue ?? false
         )
     }

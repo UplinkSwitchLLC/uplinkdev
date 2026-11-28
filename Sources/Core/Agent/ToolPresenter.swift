@@ -412,14 +412,14 @@ public enum ToolPresenter {
         let server = parts.first ?? name
         let bare = parts.dropFirst().joined(separator: "__")
         let tool = parts.dropFirst().joined(separator: " ").replacing("_", with: " ")
-        let isUnifiedDev = server == BridgeRegistration.serverName
+        let isUplinkDev = server == BridgeRegistration.serverName
 
-        if isUnifiedDev, let row = crew(tool: bare, input: input) { return row }
+        if isUplinkDev, let row = crew(tool: bare, input: input) { return row }
 
         let label = tool.isEmpty
-            ? (isUnifiedDev ? "Unified Dev" : server)
-            : "\(isUnifiedDev ? "Unified Dev" : server): \(tool)"
-        let glyph = isUnifiedDev ? "square.stack.3d.up" : "puzzlepiece.extension"
+            ? (isUplinkDev ? "UplinkDev" : server)
+            : "\(isUplinkDev ? "UplinkDev" : server): \(tool)"
+        let glyph = isUplinkDev ? "square.stack.3d.up" : "puzzlepiece.extension"
 
         if let path = ToolLiteral.of(name: name, input: input) {
             return ToolPresentation(

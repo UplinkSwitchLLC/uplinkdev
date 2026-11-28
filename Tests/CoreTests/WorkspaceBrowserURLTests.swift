@@ -9,7 +9,7 @@ struct WorkspaceBrowserURLTests {
         "UD_PROJECT_NAME": "shop",
         "UD_WORKSPACE_NAME": "feature-checkout",
     ]
-    private let worktree = TestScratch.unique("unifieddev-browser-url-bounded")
+    private let worktree = TestScratch.unique("uplinkdev-browser-url-bounded")
 
     @Test("the port is the answer when nothing states an address")
     func portIsTheFallback() {
@@ -79,7 +79,7 @@ struct WorkspaceBrowserURLTests {
 
     @Test("an address a workspace's own scripts wrote never reaches the default browser")
     func declaredIgnoresWhatTheScriptsWrote() throws {
-        let worktree = TestScratch.unique("unifieddev-browser-url")
+        let worktree = TestScratch.unique("uplinkdev-browser-url")
         let path = WorkspaceBrowserURL.path(inWorktree: worktree)
         try FileManager.default.createDirectory(
             atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true
@@ -145,7 +145,7 @@ struct WorkspaceBrowserURLTests {
 
     @Test("the file the scripts write is read from the worktree's scratch folder")
     func readsTheFile() throws {
-        let worktree = TestScratch.unique("unifieddev-browser-url")
+        let worktree = TestScratch.unique("uplinkdev-browser-url")
         let path = WorkspaceBrowserURL.path(inWorktree: worktree)
         try FileManager.default.createDirectory(
             atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true
@@ -224,7 +224,7 @@ struct WorkspaceBrowserURLTests {
         var settings = RepoSettings()
         settings.browserURL = "http://localhost:$UD_PORT/admin"
         let address = WorkspaceBrowserURL.read(
-            worktree: TestScratch.unique("unifieddev-browser-url-empty"),
+            worktree: TestScratch.unique("uplinkdev-browser-url-empty"),
             settings: settings, environment: environment, port: 3100
         )
         #expect(address == "http://localhost:3100/admin")

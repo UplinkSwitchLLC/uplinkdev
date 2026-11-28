@@ -10,7 +10,7 @@
 # So this is a second test target, `Tests/BrowserScriptTests`, which links WebKit, loads fixture
 # HTML into an offscreen `WKWebView` and asserts what each script answers. It mirrors the core
 # into a throwaway package the same way `test-core.sh` does, and for the same reason: `swift test`
-# on the real package builds `Sources/UnifiedDev` too, so one broken view would stop these from
+# on the real package builds `Sources/UplinkDev` too, so one broken view would stop these from
 # running.
 #
 #   ./Tools/test-browser-scripts.sh                 run everything, which is also `make test-browser`
@@ -47,8 +47,8 @@ ID="${UD_TEST_ID:-$$}"
 # Per-invocation, because two of these at once would otherwise share one build database and
 # corrupt each other. Both go when this exits unless the caller named the run, which is what
 # makes a repeated run incremental; see the longer version of this paragraph in test-core.sh.
-WORK="$TMP/unifieddev-browser-tests-$ID"
-SCRATCH="$TMP/unifieddev-browser-build-$ID"
+WORK="$TMP/uplinkdev-browser-tests-$ID"
+SCRATCH="$TMP/uplinkdev-browser-build-$ID"
 
 if [[ -z "${UD_TEST_ID:-}" ]]; then
   trap 'rm -rf "$WORK" "$SCRATCH"' EXIT INT TERM HUP
@@ -56,7 +56,7 @@ fi
 
 # What a run killed outright left behind, which no trap can cover. A day, so a run still going on
 # somebody else's terminal is never swept out from under them.
-find "$TMP" -maxdepth 1 \( -name 'unifieddev-browser-build-*' -o -name 'unifieddev-browser-tests-*' \) \
+find "$TMP" -maxdepth 1 \( -name 'uplinkdev-browser-build-*' -o -name 'uplinkdev-browser-tests-*' \) \
   -mtime +1 -print0 2>/dev/null | xargs -0 -n 20 rm -rf 2>/dev/null || true
 
 rm -rf "$WORK"

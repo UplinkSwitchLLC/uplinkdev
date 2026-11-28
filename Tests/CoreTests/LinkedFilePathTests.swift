@@ -4,7 +4,7 @@ import Foundation
 
 @Suite("Linked file path")
 struct LinkedFilePathTests {
-    private static let worktree = "/Users/freek/unifieddev/workspaces/project/gulf"
+    private static let worktree = "/Users/freek/uplinkdev/workspaces/project/gulf"
     private static let checkout = "/Users/freek/dev/project"
     private static let spec = ".claude/worktrees/tycho/docs/specs/design.md"
 

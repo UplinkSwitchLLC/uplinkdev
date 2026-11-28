@@ -68,7 +68,7 @@ struct CrewPresentationTests {
         for tool in [CrewToolName.start, CrewToolName.say, CrewToolName.list, CrewToolName.stop] {
             let row = present(tool, ["name": .string("tests"), "to": .string("tests")])
             #expect(!row.label.contains("bridge"), "\(tool) named the transport")
-            #expect(!row.label.contains("Unified Dev:"), "\(tool) named the app rather than the act")
+            #expect(!row.label.contains("UplinkDev:"), "\(tool) named the app rather than the act")
             #expect(row.glyph != "puzzlepiece.extension", "\(tool) drew the extension glyph")
         }
     }
@@ -112,7 +112,7 @@ struct CrewPresentationTests {
     func anotherBridgeToolIsUnchanged() {
         let row = present("pane_open")
 
-        #expect(row.label == "Unified Dev: pane open")
+        #expect(row.label == "UplinkDev: pane open")
         #expect(row.literal == nil)
     }
 

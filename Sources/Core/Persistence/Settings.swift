@@ -88,16 +88,16 @@ public enum SettingsLoader {
         let home = homeDirectory
         return [
             "\(home)/.conductor/settings.toml",
-            "\(home)/.unifieddev/settings.toml",
+            "\(home)/.uplinkdev/settings.toml",
         ]
     }
 
     public static func repoPaths(repo: String) -> [String] {
         [
             "\(repo)/.conductor/settings.toml",
-            "\(repo)/.unifieddev/settings.toml",
+            "\(repo)/.uplinkdev/settings.toml",
             "\(repo)/.conductor/settings.local.toml",
-            "\(repo)/.unifieddev/settings.local.toml",
+            "\(repo)/.uplinkdev/settings.local.toml",
         ]
     }
 

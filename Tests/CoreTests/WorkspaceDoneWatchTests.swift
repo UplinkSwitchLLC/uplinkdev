@@ -38,7 +38,7 @@ struct WorkspaceDoneWatchTests {
 
         let message = try #require(notice(verdict))
         #expect(message.event == .workspaceDone)
-        #expect(message.sender == .unifieddev)
+        #expect(message.sender == .uplinkdev)
         #expect(message.text == "release finished")
         #expect(message.route?.workspaceID == WorkspaceID("release-id"))
         #expect(message.sent.contains("Released v4.2.3."))

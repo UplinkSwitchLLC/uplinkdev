@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Whether a folder is free to write into")
 struct FolderPathContentsTests {
-    private func folder(_ prefix: String = "unifieddev-folder") throws -> String {
+    private func folder(_ prefix: String = "uplinkdev-folder") throws -> String {
         let path = TestScratch.unique(prefix)
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         return path
@@ -20,7 +20,7 @@ struct FolderPathContentsTests {
 
     @Test("a path with nothing at it is free, because a clone may create it")
     func nothingThereIsFree() {
-        #expect(FolderPath.isFree(TestScratch.unique("unifieddev-absent")))
+        #expect(FolderPath.isFree(TestScratch.unique("uplinkdev-absent")))
     }
 
     @Test("an empty folder is free")
@@ -48,7 +48,7 @@ struct FolderPathContentsTests {
 
     @Test("a file where a folder was expected is not free, so a clone is refused rather than failing")
     func aFileIsNotFree() throws {
-        let path = TestScratch.unique("unifieddev-file")
+        let path = TestScratch.unique("uplinkdev-file")
         try "x\n".write(toFile: path, atomically: true, encoding: .utf8)
 
         #expect(!FolderPath.isFree(path))
@@ -56,9 +56,9 @@ struct FolderPathContentsTests {
 
     @Test("a dangling symlink is not free, so nothing unlinks what the owner put there")
     func aDanglingSymlinkIsNotFree() throws {
-        let link = TestScratch.unique("unifieddev-link")
+        let link = TestScratch.unique("uplinkdev-link")
         try FileManager.default.createSymbolicLink(
-            atPath: link, withDestinationPath: TestScratch.unique("unifieddev-nowhere")
+            atPath: link, withDestinationPath: TestScratch.unique("uplinkdev-nowhere")
         )
 
         #expect(FolderPath.exists(link))
@@ -67,7 +67,7 @@ struct FolderPathContentsTests {
 
     @Test("a missing path does not exist, and an empty folder is not the same question as free")
     func existenceIsItsOwnQuestion() throws {
-        let absent = TestScratch.unique("unifieddev-absent")
+        let absent = TestScratch.unique("uplinkdev-absent")
 
         #expect(!FolderPath.exists(absent))
         #expect(!FolderPath.isEmptyDirectory(absent))

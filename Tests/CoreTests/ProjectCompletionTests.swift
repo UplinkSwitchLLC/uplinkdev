@@ -6,20 +6,20 @@ import Testing
 struct ProjectCompletionTests {
     @Test func siblingsAndPaths() throws {
         let home = TestScratch.unique("completion")
-        for folder in ["Code/unifieddev", "Code/UnifiedDevTools", "Code/other", "Elsewhere/unifieddev", "Code/.unifieddev-hidden"] {
+        for folder in ["Code/uplinkdev", "Code/UplinkDevTools", "Code/other", "Elsewhere/uplinkdev", "Code/.uplinkdev-hidden"] {
             try FileManager.default.createDirectory(atPath: home + "/" + folder, withIntermediateDirectories: true)
         }
-        try Data().write(to: URL(fileURLWithPath: home + "/Code/unifieddev.txt"))
+        try Data().write(to: URL(fileURLWithPath: home + "/Code/uplinkdev.txt"))
         let locations = [home + "/Code", home + "/Elsewhere", home + "/Code"]
-        let matches = ProjectCompletion.matches("unif", locations: locations, home: home)
+        let matches = ProjectCompletion.matches("upli", locations: locations, home: home)
         #expect(matches.count == 3)
         #expect(Set(matches).count == 3)
-        #expect(!matches.contains { $0.hasSuffix(".txt") || $0.contains(".unifieddev-hidden") })
-        #expect(ProjectCompletion.matches("~/Elsewhere/unif", locations: locations, home: home) == [home + "/Elsewhere/unifieddev"])
-        #expect(ProjectCompletion.matches("~/Elsewhere/", locations: [], home: home) == [home + "/Elsewhere/unifieddev"])
+        #expect(!matches.contains { $0.hasSuffix(".txt") || $0.contains(".uplinkdev-hidden") })
+        #expect(ProjectCompletion.matches("~/Elsewhere/upli", locations: locations, home: home) == [home + "/Elsewhere/uplinkdev"])
+        #expect(ProjectCompletion.matches("~/Elsewhere/", locations: [], home: home) == [home + "/Elsewhere/uplinkdev"])
         #expect(ProjectCompletion.matches("", locations: locations, home: home).isEmpty)
-        #expect(ProjectCompletion.matches("unif", locations: locations, home: home, limit: 1).count == 1)
-        #expect(ProjectCompletion.matches("/missing/path/unif", locations: locations, home: home).isEmpty)
+        #expect(ProjectCompletion.matches("upli", locations: locations, home: home, limit: 1).count == 1)
+        #expect(ProjectCompletion.matches("/missing/path/upli", locations: locations, home: home).isEmpty)
     }
 
     @Test func directoryPreferencesPersistAndInfer() async throws {

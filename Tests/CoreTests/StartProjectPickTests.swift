@@ -12,7 +12,7 @@ struct StartProjectPickTests {
             id: WorkspaceID(id),
             repoID: RepoID(repoID),
             name: id,
-            branch: "unifieddev/\(id)",
+            branch: "uplinkdev/\(id)",
             path: "/tmp/\(id)",
             baseBranch: "main"
         )

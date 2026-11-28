@@ -2,7 +2,7 @@
 
 Use the shared [Swift Testing async guide](../../swift-testing-pro/references/async-tests.md) for
 serialisation, confirmations, readiness signals and cancellation tests. Use the
-[testing skill](../../swift-testing-pro/SKILL.md) for Unified Dev's test commands and isolation rules.
+[testing skill](../../swift-testing-pro/SKILL.md) for UplinkDev's test commands and isolation rules.
 
 - Exercise real actor APIs through `await`; do not add unsafe accessors for tests.
 - Force the relevant interleaving with explicit signals or injected dependencies. Sleeps and

@@ -49,7 +49,7 @@ struct UnpublishedForkHeadTests {
         try await git(["update-ref", "refs/remotes/origin/main", "HEAD"], in: repo)
         try await git(["checkout", "-q", "-b", branch], in: repo)
         try await git(["config", "branch.\(branch).gh-merge-base", "main"], in: repo)
-        try await git(["config", "branch.\(branch).unifieddev-base-remote", "origin"], in: repo)
+        try await git(["config", "branch.\(branch).uplinkdev-base-remote", "origin"], in: repo)
         return repo
     }
 

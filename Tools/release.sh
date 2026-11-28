@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds a Unified Dev anyone can open, and leaves both a zip and the disk
+# Builds a UplinkDev anyone can open, and leaves both a zip and the disk
 # image in dist/.
 #
 #   ./Tools/release.sh              build HEAD, which is also `make release`
@@ -32,10 +32,10 @@
 #      Development" certificate is NOT this: that one only signs for your own
 #      machine.
 #
-#   2. A stored notarytool credential named `unifieddev`.
+#   2. A stored notarytool credential named `uplinkdev`.
 #      Make an app-specific password at appleid.apple.com, then once:
 #
-#        xcrun notarytool store-credentials unifieddev \
+#        xcrun notarytool store-credentials uplinkdev \
 #          --apple-id you@example.com --team-id <TEAMID> --password <app-specific>
 #
 # Then set the identity, once, in your shell profile:
@@ -59,7 +59,7 @@ while [ $# -gt 0 ]; do
 done
 
 RESOLVED="$(git rev-parse --short "$REF")"
-WORK=/tmp/unifieddev-release-src
+WORK=/tmp/uplinkdev-release-src
 OUT="$PWD/dist"
 TOOLS="$PWD/Tools/release"
 
@@ -93,7 +93,7 @@ BUILD_SCRIPT=Tools/build.sh
 # Captured rather than sent to /dev/null, for the reason written at length in Tools/master.sh:
 # `swift build` reports compiler errors on stdout, so the old bare redirect threw away the only
 # account of a failed release build and left `set -e` stopping with nothing to read.
-BUILD_LOG=/tmp/unifieddev-release-build.log
+BUILD_LOG=/tmp/uplinkdev-release-build.log
 if ! ( cd "$WORK" && UD_CODESIGN_IDENTITY="${UD_CODESIGN_IDENTITY:-}" \
     "./$BUILD_SCRIPT" -r ) >"$BUILD_LOG" 2>&1; then
   cat "$BUILD_LOG" >&2
@@ -103,12 +103,12 @@ if ! ( cd "$WORK" && UD_CODESIGN_IDENTITY="${UD_CODESIGN_IDENTITY:-}" \
   exit 1
 fi
 
-APP="$WORK/.build/release/UnifiedDev.app"
-[ -d "$APP" ] || APP="$(cd "$WORK" && swift build -c release --show-bin-path)/UnifiedDev.app"
+APP="$WORK/.build/release/UplinkDev.app"
+[ -d "$APP" ] || APP="$(cd "$WORK" && swift build -c release --show-bin-path)/UplinkDev.app"
 
 mkdir -p "$OUT"
-ZIP="$OUT/Unified Dev-$version.zip"
-DMG="$OUT/Unified Dev-$version.dmg"
+ZIP="$OUT/UplinkDev-$version.zip"
+DMG="$OUT/UplinkDev-$version.dmg"
 
 DMG_ARGS=()
 [ "$WANT_DMG" -eq 1 ] && DMG_ARGS=(--dmg "$DMG")

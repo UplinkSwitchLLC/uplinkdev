@@ -263,7 +263,7 @@ struct WorkspaceStatusTests {
         #expect(text.contains("feature/glyphs"))
         #expect(text.contains("1 required check failed"))
         #expect(text.contains("agent"))
-        #expect(!text.contains("Unified Dev cannot undo this."))
+        #expect(!text.contains("UplinkDev cannot undo this."))
         #expect(!text.contains("Better glyphs"))
         #expect(!text.contains("Squash and merge"))
     }

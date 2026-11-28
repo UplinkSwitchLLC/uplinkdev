@@ -56,7 +56,7 @@ struct ConcurrencySafetyTests {
     @Test("a launch failure reaches a consumer that subscribes afterwards", .timeLimit(.minutes(1)))
     func aFailedStartStillFinishesTheStream() async throws {
         let process = StreamingProcess(
-            executable: "unifieddev-definitely-not-on-path",
+            executable: "uplinkdev-definitely-not-on-path",
             arguments: []
         )
 

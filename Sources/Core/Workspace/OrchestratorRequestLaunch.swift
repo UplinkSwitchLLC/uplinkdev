@@ -18,7 +18,7 @@ public struct OrchestratorRequestLaunch: Sendable {
         let destination: Profile?
         do {
             guard let found = try await store.repo(id: repoID) else {
-                return .failure(WorkSuggestionRefusal("That project is no longer in Unified Dev."))
+                return .failure(WorkSuggestionRefusal("That project is no longer in UplinkDev."))
             }
             project = found
             destination = try await Self.destination(of: suggestion, in: project, store: store)
@@ -26,14 +26,14 @@ public struct OrchestratorRequestLaunch: Sendable {
                 return .failure(refusal)
             }
         } catch {
-            return .failure(WorkSuggestionRefusal("Unified Dev could not read that project: \(error.readableMessage)"))
+            return .failure(WorkSuggestionRefusal("UplinkDev could not read that project: \(error.readableMessage)"))
         }
 
         let orchestrator: Workspace
         do {
             orchestrator = try await self.orchestrator(of: project, store: store)
         } catch {
-            return .failure(WorkSuggestionRefusal("Unified Dev could not start that orchestrator: \(error.readableMessage)"))
+            return .failure(WorkSuggestionRefusal("UplinkDev could not start that orchestrator: \(error.readableMessage)"))
         }
         guard orchestrator.id != suggestion.workspaceID else {
             return .failure(WorkSuggestionRefusal(WorkSuggestionWording.senderLeads(orchestrator.name)))

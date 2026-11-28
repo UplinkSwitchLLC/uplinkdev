@@ -185,7 +185,7 @@ public struct NewProjectAbandonment: Sendable, Equatable {
 
     public var state: String {
         if folderRemoved {
-            return "Unified Dev removed the folder it had just made, so nothing is left on disk."
+            return "UplinkDev removed the folder it had just made, so nothing is left on disk."
         }
         return repository.state
     }

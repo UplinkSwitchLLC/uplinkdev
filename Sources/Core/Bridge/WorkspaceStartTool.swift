@@ -27,19 +27,19 @@ public struct WorkspaceStartTool: BridgeToolHandling {
         name: "workspace_start",
         description: """
             Start a workspace and give it a task. It is a real git worktree on its own branch with \
-            its own agent, and it appears in Unified Dev's sidebar for the owner to watch and review.
+            its own agent, and it appears in UplinkDev's sidebar for the owner to watch and review.
 
             Name the project to start it in with 'project', giving the name or the path that \
-            project_list reports. Unified Dev only starts workspaces in repositories it already has, \
+            project_list reports. UplinkDev only starts workspaces in repositories it already has, \
             and registering a new one with project_add is the owner's to do. If you are yourself \
-            running inside a Unified Dev workspace, leave 'project' out to start it in the project \
+            running inside a UplinkDev workspace, leave 'project' out to start it in the project \
             you are already in, or name another project to hand the work to that repository \
             instead. The new workspace is still counted as one you started.
 
             Use it when a task splits into parts that do not need to see each other's edits, and \
             you want them worked on at the same time rather than one after another.
 
-            There are two ways to start it, the two Unified Dev's own create window offers, and picking \
+            There are two ways to start it, the two UplinkDev's own create window offers, and picking \
             the wrong one is the mistake worth avoiding here.
 
             '\(WorkspaceSourceTab.newBranch.title)' is the default and needs nothing said. \
@@ -54,7 +54,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
             so a branch another workspace is sitting on is refused rather than opened twice.
 
             To review an existing GitHub pull request, use 'pull_request' with its number, '#123', \
-            or its GitHub URL. Unified Dev checks out the pull request itself, preserving its base and \
+            or its GitHub URL. UplinkDev checks out the pull request itself, preserving its base and \
             identity so the Changes, Checks and Merge controls refer to that pull request. Do not \
             create a review branch with base_branch for this purpose.
 
@@ -68,7 +68,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
             The task you give it is all it gets. It cannot see this conversation, so write the \
             prompt as if to someone who has just opened the project for the first time.
 
-            Pass notify_when_done: true to have Unified Dev tell this chat once, by itself, when \
+            Pass notify_when_done: true to have UplinkDev tell this chat once, by itself, when \
             the new agent's first turn comes to rest: finished (with its last message), failed \
             (with the reason), or blocked waiting on the owner for a permission prompt or a \
             question. With it, there is no need to tell the new agent to report back when it is \
@@ -85,7 +85,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
                     "type": .string("string"),
                     "description": .string(
                         "Which project to start it in, by the name or the path project_list "
-                            + "reports. Inside a Unified Dev workspace, leave it out for the project "
+                            + "reports. Inside a UplinkDev workspace, leave it out for the project "
                             + "you are in, or name another to start the work there."
                     ),
                 ]),
@@ -99,7 +99,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
                     "type": .string("string"),
                     "description": .string(
                         "What to call it in the sidebar, in a few words on one line, up to \(WorkspaceName.limit) "
-                            + "characters. Leave it out and Unified Dev names it from the task."
+                            + "characters. Leave it out and UplinkDev names it from the task."
                     ),
                 ]),
                 "base_branch": .object([
@@ -123,7 +123,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
                     "type": .string("string"),
                     "description": .string(
                         "Open this GitHub pull request itself for review, by number, #number or "
-                            + "GitHub URL. This preserves the PR connection so Unified Dev can show "
+                            + "GitHub URL. This preserves the PR connection so UplinkDev can show "
                             + "checks and merge it. Do not combine it with base_branch or "
                             + "existing_branch."
                     ),
@@ -133,7 +133,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
                     "enum": .array(AgentKind.runnable.map { .string($0.rawValue) }),
                     "description": .string(
                         "Which agent runs it. Leave it out for the one you are running on, or "
-                            + "for Unified Dev's own default if you are not running in Unified Dev."
+                            + "for UplinkDev's own default if you are not running in UplinkDev."
                     ),
                 ]),
                 "model": .object([
@@ -149,7 +149,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
                 WorkspaceDoneWatch.argument: .object([
                     "type": .string("boolean"),
                     "description": .string(
-                        "Have Unified Dev tell this chat once when the new agent's first turn comes "
+                        "Have UplinkDev tell this chat once when the new agent's first turn comes "
                             + "to rest: finished, failed, or waiting on the owner. Defaults to false."
                     ),
                 ]),
@@ -172,7 +172,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
         let agent = agent(in: request)
         if let requested = request.stringParam("agent"), agent == nil {
             return .failure(
-                "Unified Dev cannot run '\(requested)'. It runs "
+                "UplinkDev cannot run '\(requested)'. It runs "
                     + AgentKind.runnable.map(\.rawValue).joined(separator: " and ")
                     + ". Leave the argument out to use the same agent you are running on."
             )
@@ -208,7 +208,7 @@ public struct WorkspaceStartTool: BridgeToolHandling {
             case .failure(let sentence): return .failure(sentence)
             case .checkout(.pullRequest(let request)): source = .pullRequest(request)
             case .checkout(.branch):
-                return .failure("Unified Dev resolved that pull request as a branch instead of a pull request.")
+                return .failure("UplinkDev resolved that pull request as a branch instead of a pull request.")
             }
         }
 

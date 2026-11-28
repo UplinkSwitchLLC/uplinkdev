@@ -5,16 +5,16 @@ struct CrashReportingTests {
     @Test func releasesAndMasterBuildsMayReport() {
         for identity: BuildIdentity in [.release(version: "1.0", build: "1"), .master(commit: "abc123")] {
             #expect(CrashReporting.isEligible(
-                bundleIdentifier: "io.akira.unifieddev", identity: identity, enabled: true, debuggerAttached: false
+                bundleIdentifier: "com.uplinkswitch.uplinkdev", identity: identity, enabled: true, debuggerAttached: false
             ))
         }
     }
 
     @Test func localAndOtherBundlesNeverReportAutomatically() {
         #expect(!CrashReporting.isEligible(
-            bundleIdentifier: "io.akira.unifieddev", identity: .local, enabled: true, debuggerAttached: false
+            bundleIdentifier: "com.uplinkswitch.uplinkdev", identity: .local, enabled: true, debuggerAttached: false
         ))
-        for identifier in [nil, "io.akira.unifieddev.dev", "io.akira.unifieddev.probe"] {
+        for identifier in [nil, "com.uplinkswitch.uplinkdev.dev", "com.uplinkswitch.uplinkdev.probe"] {
             #expect(!CrashReporting.isEligible(
                 bundleIdentifier: identifier, identity: .release(version: "1", build: "1"),
                 enabled: true, debuggerAttached: false
@@ -24,11 +24,11 @@ struct CrashReportingTests {
 
     @Test func preferenceAndDebuggerDisableReporting() {
         #expect(!CrashReporting.isEligible(
-            bundleIdentifier: "io.akira.unifieddev", identity: .master(commit: "abc"),
+            bundleIdentifier: "com.uplinkswitch.uplinkdev", identity: .master(commit: "abc"),
             enabled: false, debuggerAttached: false
         ))
         #expect(!CrashReporting.isEligible(
-            bundleIdentifier: "io.akira.unifieddev", identity: .master(commit: "abc"),
+            bundleIdentifier: "com.uplinkswitch.uplinkdev", identity: .master(commit: "abc"),
             enabled: true, debuggerAttached: true
         ))
     }

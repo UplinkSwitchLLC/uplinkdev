@@ -141,7 +141,7 @@ struct AgentAccountPanelTests {
         let lab = AccountFixture.extra("lab", provider: .codex)
         let row = try #require(panel([standing(lab, doubt: doubt)], for: .codex, codex: .keyring).rows.first)
 
-        #expect(row.note == "Unified Dev does not guarantee this account stays separate for Codex. \(doubt)")
+        #expect(row.note == "UplinkDev does not guarantee this account stays separate for Codex. \(doubt)")
         #expect(row.warns)
     }
 
@@ -217,7 +217,7 @@ struct AgentAccountOfferTests {
         let doubt = try #require(AgentAccountRoster.isolationDoubt(for: provider, codexStorageMode: .file))
 
         #expect(AgentAccountOffer.make(for: provider, codexStorageMode: .file) == .unavailable(
-            reason: "Unified Dev cannot add another \(provider.label) account. \(doubt)"
+            reason: "UplinkDev cannot add another \(provider.label) account. \(doubt)"
         ))
     }
 
@@ -234,7 +234,7 @@ struct AgentAccountOfferTests {
         let doubt = try #require(AgentAccountRoster.isolationDoubt(for: .codex, codexStorageMode: .keyring))
 
         #expect(AgentAccountOffer.make(for: .codex, codexStorageMode: .keyring) == .unavailable(
-            reason: "Unified Dev cannot add another Codex account. \(doubt)"
+            reason: "UplinkDev cannot add another Codex account. \(doubt)"
         ))
     }
 

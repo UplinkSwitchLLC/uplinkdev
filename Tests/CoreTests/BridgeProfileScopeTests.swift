@@ -154,7 +154,7 @@ struct BridgeProfileScopeTests {
         #expect(say.text.contains("delivered"))
     }
 
-    @Test("project_list in an empty profile does not say Unified Dev is empty")
+    @Test("project_list in an empty profile does not say UplinkDev is empty")
     func emptyProfile() async throws {
         let world = try await ProfileScopeWorld.make("scope-empty")
         let empty = try await world.store.createProfile(name: "Empty", colour: "red", symbol: "circle")

@@ -25,7 +25,7 @@ public enum ProfileMoveRefused: Error, Equatable {
 
     public var sentence: String {
         switch self {
-        case .unknownProfile: "That profile is no longer in Unified Dev."
+        case .unknownProfile: "That profile is no longer in UplinkDev."
         }
     }
 }

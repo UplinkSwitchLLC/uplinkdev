@@ -34,7 +34,7 @@ struct PreviewScenarioUpdateTests {
         #expect(!release.isDraft)
         #expect(!release.isPrerelease)
         #expect(GitHubRelease.isGitHubURL(release.pageURL))
-        #expect(release.asset(named: "unified_dev_1.1.0_aarch64.zip") != nil)
+        #expect(release.asset(named: "uplinkdev_1.1.0_aarch64.zip") != nil)
     }
 
     @Test("the seeded release is offered to the version the scenario pretends to be")
@@ -48,7 +48,7 @@ struct PreviewScenarioUpdateTests {
             Issue.record("expected an install offer, got \(offer)")
             return
         }
-        #expect(asset.name == "unified_dev_1.1.0_aarch64.zip")
+        #expect(asset.name == "uplinkdev_1.1.0_aarch64.zip")
     }
 
     @Test("an update that is not a version, not newer, or a prerelease is refused, and says which")

@@ -50,7 +50,7 @@ struct TempRepoCleanUpTests {
 
     @Test("removes a name ending in a UUID at the root and under each profile folder")
     func removesUniqueName() throws {
-        let path = TestScratch.unique("unifieddev-git")
+        let path = TestScratch.unique("uplinkdev-git")
         let name = (path as NSString).lastPathComponent
         let root = URL(fileURLWithPath: TestScratch.unique("managed-root"), isDirectory: true)
         let atRoot = root.appendingPathComponent(name, isDirectory: true)

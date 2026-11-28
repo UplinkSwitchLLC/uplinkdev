@@ -5,9 +5,9 @@ public enum CodexQuestionnaire {
         let questions = (request.params["questions"]?.arrayValue ?? []).compactMap { value -> JSONValue? in
             guard case .object(var question) = value,
                   let id = question["id"]?.stringValue, !id.isEmpty else { return nil }
-            question["unifieddevAnswerID"] = .string(id)
+            question["uplinkdevAnswerID"] = .string(id)
             let hasOptions = !(question["options"]?.arrayValue ?? []).isEmpty
-            question["unifieddevAllowsOther"] = .bool(!hasOptions || question["isOther"]?.boolValue == true)
+            question["uplinkdevAllowsOther"] = .bool(!hasOptions || question["isOther"]?.boolValue == true)
             return .object(question)
         }
         return .object(["questions": .array(questions)])

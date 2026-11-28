@@ -43,7 +43,7 @@ struct PullRequestHoverCardTests {
         PullRequest(
             number: number,
             title: title,
-            url: "https://github.com/akira-io/unifieddev/pull/\(number)",
+            url: "https://github.com/akira-io/uplinkdev/pull/\(number)",
             state: state,
             mergeable: mergeable,
             checks: checks,

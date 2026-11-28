@@ -18,12 +18,12 @@ public enum MenuBarCatalogue {
 
     public static let commands: [MenuBarItem] = [
 
-        MenuBarItem(.about, in: .unifieddev, "About Unified Dev"),
-        MenuBarItem(.checkForUpdates, in: .unifieddev, "Check for Updates…", availability: .sometimes),
+        MenuBarItem(.about, in: .uplinkdev, "About UplinkDev"),
+        MenuBarItem(.checkForUpdates, in: .uplinkdev, "Check for Updates…", availability: .sometimes),
 
         MenuBarItem(.newWorkspace, in: .file, "New Workspace…", key: .command("n"), availability: .needsProject),
         MenuBarItem(.newWorkspaceFromPullRequest, in: .file, "New Workspace from Pull Request…", availability: .needsProject),
-        MenuBarItem(.newAskConversation, in: .file, "New Ask Unified Dev Conversation", availability: .always),
+        MenuBarItem(.newAskConversation, in: .file, "New Ask UplinkDev Conversation", availability: .always),
         MenuBarItem(.newCanvas, in: .file, "New Canvas", availability: .needsWorkspace),
         MenuBarItem(.projectSettings, in: .file, "Project Settings…", key: .init("comma", .command, .shift), availability: .needsProject),
         MenuBarItem(.searchFiles, in: .file, "Search Files…", key: .command("p"), availability: .needsWorkspace),
@@ -74,7 +74,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.previousWorkspace, in: .view, "Previous Workspace", key: .init(.upArrow, .command, .option), availability: .needsAnyWorkspace),
         MenuBarItem(.nextUnread, in: .view, "Next Unread", key: .init("u", .command, .shift), availability: .sometimes),
         MenuBarItem(.goToHome, in: .view, "Go to Home", key: .init("h", .command, .shift), availability: .sometimes),
-        MenuBarItem(.goToAsk, in: .view, "Go to Ask Unified Dev", availability: .sometimes),
+        MenuBarItem(.goToAsk, in: .view, "Go to Ask UplinkDev", availability: .sometimes),
         MenuBarItem(.zoomIn, in: .view, "Zoom In", key: .command("+"), availability: .sometimes),
         MenuBarItem(.zoomOut, in: .view, "Zoom Out", key: .command("-"), availability: .sometimes),
         MenuBarItem(.actualSize, in: .view, "Actual Size", key: .command("0"), availability: .sometimes),
@@ -96,15 +96,15 @@ public enum MenuBarCatalogue {
         MenuBarItem(.runScripts, in: .workspace, "Run", availability: .absentWhenUnavailable),
         MenuBarItem(.stopAgent, in: .workspace, "Stop Agent", key: .command("."), availability: .sometimes),
 
-        MenuBarItem(.help, in: .help, "Unified Dev Help", key: .command("?")),
-        MenuBarItem(.welcome, in: .help, "Welcome to Unified Dev…"),
+        MenuBarItem(.help, in: .help, "UplinkDev Help", key: .command("?")),
+        MenuBarItem(.welcome, in: .help, "Welcome to UplinkDev…"),
         MenuBarItem(.sendFeedback, in: .help, "Send Feedback…", key: .init("f", .command, .option)),
         MenuBarItem(.submitPrompt, in: .help, "Submit a Prompt…"),
     ]
 }
 
 public enum MenuBarMenu: String, CaseIterable, Sendable {
-    case unifieddev
+    case uplinkdev
     case file
     case edit
     case view

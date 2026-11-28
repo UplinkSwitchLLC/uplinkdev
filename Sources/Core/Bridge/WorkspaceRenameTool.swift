@@ -45,12 +45,12 @@ public enum WorkspaceRenameTrouble: Error, Sendable, Equatable {
         case let .unknown(given, known):
             guard !known.isEmpty else {
                 return """
-                    Unified Dev has no workspaces at all, so there is nothing called '\(given)' to \
+                    UplinkDev has no workspaces at all, so there is nothing called '\(given)' to \
                     rename. Retrying will not change that.
                     """
             }
             return """
-                Unified Dev has no workspace called '\(given)'. It has \
+                UplinkDev has no workspace called '\(given)'. It has \
                 \(BridgeWorkspaceLookup.list(known)). Retrying with the same name will fail the \
                 same way: call workspace_list and pass a name or an id from its answer.
                 """
@@ -67,12 +67,12 @@ public enum WorkspaceRenameTrouble: Error, Sendable, Equatable {
 
         case .gone:
             return """
-                That workspace is no longer in Unified Dev, so nothing was renamed. Its row has gone, \
+                That workspace is no longer in UplinkDev, so nothing was renamed. Its row has gone, \
                 which retrying will not undo.
                 """
 
         case .unexplained(let message):
-            return "Unified Dev could not rename that workspace: \(message)"
+            return "UplinkDev could not rename that workspace: \(message)"
         }
     }
 }
@@ -109,7 +109,7 @@ public struct WorkspaceRenameTool: BridgeToolHandling {
                     "type": .string("string"),
                     "description": .string(
                         "What to call the workspace: a few words on one line, up to \(WorkspaceName.limit) "
-                            + "characters. Unified Dev keeps it to that and drops control and format characters."
+                            + "characters. UplinkDev keeps it to that and drops control and format characters."
                     ),
                 ]),
                 "workspace": .object([

@@ -96,7 +96,7 @@ struct PermissionAskTests {
         #expect(!ask.canWiden)
     }
 
-    @Test("no suggestion means no rule, not a rule Unified Dev made up")
+    @Test("no suggestion means no rule, not a rule UplinkDev made up")
     func noSuggestion() {
         let ask = Self.ask(Self.realAsk.replacingOccurrences(
             of: #""permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"sudo -n true"}],"behavior":"allow","destination":"localSettings"}],"#,
@@ -168,7 +168,7 @@ struct PermissionAskTests {
         #expect(ask.allowSuggestion == nil)
     }
 
-    @Test("a control request Unified Dev has no business answering stays unknown")
+    @Test("a control request UplinkDev has no business answering stays unknown")
     func otherControlSubtype() {
         let line = #"{"type":"control_request","request_id":"x","request":{"subtype":"initialize"}}"#
 
@@ -178,7 +178,7 @@ struct PermissionAskTests {
         }
     }
 
-    @Test("the CLI answering Unified Dev is not a question")
+    @Test("the CLI answering UplinkDev is not a question")
     func controlResponseIsNotAnAsk() {
         let line = #"{"type":"control_response","response":{"subtype":"success","request_id":"x","response":{}}}"#
 
@@ -289,11 +289,11 @@ struct PermissionAskTests {
     @Test("every scope says what it costs before it is pressed")
     func scopeCopy() {
         for scope in PermissionScope.allCases {
-            #expect(!scope.consequence(rule: "Bash(bin/test:*)", project: "Unified Dev").isEmpty)
+            #expect(!scope.consequence(rule: "Bash(bin/test:*)", project: "UplinkDev").isEmpty)
             #expect(!scope.buttonLabel.isEmpty)
         }
 
-        #expect(PermissionScope.project.consequence(rule: "R", project: "Unified Dev").contains("Unified Dev"))
-        #expect(PermissionScope.session.consequence(rule: "R", project: "Unified Dev").contains("R"))
+        #expect(PermissionScope.project.consequence(rule: "R", project: "UplinkDev").contains("UplinkDev"))
+        #expect(PermissionScope.session.consequence(rule: "R", project: "UplinkDev").contains("R"))
     }
 }

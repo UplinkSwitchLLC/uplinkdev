@@ -20,7 +20,7 @@ public enum SearchPanelNothing: Equatable, Sendable {
         case .nothingYet:
             "Add a project and start a workspace, and what you are working on turns up here."
         case .noMatch(let query):
-            "Nothing in Unified Dev matches \(quoted(query))."
+            "Nothing in UplinkDev matches \(quoted(query))."
         case .noHiddenMatch(let query, let hidden):
             hidden == 1
                 ? "Nothing in your visible work matches \(quoted(query)). 1\u{00A0}hidden project is left out."

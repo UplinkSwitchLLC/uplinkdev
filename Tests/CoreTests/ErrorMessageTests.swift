@@ -4,7 +4,7 @@ import Foundation
 
 @Suite("Error messages")
 struct ErrorMessageTests {
-    @Test("Unified Dev's own errors keep the sentence they wrote")
+    @Test("UplinkDev's own errors keep the sentence they wrote")
     func usesOwnDescription() {
         let error = WorkspaceError.notARepository("/tmp/nope")
         #expect(error.readableMessage == "/tmp/nope is not a git repository.")

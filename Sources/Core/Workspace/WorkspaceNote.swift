@@ -22,13 +22,13 @@ public struct WorkspaceNote: Sendable, Hashable {
     }
 
     public static let unreadable = """
-        This note could not be read out of Unified Dev's database, so it is not being shown and \
+        This note could not be read out of UplinkDev's database, so it is not being shown and \
         cannot be edited.
 
         Nothing has been lost: it is still in the row it was in.
 
-        Try again, and if that fails too, quit Unified Dev and open it again.
+        Try again, and if that fails too, quit UplinkDev and open it again.
         """
 
-    public static let unwritable = "Not saved. Unified Dev's database refused the write. Retried as you type."
+    public static let unwritable = "Not saved. UplinkDev's database refused the write. Retried as you type."
 }

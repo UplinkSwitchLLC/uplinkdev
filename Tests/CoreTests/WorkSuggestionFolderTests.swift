@@ -25,7 +25,7 @@ struct WorkSuggestionFolderTests {
         #expect(projects.map(\.id) == [project.id])
     }
 
-    @Test("a folder that is not a repository is refused, and Unified Dev does not make one")
+    @Test("a folder that is not a repository is refused, and UplinkDev does not make one")
     func refusesAPlainFolder() async throws {
         let folder = TestScratch.unique("plain-folder")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)

@@ -71,9 +71,9 @@ public enum SpendLines {
 
     public static let daysNotRead = "Reading the spend."
 
-    public static let daysFailed = "Could not read the spend. Unified Dev will try again at the next refresh."
+    public static let daysFailed = "Could not read the spend. UplinkDev will try again at the next refresh."
 
-    public static let daysBehind = "Could not read the latest spend, so these figures may be behind. Unified Dev will try again at the next refresh."
+    public static let daysBehind = "Could not read the latest spend, so these figures may be behind. UplinkDev will try again at the next refresh."
 
     public static func daysStatus(_ standing: SpendDaysState.Standing) -> String? {
         switch standing {
@@ -114,13 +114,13 @@ public enum SpendLines {
 
     public static let accountsNotRead = "Reading the accounts."
 
-    public static let accountsFailed = "Could not read the accounts. Unified Dev will try again at the next refresh."
+    public static let accountsFailed = "Could not read the accounts. UplinkDev will try again at the next refresh."
 
     public static func accountCaption(_ account: SpendAccountLine) -> String {
         let chats = sessions(account.sessions.count)
         return account.isKnown
             ? account.provider.label + ", " + chats
-            : "Not an account Unified Dev knows. Historic " + account.provider.label + " spend, " + chats
+            : "Not an account UplinkDev knows. Historic " + account.provider.label + " spend, " + chats
     }
 
     public static func savedLine(_ cost: SpendCost) -> String {

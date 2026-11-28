@@ -43,7 +43,7 @@ public enum BridgeReadTrouble: Error, Sendable, Equatable {
 
         case .callerHasGone:
             return """
-                Unified Dev no longer has the workspace this connection speaks for, so \(tool) has \
+                UplinkDev no longer has the workspace this connection speaks for, so \(tool) has \
                 nothing of its own to read. Its row has gone, which retrying will not undo.
                 """
 

@@ -10,7 +10,7 @@ public enum BrowserPageOutline {
     public static let depthLimit = 4
 
     public static let unreadableAnswer =
-        "That page did not answer browser_snapshot with a list Unified Dev could read. It may "
+        "That page did not answer browser_snapshot with a list UplinkDev could read. It may "
             + "have navigated while it was being read. Call browser_read, and try again once it "
             + "has settled."
 

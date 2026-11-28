@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
 TOOLS=Tools/release
-WORK="$(mktemp -d -t unifieddev-release-tests)"
+WORK="$(mktemp -d -t uplinkdev-release-tests)"
 trap 'rm -rf "$WORK"' EXIT
 
 PASSED=0
@@ -45,7 +45,7 @@ eval "$("$TOOLS/version.sh" v1.4.0.9)"
 expect_equal "four components are allowed" "$version" "1.4.0.9"
 
 expect_fails "a tag that is not a version is refused" "$TOOLS/version.sh" banana
-expect_fails "a tag with a shell metacharacter is refused" "$TOOLS/version.sh" 'v1.0; touch /tmp/unifieddev-owned'
+expect_fails "a tag with a shell metacharacter is refused" "$TOOLS/version.sh" 'v1.0; touch /tmp/uplinkdev-owned'
 expect_fails "an empty tag is refused" "$TOOLS/version.sh" ""
 expect_fails "five components are refused" "$TOOLS/version.sh" v1.2.3.4.5
 
@@ -65,18 +65,18 @@ echo "nested-code.sh"
 # part of signing that is easiest to get quietly wrong and hardest to notice:
 # a missed binary passes codesign --verify and is rejected by Apple an hour
 # later.
-FAKE="$WORK/UnifiedDev.app"
+FAKE="$WORK/UplinkDev.app"
 FRAMEWORK="$FAKE/Contents/Frameworks/Helper.framework"
-mkdir -p "$FAKE/Contents/MacOS" "$FAKE/Contents/Resources/UnifiedDev_UnifiedDev.bundle"
+mkdir -p "$FAKE/Contents/MacOS" "$FAKE/Contents/Resources/UplinkDev_UplinkDev.bundle"
 mkdir -p "$FRAMEWORK/Versions/B/XPCServices/Installer.xpc/Contents/MacOS"
 mkdir -p "$FRAMEWORK/Versions/B/Updater.app/Contents/MacOS"
-cp /bin/echo "$FAKE/Contents/MacOS/UnifiedDev"
+cp /bin/echo "$FAKE/Contents/MacOS/UplinkDev"
 cp /bin/echo "$FRAMEWORK/Versions/B/Helper"
 cp /bin/echo "$FRAMEWORK/Versions/B/Autoupdate"
 cp /bin/echo "$FRAMEWORK/Versions/B/XPCServices/Installer.xpc/Contents/MacOS/Installer"
 cp /bin/echo "$FRAMEWORK/Versions/B/Updater.app/Contents/MacOS/Updater"
 cp /usr/lib/libSystem.B.dylib "$FAKE/Contents/MacOS/libSwiftTerm.dylib" 2>/dev/null ||   cp /bin/echo "$FAKE/Contents/MacOS/libSwiftTerm.dylib"
-echo 'a resource, not code' > "$FAKE/Contents/Resources/UnifiedDev_UnifiedDev.bundle/thing.txt"
+echo 'a resource, not code' > "$FAKE/Contents/Resources/UplinkDev_UplinkDev.bundle/thing.txt"
 printf '#!/bin/sh\necho hello\n' > "$FAKE/Contents/Resources/helper.sh"
 chmod +x "$FAKE/Contents/Resources/helper.sh"
 ( cd "$FRAMEWORK/Versions" && ln -s B Current )

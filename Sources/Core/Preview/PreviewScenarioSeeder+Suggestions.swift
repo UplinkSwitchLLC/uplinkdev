@@ -55,7 +55,7 @@ extension PreviewScenarioSeeder {
         guard case .success(let target) = WorkSuggestionTarget.read(
             named, callerProject: workspace.repoID, projects: projects
         ) else {
-            throw PreviewScenarioError.invalid(["suggestion \"\(suggestion.title)\" names nothing Unified Dev can find"])
+            throw PreviewScenarioError.invalid(["suggestion \"\(suggestion.title)\" names nothing UplinkDev can find"])
         }
         let admission = try await store.addWorkSuggestion(
             WorkSuggestion(
@@ -65,7 +65,7 @@ extension PreviewScenarioSeeder {
             limit: suggestion.state == .pending ? WorkSuggestion.undecidedLimit : .max
         )
         guard let added = admission.suggestion else {
-            throw PreviewScenarioError.invalid(["\"\(chat.title)\" holds more suggestions than Unified Dev keeps waiting"])
+            throw PreviewScenarioError.invalid(["\"\(chat.title)\" holds more suggestions than UplinkDev keeps waiting"])
         }
         let wanted: WorkSuggestion.State
         let reached: WorkSuggestion?

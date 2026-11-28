@@ -1,16 +1,16 @@
 ---
 name: swiftui-pro
-description: Write and review Unified Dev macOS SwiftUI views for data flow, accessibility, API correctness and measured performance.
+description: Write and review UplinkDev macOS SwiftUI views for data flow, accessibility, API correctness and measured performance.
 license: MIT
 metadata:
   author: Paul Hudson
-  version: "1.1-unifieddev.1"
-  adapted-for: Unified Dev
+  version: "1.1-uplinkdev.1"
+  adapted-for: UplinkDev
 ---
 
-# SwiftUI in Unified Dev
+# SwiftUI in UplinkDev
 
-Unified Dev targets macOS 26 and Swift 6.2, as declared in `Package.swift`. Follow `CLAUDE.md` for
+UplinkDev targets macOS 26 and Swift 6.2, as declared in `Package.swift`. Follow `CLAUDE.md` for
 architecture and file organisation. AppKit integration is intentional; do not apply iOS-only
 rules or replace working bridges simply because a SwiftUI API exists.
 
@@ -25,7 +25,7 @@ Load only the references relevant to the code:
 - [API](references/api.md): API migrations and platform availability.
 - [Navigation](references/navigation.md): navigation state, sheets and dialogs.
 - [Accessibility](references/accessibility.md): labels, keyboard access, contrast and motion.
-- [Design](references/design.md): Unified Dev's design system and native Mac layout.
+- [Design](references/design.md): UplinkDev's design system and native Mac layout.
 - [Performance](references/performance.md): identity, observation boundaries and expensive work.
 - [Swift](references/swift.md): language and Foundation choices affecting UI code.
 - [Hygiene](references/hygiene.md): project validation and handling sensitive data.

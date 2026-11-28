@@ -104,7 +104,7 @@ struct AppRequestTests {
 
     @Test("a request that says something all the same draws nothing")
     func theEventDecidesNotTheText() {
-        let crew = CrewMessage(event: .appRequest, sender: .unifieddev, from: "x", text: "words", sent: "words")
+        let crew = CrewMessage(event: .appRequest, sender: .uplinkdev, from: "x", text: "words", sent: "words")
 
         #expect(SendingSlot.drawing(of: crew) == nil)
     }

@@ -59,7 +59,7 @@ struct BitbucketMergeInstructionsTests {
         #expect(fallback.contains("bkt pr create --source"))
         #expect(!fallback.contains("gh pr create"))
 
-        let folder = (worktree as NSString).appendingPathComponent(".unifieddev")
+        let folder = (worktree as NSString).appendingPathComponent(".uplinkdev")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         try "Our own steps.\n".write(
             toFile: (worktree as NSString).appendingPathComponent(PullRequestInstructions.projectPath),

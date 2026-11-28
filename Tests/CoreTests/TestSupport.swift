@@ -28,7 +28,7 @@ enum TestProcessScratch {
     }
 
     static func path(pid: pid_t) -> String {
-        NSTemporaryDirectory() + "unifieddev-test-run-\(pid)"
+        NSTemporaryDirectory() + "uplinkdev-test-run-\(pid)"
     }
 }
 
@@ -71,8 +71,8 @@ actor RepoTemplate {
         let identity = """
 
             [user]
-            \temail = test@unifieddev.local
-            \tname = Unified Dev Test
+            \temail = test@uplinkdev.local
+            \tname = UplinkDev Test
             [commit]
             \tgpgsign = false
             [maintenance]
@@ -194,7 +194,7 @@ struct TempRepo {
 
     init(defaultBranch: String = "main") async throws {
         let template = try await RepoTemplate.shared.path(defaultBranch: defaultBranch)
-        path = TestScratch.unique("unifieddev-git")
+        path = TestScratch.unique("uplinkdev-git")
         try FileManager.default.copyItem(atPath: template, toPath: path)
     }
 

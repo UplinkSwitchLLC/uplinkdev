@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Builds the THIRD Unified Dev, the one a half-finished feature is tried out in, and
-# installs it to ~/Applications/Unified Dev Subagents.app. It is Tools/dev-build.sh
+# Builds the THIRD UplinkDev, the one a half-finished feature is tried out in, and
+# installs it to ~/Applications/UplinkDev Subagents.app. It is Tools/dev-build.sh
 # with a third identity: read that file for why any of this is here, because
 # every reason it gives applies unchanged.
 #
@@ -17,10 +17,10 @@
 # are the same app twice: same Application Support container, same preferences
 # domain, same saved window state, same tmux sockets, same database. An agent
 # clicking around in one of them archives the other one's workspaces. So this
-# does not build a different Unified Dev, it builds Unified Dev AS SOMEBODY ELSE, and every
+# does not build a different UplinkDev, it builds UplinkDev AS SOMEBODY ELSE, and every
 # separation macOS gives us follows from the bundle id:
 #
-#   io.akira.unifieddev.dev   its own `defaults` domain and its own saved window state
+#   com.uplinkswitch.uplinkdev.dev   its own `defaults` domain and its own saved window state
 #   UD_DB_PATH         its own database, through LSEnvironment in Info.plist,
 #                         which `Store.defaultPath` already honours, and, if that
 #                         never arrives because the executable was run rather than
@@ -28,15 +28,15 @@
 #                         directory is derived from it. The tmux socket is derived
 #                         from the database path, so that separates too, and so
 #                         does the notification identifier
-#   unifieddevsub:             its own URL scheme, so the subagents copy cannot steal a
-#                         `unifieddev://` deep link meant for the copy in daily use
+#   uplinkdevsub:             its own URL scheme, so the subagents copy cannot steal a
+#                         `uplinkdev://` deep link meant for the copy in daily use
 #
 # HOW IT IS TOLD APART, which matters more than any of the above because the
 # failure is the owner typing into the wrong window:
 #
 #   the icon      0.6 of a turn round the colour wheel, so the same layers arrive
 #                 on green, apart from the violet app and the orange dev copy. Tools/icon/dev-tint.py
-#   the name      "Unified Dev Subagents" in the Dock, in the Cmd-Tab switcher and as the
+#   the name      "UplinkDev Subagents" in the Dock, in the Cmd-Tab switcher and as the
 #                 first item of the menu bar
 #   the title     every window title is prefixed "[SUB] "
 #
@@ -68,7 +68,7 @@ done
 
 RESOLVED="$(git rev-parse --short "$REF")"
 SUBJECT="$(git log -1 --format=%s "$REF")"
-WORK=/tmp/unifieddev-sub-src
+WORK=/tmp/uplinkdev-sub-src
 DEST="$UD_SUB_APP"
 
 # This script has the same shape as Tools/master.sh and therefore the same
@@ -99,13 +99,13 @@ PLIST="$WORK/Resources/Info.plist"
 # silent identity edit is how a subagents build ends up wearing the real name.
 plist() { /usr/libexec/PlistBuddy -c "$1" "$PLIST" >/dev/null; }
 
-plist "Set :CFBundleName Unified Dev Subagents"
-plist "Set :CFBundleDisplayName Unified Dev Subagents"
+plist "Set :CFBundleName UplinkDev Subagents"
+plist "Set :CFBundleDisplayName UplinkDev Subagents"
 plist "Set :CFBundleIdentifier $UD_SUB_BUNDLE_ID"
 plist "Set :CFBundleURLTypes:0:CFBundleURLName $UD_SUB_BUNDLE_ID.deeplink"
-plist "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 unifieddevsub"
-plist "Set :NSServices:0:NSPortName Unified Dev Subagents"
-plist "Set :NSServices:0:NSMenuItem:default New Unified Dev Subagents Workspace"
+plist "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 uplinkdevsub"
+plist "Set :NSServices:0:NSPortName UplinkDev Subagents"
+plist "Set :NSServices:0:NSMenuItem:default New UplinkDev Subagents Workspace"
 
 # The database, and the only reason the subagents copy is safe to click around in.
 #
@@ -117,11 +117,11 @@ plist "Set :NSServices:0:NSMenuItem:default New Unified Dev Subagents Workspace"
 #
 # It is applied by LaunchServices, which means it applies when the app is opened
 # and not when its executable is run directly. Open the subagents copy with `open` or
-# from the Dock. A build launched as ~/Applications/Unified Dev Subagents.app/Contents/MacOS/UnifiedDev
+# from the Dock. A build launched as ~/Applications/UplinkDev Subagents.app/Contents/MacOS/UplinkDev
 # has no UD_DB_PATH at all. That used to be the one way to defeat all of this,
 # and it is not any more: `Store.databaseDirectoryName` derives the fallback
-# directory from the bundle id, and io.akira.unifieddev.dev resolves to this same
-# "Unified Dev Subagents" directory rather than to the real one. So this key is belt now, not
+# directory from the bundle id, and com.uplinkswitch.uplinkdev.dev resolves to this same
+# "UplinkDev Subagents" directory rather than to the real one. So this key is belt now, not
 # the only strap, and the two have to agree on the path. The check at the foot of
 # this script reads the value back out of the launched process rather than
 # assuming it arrived.
@@ -136,7 +136,7 @@ plutil -replace UDWindowTitlePrefix -string "[SUB] " "$PLIST"
 
 # The icon, recoloured in place in the worktree. Same document, same layer names,
 # same CFBundleIconName, so Tools/build.sh compiles it with actool unchanged.
-python3 Tools/icon/dev-tint.py "$WORK/Resources/UnifiedDev.icon/icon.json" 0.6
+python3 Tools/icon/dev-tint.py "$WORK/Resources/UplinkDev.icon/icon.json" 0.6
 
 # ------------------------------------------------------------------- the build
 
@@ -148,20 +148,20 @@ python3 Tools/icon/dev-tint.py "$WORK/Resources/UnifiedDev.icon/icon.json" 0.6
 # it saw last time and rebuilds what changed. And the scratch is still this
 # script's alone, so a concurrent agent build cannot swap objects underneath it,
 # which is the reason Tools/master.sh takes a scratch path of its own.
-mkdir -p /tmp/unifieddev-sub-build
-ln -sfn /tmp/unifieddev-sub-build "$WORK/.build"
+mkdir -p /tmp/uplinkdev-sub-build
+ln -sfn /tmp/uplinkdev-sub-build "$WORK/.build"
 
 # The bundle the last run left in that scratch, removed before this one starts.
 #
 # The scratch outliving the worktree is what makes a rebuild take seconds, and it
 # is also the one way this script could install something it never built.
-# Tools/build.sh assembles the bundle at .build/release/UnifiedDev.app, and a build
+# Tools/build.sh assembles the bundle at .build/release/UplinkDev.app, and a build
 # that fails before it reaches that step leaves the previous run's bundle sitting
 # at exactly the path the copy below reads. Nothing downstream can tell a bundle
 # from twenty minutes ago apart from a fresh one: same path, same name, same
 # shape. So the old one goes first, and the only bundle that can be installed is
 # one this run produced.
-rm -rf "$WORK/.build/release/UnifiedDev.app"
+rm -rf "$WORK/.build/release/UplinkDev.app"
 
 # The build, kept quiet when it works and printed in full when it does not.
 #
@@ -177,7 +177,7 @@ rm -rf "$WORK/.build/release/UnifiedDev.app"
 # a tail is the same mistake in smaller print: Swift reports the first error at
 # the top and then keeps compiling, so the line that explains the failure is not
 # reliably in the last forty.
-BUILD_LOG=/tmp/unifieddev-sub-build.log
+BUILD_LOG=/tmp/uplinkdev-sub-build.log
 if ! ( cd "$WORK" && ./Tools/build.sh -r ) >"$BUILD_LOG" 2>&1; then
   cat "$BUILD_LOG" >&2
   print -ru2 -- ""
@@ -186,8 +186,8 @@ if ! ( cd "$WORK" && ./Tools/build.sh -r ) >"$BUILD_LOG" 2>&1; then
   exit 1
 fi
 
-BUILT="$WORK/.build/release/UnifiedDev.app"
-[ -d "$BUILT" ] || BUILT="$(cd "$WORK" && swift build -c release --show-bin-path)/UnifiedDev.app"
+BUILT="$WORK/.build/release/UplinkDev.app"
+[ -d "$BUILT" ] || BUILT="$(cd "$WORK" && swift build -c release --show-bin-path)/UplinkDev.app"
 
 # Belt and braces on the removal above. A build that reports success without
 # leaving a bundle behind must not reach the copy below, because the only thing
@@ -209,7 +209,7 @@ cp -R "$BUILT" "$DEST"
 # looking at. If the stamp cannot be written the bundle is unidentifiable, and
 # that is worth stopping for.
 /usr/bin/defaults write "$DEST/Contents/Info.plist" MasterCommit -string "$RESOLVED"
-/usr/bin/defaults write "$DEST/Contents/Info.plist" UnifiedDevSubagentsBuild -bool true
+/usr/bin/defaults write "$DEST/Contents/Info.plist" UplinkDevSubagentsBuild -bool true
 
 # Re-signed, because the two writes above invalidated the signature Tools/build.sh
 # applied. Same identity resolution as that script, so a machine with a real one
@@ -246,7 +246,7 @@ echo "==> database $UD_SUB_DB"
 if [ "$LAUNCH" -eq 1 ]; then
   # By pid, and only pids of the dev bundle. The real copy is a different
   # executable path, so it is never a candidate. No pattern kill anywhere near
-  # this: `pkill -f Unified Dev` would take the owner's app with it.
+  # this: `pkill -f UplinkDev` would take the owner's app with it.
   for pid in $(ud_app_pids "$DEST"); do
     kill "$pid" 2>/dev/null || true
   done
@@ -268,7 +268,7 @@ if [ "$LAUNCH" -eq 1 ]; then
     echo "==> launched pid $running, on its own database"
   else
     # Not "on the REAL database" any more: with no UD_DB_PATH, Store derives the directory
-    # from the dev bundle id and lands on Unified Dev Subagents anyway. But a missing key means
+    # from the dev bundle id and lands on UplinkDev Subagents anyway. But a missing key means
     # LaunchServices served a stale plist or the executable was run by hand, and this build is
     # down to one mechanism where two agreeing ones are the point, so it still stops.
     echo "==> pid $running has no UD_DB_PATH. The bundle id fallback is holding the" >&2

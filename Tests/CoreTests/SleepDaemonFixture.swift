@@ -10,7 +10,7 @@ enum SleepDaemonFixture {
     }
 
     static func absentService() -> String {
-        "io.akira.unifieddev.tests.absent.\(UUID().uuidString)"
+        "com.uplinkswitch.uplinkdev.tests.absent.\(UUID().uuidString)"
     }
 
     @MainActor

@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Browser image comments")
 struct BrowserImageCommentTests {
-    private let path = ".unifieddev/attachments/ABC/area.png"
+    private let path = ".uplinkdev/attachments/ABC/area.png"
 
     @Test("The compact chip expands to its comment, URL and screenshot when sent")
     func expandsComment() {
@@ -18,7 +18,7 @@ struct BrowserImageCommentTests {
     @Test("Removed chips do not send their comments, and ordinary attachments remain unchanged")
     func respectsDraft() {
         let note = BrowserImageComment(body: "Do not send", address: "http://localhost")
-        let other = AttachmentDraft.token(for: ".unifieddev/attachments/DEF/other.png")
+        let other = AttachmentDraft.token(for: ".uplinkdev/attachments/DEF/other.png")
         #expect(BrowserImageComment.expand("Only \(other)", comments: [path: note]) == "Only \(other)")
         #expect(BrowserImageComment.expand("", comments: [path: note]).isEmpty)
     }

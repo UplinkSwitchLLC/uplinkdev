@@ -3,14 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 bin_dir="$(swift build --show-bin-path)"
-probe_root="$(mktemp -d "${TMPDIR:-/tmp}/unifieddev-click-probes.XXXXXX")"
-probe_app="$probe_root/Unified Dev Click Probes.app"
+probe_root="$(mktemp -d "${TMPDIR:-/tmp}/uplinkdev-click-probes.XXXXXX")"
+probe_app="$probe_root/UplinkDev Click Probes.app"
 mkdir -p "$probe_app/Contents/MacOS"
-cp "$bin_dir/UnifiedDev" "$probe_app/Contents/MacOS/UnifiedDev"
+cp "$bin_dir/UplinkDev" "$probe_app/Contents/MacOS/UplinkDev"
 cp Resources/Info.plist "$probe_app/Contents/Info.plist"
 ditto Resources "$probe_app/Contents/Resources"
-/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier io.akira.unifieddev.click-probes' "$probe_app/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c 'Set :CFBundleName Unified Dev Click Probes' "$probe_app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.uplinkswitch.uplinkdev.click-probes' "$probe_app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleName UplinkDev Click Probes' "$probe_app/Contents/Info.plist"
 codesign --force --deep --sign - "$probe_app" >/dev/null 2>&1
 
 python3 - "$probe_app" "$probe_root" <<'PY'
@@ -22,7 +22,7 @@ import subprocess
 import sys
 
 app, root = sys.argv[1:]
-if b'--markdown-selection-probe' not in pathlib.Path(app, 'Contents/MacOS/UnifiedDev').read_bytes():
+if b'--markdown-selection-probe' not in pathlib.Path(app, 'Contents/MacOS/UplinkDev').read_bytes():
     raise SystemExit('Build the debug app with swift build before running these probes.')
 probes = {
     'markdown-selection': ['--markdown-selection-probe', '--markdown-selection-probe-out', root],
@@ -39,7 +39,7 @@ for name, arguments in probes.items():
             timeout=150, check=True,
         )
     except subprocess.TimeoutExpired:
-        subprocess.run(['pkill', '-f', f'{app}/Contents/MacOS/UnifiedDev'])
+        subprocess.run(['pkill', '-f', f'{app}/Contents/MacOS/UplinkDev'])
         print(log.read_text(), file=sys.stderr)
         raise
     written = pathlib.Path(root, f'{name}.json')

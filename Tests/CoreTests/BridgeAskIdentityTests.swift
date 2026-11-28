@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Core
 
-@Suite("Ask Unified Dev on the bridge")
+@Suite("Ask UplinkDev on the bridge")
 struct BridgeAskIdentityTests {
     @Test("an Ask chat is the owner, and says which chat it is")
     func askIsTheOwnerWithAChat() {

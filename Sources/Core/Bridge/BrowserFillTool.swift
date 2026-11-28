@@ -19,7 +19,7 @@ public struct BrowserFillTool: BridgeToolHandling {
             \(BrowserPaneArgument.sentence)
 
             A password field is filled like any other, and the answer reports only how many \
-            characters went in. Unified Dev never reads a password field back, so you will not \
+            characters went in. UplinkDev never reads a password field back, so you will not \
             see what you wrote there.
 
             Nothing else of the page comes back. Take another browser_snapshot when what you \

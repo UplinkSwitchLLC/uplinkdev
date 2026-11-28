@@ -91,7 +91,7 @@ struct FolderVerdictGitProblemTests {
             path: "/Users/tester/dev/thing",
             isRepository: isRepository,
             homeDirectory: "/Users/tester",
-            workspacesRoot: "/Users/tester/unifieddev/workspaces",
+            workspacesRoot: "/Users/tester/uplinkdev/workspaces",
             gitProblem: problem
         )
     }
@@ -120,7 +120,7 @@ struct FolderVerdictGitProblemTests {
             targetIsRepository: true,
             nearestExistingAncestor: "/Users/tester/dev",
             homeDirectory: "/Users/tester",
-            workspacesRoot: "/Users/tester/unifieddev/workspaces"
+            workspacesRoot: "/Users/tester/uplinkdev/workspaces"
         )
         #expect(ProjectTargetVerdict.of(typed) == .add(root: "/Users/tester/dev/thing"))
 

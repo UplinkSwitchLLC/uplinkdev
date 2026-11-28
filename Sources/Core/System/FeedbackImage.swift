@@ -22,7 +22,7 @@ extension Feedback {
     }
 
     public static func notAnImageMessage(name: String) -> String {
-        "\(name) is not an image Unified Dev can send. PNG, JPEG, GIF, WebP and HEIC go; PDFs and SVGs "
+        "\(name) is not an image UplinkDev can send. PNG, JPEG, GIF, WebP and HEIC go; PDFs and SVGs "
             + "do not."
     }
 

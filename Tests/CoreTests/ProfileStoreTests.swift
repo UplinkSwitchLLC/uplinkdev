@@ -45,18 +45,18 @@ struct ProfileStoreTests {
     func occupiedFolderIsSkipped() async throws {
         let store = try makeTestStore("profiles-occupied")
         let profile = try await store.createProfile(
-            name: "Unified Dev", colour: Accent.all[1], symbol: "star", occupiedFolders: ["unified-dev"]
+            name: "UplinkDev", colour: Accent.all[1], symbol: "star", occupiedFolders: ["uplinkdev"]
         )
-        #expect(profile.folder == "unified-dev-2")
+        #expect(profile.folder == "uplinkdev-2")
     }
 
     @Test("a new profile does not take a folder that differs only in case")
     func occupiedFolderIgnoresCase() async throws {
         let store = try makeTestStore("profiles-occupied-case")
         let profile = try await store.createProfile(
-            name: "Unified Dev", colour: Accent.all[1], symbol: "star", occupiedFolders: ["Unified-Dev"]
+            name: "UplinkDev", colour: Accent.all[1], symbol: "star", occupiedFolders: ["UplinkDev"]
         )
-        #expect(profile.folder == "unified-dev-2")
+        #expect(profile.folder == "uplinkdev-2")
     }
 
     @Test("a project moved to another profile stays there")

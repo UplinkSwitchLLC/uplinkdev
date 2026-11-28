@@ -301,7 +301,7 @@ extension TurnCheckpointTests {
         }
         try repo.write("valuable.txt", "keep this content")
         let index = try Data(contentsOf: URL(fileURLWithPath: repo.path + "/.git/index"))
-        let refs = try await Shell.check("git", ["for-each-ref", "--format=%(refname)", "refs/unifieddev/checkpoints"], cwd: repo.path)
+        let refs = try await Shell.check("git", ["for-each-ref", "--format=%(refname)", "refs/uplinkdev/checkpoints"], cwd: repo.path)
         await #expect(throws: SnapshotFailure.self) {
             try await service.prepareRewind(checkpoint: checkpoint, cwd: repo.path, restoringFiles: true)
         }
@@ -309,7 +309,7 @@ extension TurnCheckpointTests {
         #expect(try await store.checkpointRewind(sessionID: session.id) == nil)
         #expect(repo.read("valuable.txt") == "keep this content")
         #expect(try Data(contentsOf: URL(fileURLWithPath: repo.path + "/.git/index")) == index)
-        #expect(try await Shell.check("git", ["for-each-ref", "--format=%(refname)", "refs/unifieddev/checkpoints"], cwd: repo.path).stdout == refs.stdout)
+        #expect(try await Shell.check("git", ["for-each-ref", "--format=%(refname)", "refs/uplinkdev/checkpoints"], cwd: repo.path).stdout == refs.stdout)
         _ = try await store.enqueueDelivery(Delivery(targetSessionID: session.id, body: "A later message"))
         let waiting = try await store.pendingDeliveries(sessionID: session.id)
         #expect(Delivery.deliverable(from: waiting, hold: .none, on: .codex).count == 1)

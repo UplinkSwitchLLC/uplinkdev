@@ -44,17 +44,17 @@ public enum SetupTool: String, Sendable, Hashable, CaseIterable, Identifiable, C
     public var purpose: String {
         switch self {
         case .git:
-            "Every workspace is a real git worktree, so Unified Dev builds each one with git."
+            "Every workspace is a real git worktree, so UplinkDev builds each one with git."
         case .claudeCode:
-            "The agent Unified Dev runs in a worktree, and the one most people come here for."
+            "The agent UplinkDev runs in a worktree, and the one most people come here for."
         case .codex:
-            "OpenAI's agent. Unified Dev can drive a workspace with it instead of Claude Code."
+            "OpenAI's agent. UplinkDev can drive a workspace with it instead of Claude Code."
         case .grok:
-            "xAI's agent. Unified Dev can drive a workspace with it instead of Claude Code or Codex."
+            "xAI's agent. UplinkDev can drive a workspace with it instead of Claude Code or Codex."
         case .antigravity:
-            "Google's agent, with Gemini and other models. Unified Dev can drive a workspace with it too."
+            "Google's agent, with Gemini and other models. UplinkDev can drive a workspace with it too."
         case .gitHub:
-            "Pull requests, checks and merges. Everything else in Unified Dev works without it."
+            "Pull requests, checks and merges. Everything else in UplinkDev works without it."
         case .bitbucket:
             "Pull requests and builds for repositories on Bitbucket. Only needed if you use Bitbucket."
         }
@@ -210,9 +210,9 @@ public extension SetupReport {
     var sentence: String {
         switch verdict {
         case .checking:
-            return "Unified Dev is checking what this Mac already has."
+            return "UplinkDev is checking what this Mac already has."
         case .ready:
-            return "Everything Unified Dev uses is installed and signed in. Describe a task and it will build the worktree for you."
+            return "Everything UplinkDev uses is installed and signed in. Describe a task and it will build the worktree for you."
         case .readyWithNotes:
             return readyWithNotesSentence
         case .blocked:
@@ -226,21 +226,21 @@ public extension SetupReport {
             .map(\.tool.sentenceName)
 
         guard !quiet.isEmpty else {
-            return "Unified Dev has what it needs. Describe a task and it will build the worktree for you."
+            return "UplinkDev has what it needs. Describe a task and it will build the worktree for you."
         }
         let subject = quiet.count == 1 ? "it" : "them"
-        return "Unified Dev has what it needs. \(list(quiet).capitalizedFirst) \(quiet.count == 1 ? "is" : "are") not set up, so only the parts that use \(subject) are off."
+        return "UplinkDev has what it needs. \(list(quiet).capitalizedFirst) \(quiet.count == 1 ? "is" : "are") not set up, so only the parts that use \(subject) are off."
     }
 
     private var blockedSentence: String {
         let missingGit = !outcome(for: .git).isReady
         if missingGit && !hasRunnableAgent {
-            return "Unified Dev needs git and an agent before it can build a workspace. Both are below."
+            return "UplinkDev needs git and an agent before it can build a workspace. Both are below."
         }
         if missingGit {
-            return "Unified Dev builds every workspace with git, and cannot find it. There is one command below."
+            return "UplinkDev builds every workspace with git, and cannot find it. There is one command below."
         }
-        return "Unified Dev needs one agent it can drive. Claude Code or Codex, either is enough."
+        return "UplinkDev needs one agent it can drive. Claude Code or Codex, either is enough."
     }
 
     private func list(_ items: [String]) -> String {

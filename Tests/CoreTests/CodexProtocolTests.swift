@@ -156,13 +156,13 @@ private func events(_ name: String) throws -> [CodexEvent] {
             }
         }
 
-        #expect(deltas.joined() == "unifieddev")
+        #expect(deltas.joined() == "uplinkdev")
         #expect(completedItems.count == 2)
         guard case .agentMessage(let message) = completedItems.last else {
             Issue.record("expected the last completed item to be an agent message")
             return
         }
-        #expect(message.text == "unifieddev")
+        #expect(message.text == "uplinkdev")
         #expect(message.phase == .finalAnswer)
 
         let turn = try #require(finishedTurn)
@@ -199,7 +199,7 @@ private func events(_ name: String) throws -> [CodexEvent] {
             Issue.record("expected a user message first")
             return
         }
-        #expect(message.text == "Reply with exactly one word: unifieddev")
+        #expect(message.text == "Reply with exactly one word: uplinkdev")
         #expect(message.imagePaths.isEmpty)
     }
 

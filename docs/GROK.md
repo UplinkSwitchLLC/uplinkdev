@@ -2,24 +2,24 @@
 
 Ground truth, captured from `grok` 1.0.24 on this machine on 2026-09-08. Headless
 `--output-format streaming-messages-json` looks like Claude Code's stream-json and is a trap:
-one prompt then exit, and no wire for permission questions. Unified Dev drives `grok agent --no-leader
+one prompt then exit, and no wire for permission questions. UplinkDev drives `grok agent --no-leader
 stdio` instead, which is ACP JSON-RPC, the same class of protocol as Codex's app-server.
 
-## How Unified Dev invokes it
+## How UplinkDev invokes it
 
 ```
 grok agent [--always-approve] [--model <id>] [--reasoning-effort <level>] --no-leader stdio
 ```
 
-`--no-leader` is load-bearing. Without it a Unified Dev chat can attach to the owner's interactive TUI
+`--no-leader` is load-bearing. Without it a UplinkDev chat can attach to the owner's interactive TUI
 leader. `GROK_DISABLE_AUTOUPDATER=1` is set in the child environment so update banners cannot
 land on stdout.
 
 Working directory is the worktree. Input is JSON-RPC on stdin, output JSON-RPC on stdout. stderr
 is tracing and is not merged.
 
-`clientCapabilities` is sent empty. Advertising `fs` or `terminal` makes the agent ask Unified Dev to
-read files and run commands; Unified Dev is not that client. Grok has its own tools.
+`clientCapabilities` is sent empty. Advertising `fs` or `terminal` makes the agent ask UplinkDev to
+read files and run commands; UplinkDev is not that client. Grok has its own tools.
 
 ## Handshake
 
@@ -29,7 +29,7 @@ read files and run commands; Unified Dev is not that client. Grok has its own to
 3. Client notifies `initialized`.
 4. Client `session/new` (or `session/resume` with the stored id) with `cwd`, `mcpServers`, and
    `_meta.yoloMode` / `_meta.autoMode` / `_meta.permissionMode`.
-5. Server replies with `sessionId`. Unified Dev stores it as `Session.agentSessionID`.
+5. Server replies with `sessionId`. UplinkDev stores it as `Session.agentSessionID`.
 
 Model and effort after that travel as `session/set_config_option` with
 `value: { "value": "<id>" }`, which is what Grok's own docs show and what a composer chip change
@@ -37,7 +37,7 @@ uses on the next turn without restarting the process.
 
 ## A turn
 
-`session/prompt` is held open until the turn ends. Unified Dev therefore must not wait on it inside
+`session/prompt` is held open until the turn ends. UplinkDev therefore must not wait on it inside
 `send`: the reply is an event, and a two minute timeout would kill a real turn. Updates arrive as
 `session/update` notifications:
 
@@ -79,7 +79,7 @@ to redirect, so asking would read the owner's own login.
 
 ## Accounts
 
-A Grok account is a directory, and every process Unified Dev starts for it, the chat, the quota
+A Grok account is a directory, and every process UplinkDev starts for it, the chat, the quota
 request, the sign-in terminal and the status question, carries that directory in `GROK_HOME`.
 `grok login` there writes its own `auth.json`, and `grok models` there says whether it holds a
 login. `docs/AGENTS-INTEGRATION.md` has what was measured.
@@ -87,14 +87,14 @@ login. `docs/AGENTS-INTEGRATION.md` has what was measured.
 ## Permissions
 
 `session/request_permission` is a server-to-client request. The payload is a tool call plus
-options (`allow_once`, `allow_always`, `reject_once`, `reject_always`). Unified Dev maps those onto its
+options (`allow_once`, `allow_always`, `reject_once`, `reject_always`). UplinkDev maps those onto its
 existing prompt rather than drawing a fourth UI. An option the agent did not list is never
 invented: a missing match is answered as cancelled.
 
 ## MCP
 
-ACP `mcpServers` on `session/new` is additive over `~/.grok/config.toml`. Unified Dev registers
-`unifieddev-workspace-bridge` there as a stdio server, `env` as an array of `{name, value}` objects.
+ACP `mcpServers` on `session/new` is additive over `~/.grok/config.toml`. UplinkDev registers
+`uplinkdev-workspace-bridge` there as a stdio server, `env` as an array of `{name, value}` objects.
 The owner's own client is a separate `grok mcp add --scope user` command, for the same reason
 Claude Code's is `--scope user`.
 

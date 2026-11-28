@@ -22,7 +22,7 @@ public struct PreviewScenarioSeeder: Sendable {
 
     static let author = [
         "-c", "user.name=Preview Scenario",
-        "-c", "user.email=preview@unifieddev.invalid",
+        "-c", "user.email=preview@uplinkdev.invalid",
         "-c", "commit.gpgsign=false",
         "-c", "tag.gpgsign=false",
         "-c", "core.hooksPath=/dev/null",

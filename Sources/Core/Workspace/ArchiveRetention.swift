@@ -97,7 +97,7 @@ public struct ArchiveRetention: Sendable, Hashable {
 
     public static func footer(wouldDelete expired: [ArchivedWorkspaceFootprint]?) -> String {
         let rule = """
-        Permanently deletes archived workspaces, oldest first, when Unified Dev opens and every hour. \
+        Permanently deletes archived workspaces, oldest first, when UplinkDev opens and every hour. \
         Each goes with its chats, notes and review comments and cannot be restored, and if its branch \
         is on no remote that record is the last trace of the work. The size counts what they hold in \
         the database. Nothing archived in the last day is deleted for its size, and if those alone \

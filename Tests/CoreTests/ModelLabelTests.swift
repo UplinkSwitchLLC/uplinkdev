@@ -30,7 +30,7 @@ struct ModelLabelTests {
         #expect(ModelLabel.readable("claude-opus-5-5") == "Opus 5.5")
     }
 
-    @Test("the vendor prefix goes, because inside Unified Dev every model is a Claude model")
+    @Test("the vendor prefix goes, because inside UplinkDev every model is a Claude model")
     func vendorIsDropped() {
         #expect(ModelLabel.readable("claude-haiku-4-5") == "Haiku 4.5")
     }

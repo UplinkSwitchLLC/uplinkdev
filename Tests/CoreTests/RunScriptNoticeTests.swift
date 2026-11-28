@@ -158,7 +158,7 @@ struct RunScriptNoticeTests {
         #expect(RunScriptAutostart.isTimely(isRunningSetup: false, setupState: .skipped, hasSetupScript: true))
     }
 
-    private let file = "/Users/someone/code/maintainly/.unifieddev/settings.toml"
+    private let file = "/Users/someone/code/maintainly/.uplinkdev/settings.toml"
 
     @Test("One skipped entry names the file and says what was wrong")
     func oneIssue() throws {
@@ -167,7 +167,7 @@ struct RunScriptNoticeTests {
             entry: .runScript("seed"), line: 12
         )]
         let notice = try #require(SettingsIssuesNotice.make(issues: issues))
-        #expect(notice.title == "1 entry in .unifieddev/settings.toml was skipped")
+        #expect(notice.title == "1 entry in .uplinkdev/settings.toml was skipped")
         #expect(notice.messages == ["Run script seed was skipped: it has no command."])
         #expect(notice.path == file)
         #expect(notice.line == 12)
@@ -179,7 +179,7 @@ struct RunScriptNoticeTests {
             SettingsIssue(path: file, message: "Problem \($0).", entry: .runScript("s\($0)"))
         }
         let notice = try #require(SettingsIssuesNotice.make(issues: issues))
-        #expect(notice.title == "4 entries in .unifieddev/settings.toml were skipped")
+        #expect(notice.title == "4 entries in .uplinkdev/settings.toml were skipped")
         #expect(notice.messages == ["Problem 1.", "Problem 2.", "And 2 more."])
     }
 
@@ -197,7 +197,7 @@ struct RunScriptNoticeTests {
     func unreadableFile() throws {
         let issues = [SettingsIssue(path: file, message: "Line 3 is not TOML.", entry: .file, line: 3)]
         let notice = try #require(SettingsIssuesNotice.make(issues: issues))
-        #expect(notice.title == ".unifieddev/settings.toml could not be read")
+        #expect(notice.title == ".uplinkdev/settings.toml could not be read")
     }
 
     @Test("No issues is no notice, and different messages are a different notice")

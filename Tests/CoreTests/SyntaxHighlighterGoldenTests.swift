@@ -220,7 +220,7 @@ private let samples: [Language: String] = [
       <!-- a comment -->
       <head>
         <meta charset="utf-8" />
-        <title>Unified Dev</title>
+        <title>UplinkDev</title>
       </head>
       <body class="dark" data-x='1'>
         <p>Hello &amp; welcome</p>
@@ -229,7 +229,7 @@ private let samples: [Language: String] = [
     """,
     .json: """
     {
-      "name": "unifieddev",
+      "name": "uplinkdev",
       "version": "0.3.0",
       "nested": { "a": [1, 2.5, true, false, null] },
       "escaped": "a \\"b\\" c"
@@ -237,7 +237,7 @@ private let samples: [Language: String] = [
     """,
     .yaml: """
     # a comment
-    name: unifieddev
+    name: uplinkdev
     on:
       push:
         branches: [main]
@@ -252,7 +252,7 @@ private let samples: [Language: String] = [
     .toml: """
     # a comment
     [package]
-    name = "unifieddev"
+    name = "uplinkdev"
     version = "0.3.0"
 
     [dependencies]
@@ -277,7 +277,7 @@ private let samples: [Language: String] = [
     set -euo pipefail
 
     # a comment
-    NAME="${1:-unifieddev}"
+    NAME="${1:-uplinkdev}"
     for file in "$@"; do
       if [[ -f "$file" ]]; then
         echo "found $file"
@@ -292,7 +292,7 @@ private let samples: [Language: String] = [
     from things t
     inner join owners o on o.id = t.owner_id
     where t.created_at >= '2024-01-01'
-      and t.name like '%unifieddev%'
+      and t.name like '%uplinkdev%'
     group by t.id
     order by total desc
     limit 10;
@@ -305,7 +305,7 @@ private let samples: [Language: String] = [
 
     <script setup>
     import { ref } from 'vue';
-    const name = ref('unifieddev');
+    const name = ref('uplinkdev');
     </script>
     """,
     .xml: """
@@ -314,7 +314,7 @@ private let samples: [Language: String] = [
     <plist version="1.0">
       <dict>
         <key>CFBundleName</key>
-        <string>Unified Dev</string>
+        <string>UplinkDev</string>
       </dict>
     </plist>
     """,
@@ -368,7 +368,7 @@ private let goldenTokens = #"""
 2|plain:  |comment:<!-- a comment -->
 3|plain:  |operator:<|type:head|operator:>
 4|plain:    |operator:<|type:meta|plain: |attribute:charset|operator:=|string:"utf-8"|plain: |operator:/>
-5|plain:    |operator:<|type:title|operator:>|type:Unified|plain: |type:Dev|operator:</|type:title|operator:>
+5|plain:    |operator:<|type:title|operator:>|type:UplinkDev|operator:</|type:title|operator:>
 6|plain:  |operator:</|type:head|operator:>
 7|plain:  |operator:<|type:body|plain: |keyword:class|operator:=|string:"dark"|plain: |attribute:data|operator:-|attribute:x|operator:=|string:'1'|operator:>
 8|plain:    |operator:<|type:p|operator:>|type:Hello|plain: |operator:&|plain:amp|punctuation:;|plain: |plain:welcome|operator:</|type:p|operator:>
@@ -402,7 +402,7 @@ private let goldenTokens = #"""
 9|punctuation:}
 == json
 0|punctuation:{
-1|plain:  |string:"name"|punctuation::|plain: |string:"unifieddev"|punctuation:,
+1|plain:  |string:"name"|punctuation::|plain: |string:"uplinkdev"|punctuation:,
 2|plain:  |string:"version"|punctuation::|plain: |string:"0.3.0"|punctuation:,
 3|plain:  |string:"nested"|punctuation::|plain: |punctuation:{|plain: |string:"a"|punctuation::|plain: |punctuation:[|number:1|punctuation:,|plain: |number:2.5|punctuation:,|plain: |keyword:true|punctuation:,|plain: |keyword:false|punctuation:,|plain: |constant:null|punctuation:]|plain: |punctuation:},
 4|plain:  |string:"escaped"|punctuation::|plain: |string:"a \"b\" c"
@@ -510,7 +510,7 @@ private let goldenTokens = #"""
 1|keyword:set|plain: |operator:-|plain:euo|plain: |plain:pipefail
 2|
 3|comment:# a comment
-4|type:NAME|operator:=|string:"|variable:${1:-unifieddev}|string:"
+4|type:NAME|operator:=|string:"|variable:${1:-uplinkdev}|string:"
 5|keyword:for|plain: |plain:file|plain: |keyword:in|plain: |string:"$@"|punctuation:;|plain: |keyword:do
 6|plain:  |keyword:if|plain: |punctuation:[[|plain: |operator:-|plain:f|plain: |string:"|variable:$file|string:"|plain: |punctuation:]];|plain: |keyword:then
 7|plain:    |plain:echo|plain: |string:"found |variable:$file|string:"
@@ -524,7 +524,7 @@ private let goldenTokens = #"""
 2|keyword:from|plain: |plain:things|plain: |plain:t
 3|keyword:inner|plain: |keyword:join|plain: |plain:owners|plain: |plain:o|plain: |keyword:on|plain: |plain:o|punctuation:.|plain:id|plain: |operator:=|plain: |plain:t|punctuation:.|plain:owner_id
 4|keyword:where|plain: |plain:t|punctuation:.|plain:created_at|plain: |operator:>=|plain: |string:'2024-01-01'
-5|plain:  |keyword:and|plain: |plain:t|punctuation:.|plain:name|plain: |keyword:like|plain: |string:'%unifieddev%'
+5|plain:  |keyword:and|plain: |plain:t|punctuation:.|plain:name|plain: |keyword:like|plain: |string:'%uplinkdev%'
 6|keyword:group|plain: |keyword:by|plain: |plain:t|punctuation:.|plain:id
 7|keyword:order|plain: |keyword:by|plain: |plain:total|plain: |keyword:desc
 8|keyword:limit|plain: |number:10|punctuation:;
@@ -550,7 +550,7 @@ private let goldenTokens = #"""
 == toml
 0|comment:# a comment
 1|punctuation:[|keyword:package|punctuation:]
-2|attribute:name|plain: |operator:=|plain: |string:"unifieddev"
+2|attribute:name|plain: |operator:=|plain: |string:"uplinkdev"
 3|attribute:version|plain: |operator:=|plain: |string:"0.3.0"
 4|
 5|punctuation:[|plain:dependencies|punctuation:]
@@ -570,7 +570,7 @@ private let goldenTokens = #"""
 4|
 5|operator:<|type:script|plain: |attribute:setup|operator:>
 6|keyword:import|plain: |punctuation:{|plain: |plain:ref|plain: |punctuation:}|plain: |keyword:from|plain: |string:'vue'|punctuation:;
-7|keyword:const|plain: |plain:name|plain: |operator:=|plain: |function:ref|punctuation:(|string:'unifieddev'|punctuation:);
+7|keyword:const|plain: |plain:name|plain: |operator:=|plain: |function:ref|punctuation:(|string:'uplinkdev'|punctuation:);
 8|operator:</|type:script|operator:>
 == xml
 0|operator:<?|attribute:xml|plain: |attribute:version|operator:=|string:"1.0"|plain: |attribute:encoding|operator:=|string:"UTF-8"|operator:?>
@@ -578,12 +578,12 @@ private let goldenTokens = #"""
 2|operator:<|type:plist|plain: |attribute:version|operator:=|string:"1.0"|operator:>
 3|plain:  |operator:<|type:dict|operator:>
 4|plain:    |operator:<|type:key|operator:>|type:CFBundleName|operator:</|type:key|operator:>
-5|plain:    |operator:<|type:string|operator:>|type:Unified|plain: |type:Dev|operator:</|type:string|operator:>
+5|plain:    |operator:<|type:string|operator:>|type:UplinkDev|operator:</|type:string|operator:>
 6|plain:  |operator:</|type:dict|operator:>
 7|operator:</|type:plist|operator:>
 == yaml
 0|comment:# a comment
-1|attribute:name|punctuation::|plain: |plain:unifieddev
+1|attribute:name|punctuation::|plain: |plain:uplinkdev
 2|attribute:on|punctuation::
 3|plain:  |attribute:push|punctuation::
 4|plain:    |attribute:branches|punctuation::|plain: |punctuation:[|plain:main|punctuation:]

@@ -166,7 +166,7 @@ public struct AgentAccountPanel: Sendable, Equatable {
             home: home,
             title: title,
             fields: [Field(label: "Session", value: "Sign-in did not finish")],
-            note: "Unified Dev never added this account, because its sign-in did not finish. The folder is still on this Mac.",
+            note: "UplinkDev never added this account, because its sign-in did not finish. The folder is still on this Mac.",
             offersSignInAgain: false,
             warns: true,
             removal: AgentAccountRemoval.warningForUnfinishedSignIn(named: title, provider: home.provider),
@@ -230,7 +230,7 @@ public struct AgentAccountPanel: Sendable, Equatable {
             sentences.append("This account's folder is no longer on this Mac.")
         }
         if let doubt = standing.isolationDoubt {
-            sentences.append("Unified Dev does not guarantee this account stays separate for \(home.provider.label). \(doubt)")
+            sentences.append("UplinkDev does not guarantee this account stays separate for \(home.provider.label). \(doubt)")
         }
         let warns = !standing.directoryExists || standing.isolationDoubt != nil
         return (sentences.isEmpty ? nil : sentences.joined(separator: " "), warns)

@@ -5,11 +5,11 @@ import Testing
 @Suite("A crew message on its way to an agent", .tags(.persistence), .scratchDirectory)
 struct CrewDeliveryTests {
     private func makeMember(_ store: Store) async throws -> (Workspace, Session) {
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await store.upsert(Workspace(
             repoID: repo.id,
             name: "crew",
-            branch: "unifieddev/crew",
+            branch: "uplinkdev/crew",
             path: TestScratch.unique("worktree"),
             baseBranch: "main"
         ))
@@ -162,11 +162,11 @@ private actor RecordingRunner: SessionRunner {
 @Suite("What stopping a subagent leaves behind", .tags(.persistence), .scratchDirectory)
 struct CrewStopTests {
     private func makeCrew(_ store: Store) async throws -> (Workspace, Session, Session) {
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await store.upsert(Workspace(
             repoID: repo.id,
             name: "crew",
-            branch: "unifieddev/crew",
+            branch: "uplinkdev/crew",
             path: TestScratch.unique("worktree"),
             baseBranch: "main"
         ))

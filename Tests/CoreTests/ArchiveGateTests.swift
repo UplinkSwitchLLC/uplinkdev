@@ -83,7 +83,7 @@ struct ArchiveGateTests {
     private func commit(in worktree: String, message: String) async throws {
         try await Shell.check("git", ["add", "-A"], cwd: worktree)
         try await Shell.check("git", [
-            "-c", "user.email=test@unifieddev.local", "-c", "user.name=Unified Dev Test",
+            "-c", "user.email=test@uplinkdev.local", "-c", "user.name=UplinkDev Test",
             "-c", "commit.gpgsign=false",
             "commit", "-q", "-m", message,
         ], cwd: worktree)
@@ -138,7 +138,7 @@ struct ArchiveGateTests {
         try await Shell.check(
             "git",
             [
-                "-c", "user.email=test@unifieddev.local", "-c", "user.name=Unified Dev Test",
+                "-c", "user.email=test@uplinkdev.local", "-c", "user.name=UplinkDev Test",
                 "-c", "commit.gpgsign=false",
                 "commit", "-q", "-m", "the feature (#7)",
             ],

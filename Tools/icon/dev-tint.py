@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Recolours a copy of the layered icon document so the dev build is unmistakable.
 
-    python3 Tools/icon/dev-tint.py <path to a copy of UnifiedDev.icon>/icon.json [turn]
+    python3 Tools/icon/dev-tint.py <path to a copy of UplinkDev.icon>/icon.json [turn]
 
 `turn` is the fraction of the colour wheel to rotate by. The default carries the
 violet ground to orange; another identity passes its own, far enough from both.
 
 Rewrites that file in place. It is only ever pointed at the detached worktree
-Tools/dev-build.sh builds from, never at Resources/UnifiedDev.icon in the tree.
+Tools/dev-build.sh builds from, never at Resources/UplinkDev.icon in the tree.
 
 Every colour in the icon is an "srgb:r,g,b,a" string in icon.json, written by
 Tools/icon/layers.py. The white layers have no saturation to rotate and stay

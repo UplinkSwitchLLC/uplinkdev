@@ -5,11 +5,11 @@ import Foundation
 @Suite("File mention")
 struct FileMentionTests {
     @Test("a path names a file", arguments: [
-        ".unifieddev/scratch/pr-instructions.md",
-        ".unifieddev/pr-instructions.md",
-        "Sources/UnifiedDev/Views/Transcript/UserTurnRowView.swift",
+        ".uplinkdev/scratch/pr-instructions.md",
+        ".uplinkdev/pr-instructions.md",
+        "Sources/UplinkDev/Views/Transcript/UserTurnRowView.swift",
         "app/Http/Controllers/BeaconController.php",
-        "/Users/freek/dev/code/unifieddev/Package.swift",
+        "/Users/freek/dev/code/uplinkdev/Package.swift",
         "./Tools/house-rules.sh",
         "config/lights.tpl",
     ])
@@ -69,9 +69,9 @@ struct FileMentionTests {
     }
 
     @Test("an address is not a file", arguments: [
-        "https://github.com/akira-io/unifieddev",
+        "https://github.com/akira-io/uplinkdev",
         "http://localhost:3000/index.html",
-        "github.com/akira-io/unifieddev",
+        "github.com/akira-io/uplinkdev",
     ])
     func rejectsAddresses(span: String) {
         #expect(!FileMention.names(span))
@@ -99,7 +99,7 @@ struct FileMentionTests {
         #expect(!FileMention.names(span))
     }
 
-    @Test("the turn Unified Dev sends to open a pull request draws its path as a file")
+    @Test("the turn UplinkDev sends to open a pull request draws its path as a file")
     func splitsThePullRequestTurn() {
         let text = PullRequestInstructions.asking(
             "Create a pull request for this workspace against main.",
@@ -108,7 +108,7 @@ struct FileMentionTests {
 
         #expect(FileMention.segments(in: text) == [
             .text("Create a pull request for this workspace against main.\n\nFollow the instructions in "),
-            .attachment(".unifieddev/scratch/pr-instructions.md"),
+            .attachment(".uplinkdev/scratch/pr-instructions.md"),
             .text("."),
         ])
     }
@@ -131,7 +131,7 @@ struct FileMentionTests {
     }
 
     @Test("the segments put back together are the turn", arguments: [
-        "Follow the instructions in `.unifieddev/scratch/pr-instructions.md`.",
+        "Follow the instructions in `.uplinkdev/scratch/pr-instructions.md`.",
         "`a.md` `b.md``c.md`",
         "an unclosed `backtick and `notes.md` after it",
         "```\nfenced\n```",

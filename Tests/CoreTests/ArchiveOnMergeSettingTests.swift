@@ -5,7 +5,7 @@ import Testing
 @Suite("Archiving a workspace once its pull request merges", .scratchDirectory)
 struct ArchiveOnMergeSettingTests {
     private func makeRepo(_ files: [String: String] = [:]) throws -> String {
-        let root = TestScratch.unique("unifieddev-archive-on-merge")
+        let root = TestScratch.unique("uplinkdev-archive-on-merge")
         try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
@@ -19,7 +19,7 @@ struct ArchiveOnMergeSettingTests {
     }
 
     private func globalFile() -> String {
-        "\(TestScratch.unique("unifieddev-home"))/.unifieddev/settings.toml"
+        "\(TestScratch.unique("uplinkdev-home"))/.uplinkdev/settings.toml"
     }
 
     @Test("it is on when no file says otherwise")
@@ -40,21 +40,21 @@ struct ArchiveOnMergeSettingTests {
         let silent = try makeRepo()
         #expect(!SettingsLoader.load(repo: silent, homePaths: [global]).archiveOnMerge)
 
-        let saysYes = try makeRepo([".unifieddev/settings.toml": "[git]\narchive_on_merge = true\n"])
+        let saysYes = try makeRepo([".uplinkdev/settings.toml": "[git]\narchive_on_merge = true\n"])
         let loaded = SettingsLoader.load(repo: saysYes, homePaths: [global])
         #expect(loaded.archiveOnMerge)
         #expect(loaded.origins[.archiveOnMerge]?.hasPrefix(saysYes) == true)
 
         try GlobalWorkspaceSettings.setArchiveOnMerge(true, in: global)
-        let saysNo = try makeRepo([".unifieddev/settings.toml": "[git]\narchive_on_merge = false\n"])
+        let saysNo = try makeRepo([".uplinkdev/settings.toml": "[git]\narchive_on_merge = false\n"])
         #expect(!SettingsLoader.load(repo: saysNo, homePaths: [global]).archiveOnMerge)
     }
 
     @Test("the local file outranks the shared one")
     func localOutranksShared() throws {
         let repo = try makeRepo([
-            ".unifieddev/settings.toml": "[git]\narchive_on_merge = true\n",
-            ".unifieddev/settings.local.toml": "[git]\narchive_on_merge = false\n",
+            ".uplinkdev/settings.toml": "[git]\narchive_on_merge = true\n",
+            ".uplinkdev/settings.local.toml": "[git]\narchive_on_merge = false\n",
         ])
         #expect(!SettingsLoader.load(repo: repo, homePaths: []).archiveOnMerge)
     }

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum WorkSuggestionWording {
-    public static let gone = "This suggestion is no longer in Unified Dev."
+    public static let gone = "This suggestion is no longer in UplinkDev."
 
     public static let withdrawn = "Withdrawn by the agent"
 
@@ -48,7 +48,7 @@ public enum WorkSuggestionWording {
     }
 
     public static let orchestratorWhy = """
-        This chat sent a message to a project with no orchestrator. Unified Dev does not start one \
+        This chat sent a message to a project with no orchestrator. UplinkDev does not start one \
         without you, so the message waits here.
         """
 
@@ -58,15 +58,15 @@ public enum WorkSuggestionWording {
 
     public static func notARepository(_ path: String) -> String {
         """
-        \(path) is not a git repository, and Unified Dev does not make one from a suggestion. Add it \
+        \(path) is not a git repository, and UplinkDev does not make one from a suggestion. Add it \
         with Add Project, which offers to set it up, and start the work from there.
         """
     }
 
     public static func insideRepository(_ path: String, root: String) -> String {
         """
-        \(path) is a folder inside the repository at \(root), not a repository of its own, and Unified \
-        Dev does not add the repository around it from a suggestion. If that repository is what you \
+        \(path) is a folder inside the repository at \(root), not a repository of its own, and UplinkDev \
+        does not add the repository around it from a suggestion. If that repository is what you \
         meant, add it with Add Project and start the work from there.
         """
     }
@@ -75,10 +75,10 @@ public enum WorkSuggestionWording {
         let reason = switch setup {
         case .hook(let name): "it has an executable git hook, \(name)"
         case .setting(let key): "its own git configuration sets \(key), which is beyond the plain settings git writes itself"
-        case .unreadable(let message): "Unified Dev could not read its git configuration or hooks (\(message))"
+        case .unreadable(let message): "UplinkDev could not read its git configuration or hooks (\(message))"
         }
         return """
-            Unified Dev does not add \(root) as a project from a suggestion, because \(reason). An agent \
+            UplinkDev does not add \(root) as a project from a suggestion, because \(reason). An agent \
             can set that up, so the choice is yours: if you trust this repository, add it yourself with \
             Add Project and start the work from there.
             """
@@ -93,7 +93,7 @@ public enum WorkSuggestionWording {
             """
         case .overAllowance(_, retry: .after(let date)):
             """
-            Unified Dev has started as many workspaces from outside a workspace as it does in \
+            UplinkDev has started as many workspaces from outside a workspace as it does in \
             \(Int(WorkspaceStartAllowance.ownerWindow / 60)) minutes. Try again after \
             \(date.formatted(date: .omitted, time: .shortened)).
             """
@@ -106,8 +106,8 @@ public enum WorkSuggestionWording {
         switch refusal {
         case .rule(.tooMany(let running)):
             """
-            \(running) subagents are already running in this workspace, which is as many as Unified \
-            Dev runs at once. Try again when one of them stops.
+            \(running) subagents are already running in this workspace, which is as many as UplinkDev \
+            runs at once. Try again when one of them stops.
             """
         case .rule(.notAnOrchestrator):
             "This chat is itself a subagent, and a subagent cannot start one. Start it as a new workspace instead."
@@ -118,7 +118,7 @@ public enum WorkSuggestionWording {
         case .noTask:
             "The suggestion has no prompt to give the agent."
         case .unavailable(let message):
-            "Unified Dev could not read this workspace's subagents: \(message)"
+            "UplinkDev could not read this workspace's subagents: \(message)"
         case .refused(let sentence):
             sentence
         }

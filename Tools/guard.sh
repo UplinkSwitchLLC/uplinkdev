@@ -5,8 +5,8 @@
 #
 #   source "$(dirname "$0")/guard.sh"
 #
-# Unified Dev is now developed inside Unified Dev. That makes `Tools/master.sh` genuinely
-# dangerous: it removes `/Applications/UnifiedDev.app` and replaces the bundle, then
+# UplinkDev is now developed inside UplinkDev. That makes `Tools/master.sh` genuinely
+# dangerous: it removes `/Applications/UplinkDev.app` and replaces the bundle, then
 # kills the process running from it. Run from a session that copy is hosting,
 # it ends the agent mid sentence and takes the app the owner is using with it,
 # and the `rm -rf` lands on a bundle whose executable is still mapped.
@@ -17,7 +17,7 @@
 #
 #   ud_hosting_pid   walks the real parent chain from $$ upwards and compares
 #                       each ancestor's executable by absolute path. An agent
-#                       session is a `Process` Unified Dev spawned, so the app is a
+#                       session is a `Process` UplinkDev spawned, so the app is a
 #                       genuine ancestor of the shell this runs in.
 #   ud_hosted_tmux   asks whether $TMUX names the private socket that a given
 #                       database's instance uses. Terminal panes run under a tmux
@@ -36,34 +36,34 @@
 # rather than a default: every other app on his Mac is in the system folder and
 # the per-user one held nothing but this. It was `$HOME/Applications` here, so
 # `master.sh` installed to a path he does not use and this guard protected a
-# bundle nobody was running, which is the worst of both: a second Unified Dev under
+# bundle nobody was running, which is the worst of both: a second UplinkDev under
 # the same bundle id, on the same database, with LaunchServices free to hand a
-# `unifieddev://` link to whichever it liked. The three dev identities below stay in
+# `uplinkdev://` link to whichever it liked. The three dev identities below stay in
 # `~/Applications` on purpose: they are installed by agents rather than by him,
 # and keeping them out of the folder he actually opens is the point of them.
-UD_REAL_APP="/Applications/UnifiedDev.app"
-UD_REAL_DB_DIR="$HOME/Library/Application Support/Unified Dev"
-UD_REAL_DB="$UD_REAL_DB_DIR/unifieddev.sqlite"
-UD_REAL_BUNDLE_ID="io.akira.unifieddev"
+UD_REAL_APP="/Applications/UplinkDev.app"
+UD_REAL_DB_DIR="$HOME/Library/Application Support/UplinkDev"
+UD_REAL_DB="$UD_REAL_DB_DIR/uplinkdev.sqlite"
+UD_REAL_BUNDLE_ID="com.uplinkswitch.uplinkdev"
 
 # The second identity, which is the only thing the dev scripts are allowed to
 # install to or write. Every one of these differs from the pair above, which is
 # what gives the dev copy its own container, its own preferences domain, its own
 # saved window state and its own tmux socket.
-UD_DEV_APP="$HOME/Applications/Unified Dev (Dev).app"
-UD_DEV_DB_DIR="$HOME/Library/Application Support/Unified Dev (Dev)"
-UD_DEV_DB="$UD_DEV_DB_DIR/unifieddev.sqlite"
-UD_DEV_BUNDLE_ID="io.akira.unifieddev.dev"
+UD_DEV_APP="$HOME/Applications/UplinkDev (Dev).app"
+UD_DEV_DB_DIR="$HOME/Library/Application Support/UplinkDev (Dev)"
+UD_DEV_DB="$UD_DEV_DB_DIR/uplinkdev.sqlite"
+UD_DEV_BUNDLE_ID="com.uplinkswitch.uplinkdev.dev"
 
 # The third identity, for trying a feature out beside the other two. Same
 # separation as the dev copy and for the same reasons: its own container, its own
 # preferences domain, its own tmux socket, its own URL scheme. It exists because
 # a feature that changes what a workspace IS wants a copy of its own to be wrong
 # in, without taking the dev copy's data with it.
-UD_SUB_APP="$HOME/Applications/Unified Dev Subagents.app"
-UD_SUB_DB_DIR="$HOME/Library/Application Support/Unified Dev Subagents"
-UD_SUB_DB="$UD_SUB_DB_DIR/unifieddev.sqlite"
-UD_SUB_BUNDLE_ID="io.akira.unifieddev.subagents"
+UD_SUB_APP="$HOME/Applications/UplinkDev Subagents.app"
+UD_SUB_DB_DIR="$HOME/Library/Application Support/UplinkDev Subagents"
+UD_SUB_DB="$UD_SUB_DB_DIR/uplinkdev.sqlite"
+UD_SUB_BUNDLE_ID="com.uplinkswitch.uplinkdev.subagents"
 
 # Where a detached dev copy's worktrees are said to be. See Tools/dev-db.sh for
 # why the copied rows are pointed here rather than left on the real ones.
@@ -74,7 +74,7 @@ UD_SUB_BUNDLE_ID="io.akira.unifieddev.subagents"
 # missing directory. Nothing is ever written here, so there is nothing for
 # Spotlight to walk and nothing the suffix would buy, and a name that matched the
 # real root would read as somewhere worktrees actually go.
-UD_DEV_WORKSPACES_ROOT="$HOME/unifieddev-dev/workspaces"
+UD_DEV_WORKSPACES_ROOT="$HOME/uplinkdev-dev/workspaces"
 
 # The private tmux socket an instance holding this database uses.
 #
@@ -88,14 +88,14 @@ h = 2166136261
 for b in sys.argv[1].encode("utf-8"):
     h ^= b
     h = (h * 16777619) & 0xFFFFFFFF
-print("unifieddev-%08x" % h)
+print("uplinkdev-%08x" % h)
 ' "$1"
 }
 
 # The pid of the nearest ancestor running the given executable, or nothing.
 #
 # `ps -o comm=` answers with the absolute path of the executable, so a copy at
-# /Applications/UnifiedDev.app is told apart from ~/Applications/Unified Dev (Dev).app and
+# /Applications/UplinkDev.app is told apart from ~/Applications/UplinkDev (Dev).app and
 # from a debug build in .build without any name matching.
 ud_hosting_pid() {
   local target="$1" pid=$$ exe parent
@@ -122,7 +122,7 @@ ud_hosted_tmux() {
 # Every pid running the executable inside the given app bundle. Used to report
 # what is running, never to kill anything by pattern.
 ud_app_pids() {
-  local target="$1/Contents/MacOS/UnifiedDev" pid exe
+  local target="$1/Contents/MacOS/UplinkDev" pid exe
   ps -axo pid=,comm= | while read -r pid exe; do
     [[ "$exe" == "$target" ]] && print -r -- "$pid"
   done
@@ -139,7 +139,7 @@ ud_app_pids() {
 ud_refuse_if_own_host() {
   local app="$1" db="$2" pid reason=""
 
-  if pid="$(ud_hosting_pid "$app/Contents/MacOS/UnifiedDev")"; then
+  if pid="$(ud_hosting_pid "$app/Contents/MacOS/UplinkDev")"; then
     reason="pid $pid is running $app and is an ancestor of this shell (pid $$)"
   elif ud_hosted_tmux "$db"; then
     reason="this shell is a terminal pane of $app, on tmux socket ${TMUX%%,*}"
@@ -154,7 +154,7 @@ ud_refuse_if_own_host() {
 
     Replacing that bundle removes files out from under a running process and
     killing it ends this session. Either run this from a terminal outside
-    Unified Dev, or build the second identity instead, which cannot touch the copy
+    UplinkDev, or build the second identity instead, which cannot touch the copy
     the owner is using:
 
       make dev
@@ -212,7 +212,7 @@ ud_preview_problem() {
     print -r -- "the bundle id '$id' was not derived from this worktree, ${worktree:t}"
     return
   fi
-  if [[ "${UD_PREVIEW[bridge_server]:-}" != "unified-dev-io-akira-unifieddev-dev-$slug" ]]; then
+  if [[ "${UD_PREVIEW[bridge_server]:-}" != "uplinkdev-com-uplinkswitch-uplinkdev-dev-$slug" ]]; then
     print -r -- "the bridge server name '${UD_PREVIEW[bridge_server]:-}' is not this preview's"
     return
   fi

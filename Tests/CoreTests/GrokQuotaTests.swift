@@ -185,12 +185,12 @@ struct GrokQuotaTests {
 
     @Test("a preview with no Grok account of its own never asks under the owner's login")
     func aPreviewDoesNotReadTheOwnersLogin() async {
-        let preview = "io.akira.unifieddev.dev.gulf-of-gonave"
+        let preview = "com.uplinkswitch.uplinkdev.dev.gulf-of-gonave"
         let own = await GrokQuotaSource(executable: "sh", bundleIdentifier: preview).standing()
         let chosen = await GrokQuotaSource(
             executable: "sh", account: LaunchAccountFixture.workGrok, bundleIdentifier: preview
         ).standing()
-        let installed = await GrokQuotaSource(executable: "sh", bundleIdentifier: "io.akira.unifieddev").standing()
+        let installed = await GrokQuotaSource(executable: "sh", bundleIdentifier: "com.uplinkswitch.uplinkdev").standing()
 
         #expect(!own.isInstalled)
         #expect(chosen.isInstalled)

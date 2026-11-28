@@ -1,11 +1,11 @@
 ---
-name: unifieddev-dev-build
-description: Build and test Unified Dev (Dev) locally, using current edits for everyday development or a committed revision for release-mode checks. Use when asked to create, update, or run a dev version of Unified Dev.
+name: uplinkdev-dev-build
+description: Build and test UplinkDev (Dev) locally, using current edits for everyday development or a committed revision for release-mode checks. Use when asked to create, update, or run a dev version of UplinkDev.
 ---
 
-# Build Unified Dev (Dev)
+# Build UplinkDev (Dev)
 
-Run commands from the Unified Dev repository root. Read `CLAUDE.md` for app isolation rules and
+Run commands from the UplinkDev repository root. Read `CLAUDE.md` for app isolation rules and
 `Tools/dev-build.sh` when diagnosing the build.
 
 ## Choose the build
@@ -26,9 +26,9 @@ reuse unchanged sources. It keeps normal assets and App Intents metadata.
 | Build this worktree's own preview app, to show a pull request | `./Tools/dev-build.sh --preview --label "<session title>"` |
 | Remove that preview, its data, its scratch repositories and its build cache | `make preview-clean` |
 
-**Both modes install the same `~/Applications/Unified Dev (Dev).app` and use the same existing dev data.**
+**Both modes install the same `~/Applications/UplinkDev (Dev).app` and use the same existing dev data.**
 They are debug and release builds of one dev app, not two separate apps or databases. Installing
-either replaces the previous dev build. Production Unified Dev can keep running alongside it.
+either replaces the previous dev build. Production UplinkDev can keep running alongside it.
 
 Release mode builds a committed revision in a detached worktree and excludes uncommitted edits.
 Use it when the requested check needs a specific commit or release optimisation. Do not commit
@@ -38,7 +38,7 @@ changes merely to try them locally. Fast mode cannot be combined with a revision
 
 1. Check `git status --short` and choose the mode above. For agent verification, prefer
    `--fast --no-install` unless installation is part of the task. This also allows building from a
-   session hosted by Unified Dev (Dev) without replacing its app.
+   session hosted by UplinkDev (Dev) without replacing its app.
 2. The Mac needs Xcode 26 or later selected, Swift 6.2, macOS 26 and Python 3. Check
    `xcode-select -p` and `xcrun swift --version` when setup is uncertain. Signing is ad hoc by default;
    no release certificate or notarisation credentials are needed. Running App Intents through
@@ -47,13 +47,13 @@ changes merely to try them locally. Fast mode cannot be combined with a revision
    `make dev` both quit and relaunch the dev copy. `--no-launch` still replaces the installed bundle;
    an already running copy does not switch to the new code until restarted.
 4. Verify the bundle at the path printed by the script. With `--no-install`, use that build path;
-   otherwise use `~/Applications/Unified Dev (Dev).app`. Check its `Contents/Info.plist` and signature:
-   - `CFBundleIdentifier` is `io.akira.unifieddev.dev`.
+   otherwise use `~/Applications/UplinkDev (Dev).app`. Check its `Contents/Info.plist` and signature:
+   - `CFBundleIdentifier` is `com.uplinkswitch.uplinkdev.dev`.
    - `MasterCommit` is the selected short commit hash, with `-working` appended in fast mode.
      This suffix identifies a build of current files; it does not identify their exact contents.
-   - `LSEnvironment:UD_DB_PATH` points under `~/Library/Application Support/Unified Dev (Dev)/`.
+   - `LSEnvironment:UD_DB_PATH` points under `~/Library/Application Support/UplinkDev (Dev)/`.
    - `codesign --verify --deep --strict <app-path>` passes.
-5. When opening the installed app, use LaunchServices: `open -g "$HOME/Applications/Unified Dev (Dev).app"`.
+5. When opening the installed app, use LaunchServices: `open -g "$HOME/Applications/UplinkDev (Dev).app"`.
    Do not run its executable directly. Opening an already running app does not reload its code.
 
 Report the mode, whether the build was installed or launched, and any verification limits. Run
@@ -63,7 +63,7 @@ prove the app compiles.
 ## Worktree previews
 
 A preview is a separate app per worktree: `.build/preview/UD #<issue>.app`, bundle id
-`io.akira.unifieddev.dev.<slug>`, database and workspaces inside `.build/preview`. It is never
+`com.uplinkswitch.uplinkdev.dev.<slug>`, database and workspaces inside `.build/preview`. It is never
 launched by the script. Hand the owner the command it prints, with a scenario when the test needs
 state, and a numbered list of what to look at:
 
@@ -81,14 +81,14 @@ or `make app` to obtain an isolated dev app: they retain the production identity
 dev data; copying production data with `make dev-db` is optional and replaces dev data, so only
 use it when requested.
 
-Do not bypass `Tools/guard.sh`. If installation is refused because Unified Dev (Dev) hosts this session,
+Do not bypass `Tools/guard.sh`. If installation is refused because UplinkDev (Dev) hosts this session,
 use `--no-install` for verification or install from an external terminal. Every mode of
 `Tools/dev-build.sh` compiles under the machine wide reservation in the main checkout's
 `.claude/preview.lock`, and waits for it. Run only
 one dev installation at a time because both dev modes share the destination. Fast mode also locks its cache per checkout;
-release mode shares `/tmp/unifieddev-dev-src` and `/tmp/unifieddev-dev-build` across checkouts.
+release mode shares `/tmp/uplinkdev-dev-src` and `/tmp/uplinkdev-dev-build` across checkouts.
 
 On failure, read the log path printed by the script. Fast mode uses
-`/tmp/unifieddev-dev-fast-<checkout-hash>/build.log`; release mode uses `/tmp/unifieddev-dev-build.log`.
+`/tmp/uplinkdev-dev-fast-<checkout-hash>/build.log`; release mode uses `/tmp/uplinkdev-dev-build.log`.
 Compilation and signing finish before installation, so failure in either leaves the previous
 installed app in place. Report the actual failure stage.

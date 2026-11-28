@@ -12,7 +12,7 @@ public enum AgentAccountOffer: Sendable, Equatable {
         guard AgentAccountLiveness.canAsk(about: provider) else {
             return refusal(
                 provider,
-                "Unified Dev cannot ask \(provider.label) whether a directory holds a login of its own."
+                "UplinkDev cannot ask \(provider.label) whether a directory holds a login of its own."
             )
         }
         return .available
@@ -23,6 +23,6 @@ public enum AgentAccountOffer: Sendable, Equatable {
     }
 
     private static func refusal(_ provider: AgentKind, _ because: String) -> AgentAccountOffer {
-        .unavailable(reason: "Unified Dev cannot add another \(provider.label) account. \(because)")
+        .unavailable(reason: "UplinkDev cannot add another \(provider.label) account. \(because)")
     }
 }

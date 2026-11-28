@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 public enum UpdateInstaller {
-    public static let appName = "UnifiedDev.app"
+    public static let appName = "UplinkDev.app"
 
     public static let reopenCommand = "/usr/bin/open"
 
@@ -30,11 +30,11 @@ public enum UpdateInstaller {
             case .missingApp: "The download does not contain \(appName)."
             case .versionMismatch(let expected, let actual):
                 "The download says it is version \(actual ?? "unknown"), not \(expected)."
-            case .signature(let reason): "The download is not signed as this copy of Unified Dev is: \(reason)"
+            case .signature(let reason): "The download is not signed as this copy of UplinkDev is: \(reason)"
             case .notNotarised(let reason): "The download is not notarised by Apple: \(reason)"
-            case .notWritable(let path): "Unified Dev cannot replace itself at \(path). Install the update from the release page."
+            case .notWritable(let path): "UplinkDev cannot replace itself at \(path). Install the update from the release page."
             case .translocated:
-                "Unified Dev is running from a temporary location macOS gave it. Move it to the Applications folder, open it from there, and check again."
+                "UplinkDev is running from a temporary location macOS gave it. Move it to the Applications folder, open it from there, and check again."
             }
         }
     }
@@ -153,7 +153,7 @@ public enum UpdateInstaller {
       waited=$(( waited + 1 ))
       /bin/sleep 0.2
     done
-    incoming=$(/usr/bin/mktemp -d "${target:h}/.UnifiedDev-update.XXXXXX") || { "$reopen" "$target"; exit 1; }
+    incoming=$(/usr/bin/mktemp -d "${target:h}/.UplinkDev-update.XXXXXX") || { "$reopen" "$target"; exit 1; }
     fail() { print -r -- "$1"; /bin/rm -rf "$incoming"; "$reopen" "$target"; exit 1; }
     /usr/bin/ditto "$staged" "$incoming/new.app" || fail "the update could not be copied beside $target"
     /usr/bin/codesign --verify --deep --strict "-R=$requirement" "$incoming/new.app" || fail "the copied update failed its signature check"
@@ -186,7 +186,7 @@ public enum UpdateInstaller {
         processID: Int32, replacement: Replacement, reopen: String = reopenCommand
     ) -> [String] {
         [
-            "-f", "-c", replacementScript, "unifieddev-update",
+            "-f", "-c", replacementScript, "uplinkdev-update",
             String(processID), replacement.staged.path, replacement.target.path,
             replacement.requirement, reopen, replacement.log.path,
         ]

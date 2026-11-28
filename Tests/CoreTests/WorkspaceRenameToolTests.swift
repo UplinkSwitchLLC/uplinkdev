@@ -13,9 +13,9 @@ struct WorkspaceRenameToolTests {
     }
 
     private func seed(_ store: Store, named name: String = "test") async throws -> Workspace {
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         return try await store.upsert(Workspace(
-            repoID: repo.id, name: name, branch: "unifieddev/redesign",
+            repoID: repo.id, name: name, branch: "uplinkdev/redesign",
             path: TestScratch.unique("worktree"), baseBranch: "main"
         ))
     }
@@ -33,14 +33,14 @@ struct WorkspaceRenameToolTests {
         #expect(toolbox.tools(for: .owner).map(\.name) == ["workspace_rename"])
     }
 
-    @Test("it is served by a Unified Dev with no app behind it, because a name is one column of one row")
+    @Test("it is served by a UplinkDev with no app behind it, because a name is one column of one row")
     func isInTheStandardToolbox() {
         let names = BridgeToolbox.standard.tools(for: .workspace).map(\.name)
         #expect(names.contains("workspace_rename"))
         #expect(BridgeToolbox.standard.tools(for: .owner).map(\.name).contains("workspace_rename"))
     }
 
-    @Test("Unified Dev answers its own permission question about it")
+    @Test("UplinkDev answers its own permission question about it")
     func selfApproved() {
         #expect(BridgeToolApproval.isSelfApproved(
             toolName: "\(BridgeToolApproval.toolPrefix)workspace_rename"
@@ -109,7 +109,7 @@ struct WorkspaceRenameToolTests {
         #expect(json["previous_name"]?.stringValue == "test")
         #expect(json["workspace_id"]?.stringValue == workspace.id.rawValue)
         #expect(json["renamed"]?.boolValue == true)
-        #expect(json["branch"]?.stringValue == "unifieddev/redesign")
+        #expect(json["branch"]?.stringValue == "uplinkdev/redesign")
     }
 
     @Test("a workspace agent naming one it did not start is refused rather than having the argument ignored")
@@ -148,7 +148,7 @@ struct WorkspaceRenameToolTests {
         #expect(try await store.workspace(id: startedByThem.id)?.name == "their helper")
     }
 
-    @Test("a token whose workspace is no longer in Unified Dev is told that, not told to try again")
+    @Test("a token whose workspace is no longer in UplinkDev is told that, not told to try again")
     func parentWhoseRowHasGone() async throws {
         let store = try makeTestStore("rename-nowhere")
         _ = try await seed(store)
@@ -160,7 +160,7 @@ struct WorkspaceRenameToolTests {
         )
 
         #expect(result.isError)
-        #expect(result.text.contains("no longer in Unified Dev"))
+        #expect(result.text.contains("no longer in UplinkDev"))
     }
 
     @Test("the owner must say which, because it is sitting in none")
@@ -313,7 +313,7 @@ struct WorkspaceRenameToolTests {
         #expect(stored.changedFiles == 3)
         #expect(stored.unread)
         #expect(stored.pinned)
-        #expect(stored.branch == "unifieddev/redesign")
+        #expect(stored.branch == "uplinkdev/redesign")
         #expect(stored.path == workspace.path)
     }
 
@@ -336,7 +336,7 @@ struct WorkspaceRenameToolTests {
 
     @Test("the lookup takes an id in any case, a name in any case, and refuses a shared name")
     func theLookup() {
-        let repo = Repo(name: "unifieddev", path: "/tmp/unifieddev")
+        let repo = Repo(name: "uplinkdev", path: "/tmp/uplinkdev")
         let first = Workspace(
             repoID: repo.id, name: "App redesign", branch: "b1", path: "/p1", baseBranch: "main"
         )

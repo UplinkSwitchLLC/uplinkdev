@@ -249,7 +249,7 @@ struct StoreTests {
 
     @Test("survives a reopen")
     func survivesReopen() async throws {
-        let path = TestScratch.unique("unifieddev-persist") + ".sqlite"
+        let path = TestScratch.unique("uplinkdev-persist") + ".sqlite"
         let first = try Store(path: path)
         try await first.upsert(Repo(name: "persisted", path: "/tmp/p"))
 

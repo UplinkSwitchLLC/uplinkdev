@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DocumentPreview {
-    public static let scheme = "unified-dev-preview"
+    public static let scheme = "uplinkdev-preview"
     static let host = "worktree"
 
     public static let withheldNames: Set<String> = [".git", ".claude", ".ssh"]

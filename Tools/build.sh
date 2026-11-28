@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds Unified Dev and assembles a launchable .app bundle.
+# Builds UplinkDev and assembles a launchable .app bundle.
 #
 #   ./Tools/build.sh            debug build
 #   ./Tools/build.sh -r         release build
@@ -25,7 +25,7 @@ while (( $# )); do
 done
 
 echo "==> swift build -c $CONFIG"
-swift build -c "$CONFIG" "${BUILD_ARGS[@]}" --product UnifiedDev
+swift build -c "$CONFIG" "${BUILD_ARGS[@]}" --product UplinkDev
 # The MCP stdio shim an agent CLI launches. A separate invocation because --product names one
 # product, and a separate binary because that is what an MCP server registration can point at: the
 # CLI spawns it, it forwards to the app over a unix socket, and the app answers. See BridgeShim.
@@ -34,12 +34,12 @@ swift build -c "$CONFIG" "${BUILD_ARGS[@]}" --product bridge
 swift build -c "$CONFIG" "${BUILD_ARGS[@]}" --product sleep-helper
 
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
-APP="$BIN_DIR/UnifiedDev.app"
+APP="$BIN_DIR/UplinkDev.app"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp "$BIN_DIR/UnifiedDev" "$APP/Contents/MacOS/UnifiedDev"
+cp "$BIN_DIR/UplinkDev" "$APP/Contents/MacOS/UplinkDev"
 # Beside the app's own executable, which is where BridgeRegistration.shimPath looks for it. A
 # bundle without it is not broken: every chat simply has no bridge tools, which is what every chat
 # had before the bridge existed.
@@ -48,7 +48,7 @@ cp "$BIN_DIR/bridge" "$APP/Contents/MacOS/bridge"
 # points back at the executable beside it. Both are signed by the pass at the foot of this file.
 cp "$BIN_DIR/sleep-helper" "$APP/Contents/MacOS/sleep-helper"
 mkdir -p "$APP/Contents/Library/LaunchDaemons"
-cp Resources/io.akira.unifieddev.sleep.plist "$APP/Contents/Library/LaunchDaemons/"
+cp Resources/com.uplinkswitch.uplinkdev.sleep.plist "$APP/Contents/Library/LaunchDaemons/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 plist_set() {
@@ -118,7 +118,7 @@ spm_scratch_containing() {
 
 zsh Tools/package-licences.sh "$APP" "$(spm_scratch_containing checkouts)/checkouts"
 
-# The accent Unified Dev hands to AppKit for Multicolor, checked against the one the contrast rules
+# The accent UplinkDev hands to AppKit for Multicolor, checked against the one the contrast rules
 # measure for Multicolor.
 #
 # The app follows the system accent, and AppKit only reads the AccentColor set when the system is on
@@ -185,7 +185,7 @@ verify_accent_matches_palette
 
 # macOS 26 draws an app icon from a layered Icon Composer document rather than from a flat bitmap:
 # the glass, the shadow and the specular pass belong to the system and are applied live to the
-# layers. Resources/UnifiedDev.icon is that document. actool compiles it into an Assets.car, which the
+# layers. Resources/UplinkDev.icon is that document. actool compiles it into an Assets.car, which the
 # system finds through CFBundleIconName in Info.plist. It is now the only icon in the bundle: the
 # floor is macOS 26 and there is no system left that would draw a flat one. Tools/icon/layers.py
 # writes it.
@@ -200,7 +200,7 @@ verify_accent_matches_palette
 # with no icon at all, and no accent set either: on Multicolor the app then draws in the system's
 # default blue. That is loud enough to notice and cheaper than failing the build.
 compile_asset_catalogue() {
-  local iconName=UnifiedDev deployment
+  local iconName=UplinkDev deployment
   local -a inputs
   [[ -d "Resources/$iconName.icon" ]] && inputs+=("$PWD/Resources/$iconName.icon")
   [[ -d "Resources/Assets.xcassets" ]] && inputs+=("$PWD/Resources/Assets.xcassets")
@@ -257,8 +257,8 @@ for lib in "$BIN_DIR"/*.dylib(N); do
   cp "$lib" "$APP/Contents/MacOS/"
 done
 
-if [[ -d "$BIN_DIR/UnifiedDev_UnifiedDev.bundle" ]]; then
-  cp -R "$BIN_DIR/UnifiedDev_UnifiedDev.bundle" "$APP/Contents/Resources/"
+if [[ -d "$BIN_DIR/UplinkDev_UplinkDev.bundle" ]]; then
+  cp -R "$BIN_DIR/UplinkDev_UplinkDev.bundle" "$APP/Contents/Resources/"
 fi
 
 # App Intents. Shortcuts and Spotlight do not read the binary: they read a Metadata.appintents
@@ -287,10 +287,10 @@ emit_app_intents_metadata() {
   sdk="$(xcrun --sdk macosx --show-sdk-path)"
   deployment="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' Resources/Info.plist)"
   triple="$(uname -m)-apple-macos$deployment"
-  sources="$BIN_DIR/UnifiedDev.appintents.sources"
-  constvalues="$BIN_DIR/UnifiedDev.swiftconstvalues"
+  sources="$BIN_DIR/UplinkDev.appintents.sources"
+  constvalues="$BIN_DIR/UplinkDev.swiftconstvalues"
 
-  find Sources/UnifiedDev -name '*.swift' > "$sources"
+  find Sources/UplinkDev -name '*.swift' > "$sources"
 
   # Beside the binary on the old SwiftPM layout. The Xcode build system does not write it
   # there, and failing the whole bundle over missing Shortcuts metadata is worse than an
@@ -302,11 +302,11 @@ emit_app_intents_metadata() {
 
   # The frontend wants a bare array of protocol names. The file Xcode ships wraps the same list in
   # an object, which it rejects as malformed.
-  local protocolList="$BIN_DIR/UnifiedDev.appintents.protocols.json"
+  local protocolList="$BIN_DIR/UplinkDev.appintents.protocols.json"
   /usr/bin/python3 -c "import json,sys; json.dump(json.load(open(sys.argv[1]))['constValueProtocols'], open(sys.argv[2],'w'))" \
     "$protocols" "$protocolList"
 
-  # Worktrees take their package identity from their directory, which is not always "unifieddev".
+  # Worktrees take their package identity from their directory, which is not always "uplinkdev".
   # Reuse the actual compiler argument so this pass treats Core's identifiers as ours too.
   local package_name
   package_name="$(python3 - "$BIN_DIR/description.json" <<'PY'
@@ -315,14 +315,14 @@ import sys
 
 with open(sys.argv[1]) as handle:
     commands = json.load(handle)['swiftCommands']
-command = next(value for value in commands.values() if value.get('moduleName') == 'UnifiedDev')
+command = next(value for value in commands.values() if value.get('moduleName') == 'UplinkDev')
 arguments = command['otherArguments']
 print(arguments[arguments.index('-package-name') + 1])
 PY
 )"
 
   swiftc -typecheck -wmo \
-    -module-name UnifiedDev \
+    -module-name UplinkDev \
     -package-name "$package_name" \
     -swift-version 6 \
     -target "$triple" \
@@ -333,19 +333,19 @@ PY
     -Xfrontend -const-gather-protocols-file -Xfrontend "$protocolList" \
     "@$sources"
 
-  echo "$constvalues" > "$BIN_DIR/UnifiedDev.appintents.constvalues"
+  echo "$constvalues" > "$BIN_DIR/UplinkDev.appintents.constvalues"
 
   "$processor" \
     --output "$APP/Contents/Resources" \
     --toolchain-dir "$toolchain" \
-    --module-name UnifiedDev \
+    --module-name UplinkDev \
     --sdk-root "$sdk" \
     --xcode-version "$(xcodebuild -version 2>/dev/null | tail -1 | awk '{print $3}')" \
     --platform-family macOS \
     --deployment-target "$deployment" \
     --target-triple "$triple" \
     --source-file-list "$sources" \
-    --swift-const-vals-list "$BIN_DIR/UnifiedDev.appintents.constvalues" \
+    --swift-const-vals-list "$BIN_DIR/UplinkDev.appintents.constvalues" \
     --force >/dev/null
 }
 

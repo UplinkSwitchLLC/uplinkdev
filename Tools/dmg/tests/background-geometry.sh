@@ -48,7 +48,7 @@ def valued(name):
 
 
 icon_size = valued('icon_size')
-app_x, app_y = located('UnifiedDev.app')
+app_x, app_y = located('UplinkDev.app')
 applications_x, applications_y = located('Applications')
 
 source = open('Tools/dmg/background.html').read()

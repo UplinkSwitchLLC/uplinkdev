@@ -91,7 +91,7 @@ public enum MergeInstructions {
       instead.
     - Leave the worktree where it is. Do not delete the local branch, do not remove or move the
       worktree, and do not check out anything else. This worktree stays where it is, on the branch
-      it is on, and Unified Dev archives it separately when the person asks.
+      it is on, and UplinkDev archives it separately when the person asks.
     - Commit and push nothing but the resolution of a refusal and the branch deletion above.
       Work GitHub has not got was the reader's decision before pressing the button, not a thing to
       fix. If the merge went through with such work still here, say in one line that it was left

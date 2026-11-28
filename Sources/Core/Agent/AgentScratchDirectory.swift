@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AgentScratchDirectory {
-    public static let folderName = "unifieddev-agent-scratch"
+    public static let folderName = "uplinkdev-agent-scratch"
 
     public static func path(in base: String) -> String {
         (base as NSString).appendingPathComponent(folderName)

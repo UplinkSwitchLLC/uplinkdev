@@ -55,7 +55,7 @@ struct KnownHostsTests {
 
     @Test("trusting appends the confirmed lines once, creating a private file when there was none")
     func trustAppendsOnce() throws {
-        let file = URL(fileURLWithPath: TestScratch.unique("unifieddev-ssh")).appending(path: "known_hosts")
+        let file = URL(fileURLWithPath: TestScratch.unique("uplinkdev-ssh")).appending(path: "known_hosts")
         let offer = KnownHostOffer(host: "ssh.bitbucket.org", lines: KnownHosts.keyLines(in: Self.scanned), fingerprints: [])
 
         try KnownHosts.trust(offer, in: file)
@@ -69,7 +69,7 @@ struct KnownHostsTests {
 
     @Test("an existing file keeps what it had, even with no newline at its end")
     func trustKeepsExisting() throws {
-        let folder = URL(fileURLWithPath: TestScratch.unique("unifieddev-ssh"), isDirectory: true)
+        let folder = URL(fileURLWithPath: TestScratch.unique("uplinkdev-ssh"), isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: "known_hosts")
         try "github.com ssh-ed25519 AAAA".write(to: file, atomically: true, encoding: .utf8)
@@ -93,7 +93,7 @@ struct KnownHostsTests {
 
     @Test("a host this Mac already records is never offered, because a mismatch there is a changed key")
     func recordedHostIsNotOffered() async throws {
-        let folder = URL(fileURLWithPath: TestScratch.unique("unifieddev-ssh"), isDirectory: true)
+        let folder = URL(fileURLWithPath: TestScratch.unique("uplinkdev-ssh"), isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: "known_hosts")
         try "git.example.invalid \(Self.scanned.split(separator: "\n")[1].split(separator: " ", maxSplits: 1)[1])\n"
@@ -142,7 +142,7 @@ struct KnownHostsTests {
 
     @Test("a known_hosts that is not utf-8 and lacks a final newline keeps its last line whole")
     func appendsAfterAnUnterminatedLine() throws {
-        let folder = URL(fileURLWithPath: TestScratch.unique("unifieddev-ssh"), isDirectory: true)
+        let folder = URL(fileURLWithPath: TestScratch.unique("uplinkdev-ssh"), isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: "known_hosts")
         try (Data("old.example ssh-ed25519 AAAA ".utf8) + Data([0xFF, 0xFE])).write(to: file)

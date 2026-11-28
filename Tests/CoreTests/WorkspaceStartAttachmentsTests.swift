@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Attachments staged before the worktree existed", .scratchDirectory)
 struct WorkspaceStartAttachmentsTests {
-    private let file = ".unifieddev/attachments/9JVKW4/shot.png"
+    private let file = ".uplinkdev/attachments/9JVKW4/shot.png"
 
     private var draft: String {
         AttachmentDraft.inserting(file, into: "investigate this problem", at: 24).text

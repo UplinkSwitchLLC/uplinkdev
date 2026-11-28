@@ -6,25 +6,25 @@ import Testing
 struct OpenURLArgumentTests {
     @Test("a properly encoded link is passed through byte for byte")
     func encodedLinkIsUntouched() {
-        let argument = "unifieddev://prompt=fix%20the%20bug&path=/tmp/x"
+        let argument = "uplinkdev://prompt=fix%20the%20bug&path=/tmp/x"
         #expect(OpenURLArgument.url(from: argument)?.absoluteString == argument)
     }
 
     @Test("a colon in the prompt no longer loses the whole link")
     func colonSurvives() throws {
         let url = try #require(
-            OpenURLArgument.url(from: "unifieddev://prompt=fix: the bug&path=/tmp/x")
+            OpenURLArgument.url(from: "uplinkdev://prompt=fix: the bug&path=/tmp/x")
         )
-        #expect(url.scheme == "unifieddev")
-        #expect(url.absoluteString == "unifieddev://prompt=fix%3A%20the%20bug&path=%2Ftmp%2Fx")
+        #expect(url.scheme == "uplinkdev")
+        #expect(url.absoluteString == "uplinkdev://prompt=fix%3A%20the%20bug&path=%2Ftmp%2Fx")
     }
 
     @Test("a repaired prompt decodes back to exactly what was typed")
     func repairedPromptRoundTrips() throws {
         let typed = "fix: the bug, 100% of the time + tests"
-        let url = try #require(OpenURLArgument.url(from: "unifieddev://prompt=\(typed)&path=/tmp/x"))
+        let url = try #require(OpenURLArgument.url(from: "uplinkdev://prompt=\(typed)&path=/tmp/x"))
 
-        let payload = url.absoluteString.replacing("unifieddev://", with: "")
+        let payload = url.absoluteString.replacing("uplinkdev://", with: "")
         let pairs = payload.split(separator: "&").map {
             $0.split(separator: "=", maxSplits: 1).map(String.init)
         }
@@ -35,9 +35,9 @@ struct OpenURLArgumentTests {
     @Test("the pair structure is kept, so the path stays its own value")
     func pairsAreKept() throws {
         let url = try #require(
-            OpenURLArgument.url(from: "unifieddev://prompt=do the thing&path=/Users/x/dev/repo")
+            OpenURLArgument.url(from: "uplinkdev://prompt=do the thing&path=/Users/x/dev/repo")
         )
-        let payload = url.absoluteString.replacing("unifieddev://", with: "")
+        let payload = url.absoluteString.replacing("uplinkdev://", with: "")
         let keys = payload.split(separator: "&").map { String($0.split(separator: "=")[0]) }
         #expect(keys == ["prompt", "path"])
     }
@@ -49,9 +49,9 @@ struct OpenURLArgumentTests {
         #expect(OpenURLArgument.url(from: argument) == nil)
     }
 
-    @Test("the dev scheme repairs under its own name, not under unifieddev's")
+    @Test("the dev scheme repairs under its own name, not under uplinkdev's")
     func otherSchemesRepairToo() throws {
-        let url = try #require(OpenURLArgument.url(from: "unifieddevdev://prompt=two words&path=/t"))
-        #expect(url.scheme == "unifieddevdev")
+        let url = try #require(OpenURLArgument.url(from: "uplinkdevdev://prompt=two words&path=/t"))
+        #expect(url.scheme == "uplinkdevdev")
     }
 }

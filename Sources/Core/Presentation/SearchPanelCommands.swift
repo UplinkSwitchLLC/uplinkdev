@@ -38,7 +38,7 @@ public enum SearchPanelCommands {
 
     public static func title(of menu: MenuBarMenu) -> String {
         switch menu {
-        case .unifieddev: "Unified Dev"
+        case .uplinkdev: "UplinkDev"
         case .file: "File"
         case .edit: "Edit"
         case .view: "View"

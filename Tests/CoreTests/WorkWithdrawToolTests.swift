@@ -34,7 +34,7 @@ struct WorkWithdrawToolTests {
         MCPRequest(id: .number(1), method: WorkWithdrawTool.name, params: .object(["suggestion_id": .string(id)]))
     }
 
-    @Test("a child never sees it, it is Unified Dev's own question, and it needs no app")
+    @Test("a child never sees it, it is UplinkDev's own question, and it needs no app")
     func roleGate() {
         let toolbox = BridgeToolbox(handlers: [WorkWithdrawTool()])
 
@@ -95,7 +95,7 @@ struct WorkWithdrawToolTests {
         #expect(again.text.contains("already"))
     }
 
-    @Test("an id Unified Dev does not have, or none at all, is refused")
+    @Test("an id UplinkDev does not have, or none at all, is refused")
     func refusesWhatIsNotThere() async throws {
         let f = try await fixture("withdraw-unknown")
 

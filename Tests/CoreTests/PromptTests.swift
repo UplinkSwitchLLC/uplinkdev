@@ -120,7 +120,7 @@ struct PromptRegistryTests {
     func createPullRequestDefaultRendersFully() throws {
         let definition = PromptRegistry.definition(for: .createPullRequest)
         let context = PullRequestPromptContext(
-            workspaceName: "Unified Dev",
+            workspaceName: "UplinkDev",
             branch: "freek/prompts",
             baseBranch: "main",
             task: "Move PR creation onto the agent",
@@ -140,7 +140,7 @@ struct PromptRegistryTests {
     @Test("a template that does ask for the facts gets prose when the workspace has none")
     func fallsBackForEmptyFacts() {
         let context = PullRequestPromptContext(
-            workspaceName: "Unified Dev",
+            workspaceName: "UplinkDev",
             branch: "wip",
             baseBranch: "main",
             task: "",
@@ -157,7 +157,7 @@ struct PromptRegistryTests {
 
 @Suite("Pull request instructions", .tags(.git), .scratchDirectory)
 struct PullRequestInstructionsTests {
-    @Test("Unified Dev's own copy is written into the shielded scratch folder, not next to the user's work")
+    @Test("UplinkDev's own copy is written into the shielded scratch folder, not next to the user's work")
     func writesOnDemand() async throws {
         let worktree = TestScratch.unique("worktree")
         try FileManager.default.createDirectory(atPath: worktree, withIntermediateDirectories: true)
@@ -174,7 +174,7 @@ struct PullRequestInstructionsTests {
         ) == false)
     }
 
-    @Test("an agent told to commit everything cannot commit Unified Dev's copy")
+    @Test("an agent told to commit everything cannot commit UplinkDev's copy")
     func surviveAddEverything() async throws {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }
@@ -221,7 +221,7 @@ struct PullRequestInstructionsTests {
         #expect(status.trimmed.isEmpty, "git reported \(status.trimmed)")
     }
 
-    @Test("an untracked copy of a default Unified Dev shipped is reclaimed into the scratch folder")
+    @Test("an untracked copy of a default UplinkDev shipped is reclaimed into the scratch folder")
     func strayDefaultIsReclaimed() async throws {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }

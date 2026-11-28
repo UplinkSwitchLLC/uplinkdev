@@ -14,8 +14,8 @@ struct ProjectHideToolTests {
 
     private func seed(_ store: Store) async throws -> (Repo, Repo) {
         let ember = try await store.upsert(Repo(name: "ember", path: "/tmp/ember", sortOrder: 0))
-        let unifieddev = try await store.upsert(Repo(name: "unifieddev", path: "/tmp/unifieddev", sortOrder: 1))
-        return (ember, unifieddev)
+        let uplinkdev = try await store.upsert(Repo(name: "uplinkdev", path: "/tmp/uplinkdev", sortOrder: 1))
+        return (ember, uplinkdev)
     }
 
     @Test("only the owner sees either of them")
@@ -28,7 +28,7 @@ struct ProjectHideToolTests {
             .contains(["project_hide", "project_unhide"].first!))
     }
 
-    @Test("neither is answered by Unified Dev on the owner's behalf")
+    @Test("neither is answered by UplinkDev on the owner's behalf")
     func notSelfApproved() {
         #expect(!BridgeToolApproval.isSelfApproved(
             toolName: BridgeToolApproval.toolPrefix + "project_hide"
@@ -93,7 +93,7 @@ struct ProjectHideToolTests {
         let tool = ProjectHideTool()
 
         _ = await tool.call(request("project_hide", "ember"), as: .owner, store: store)
-        let last = await tool.call(request("project_hide", "unifieddev"), as: .owner, store: store)
+        let last = await tool.call(request("project_hide", "uplinkdev"), as: .owner, store: store)
 
         #expect(!last.isError)
         #expect(last.text.contains("No projects are left showing"))
@@ -113,7 +113,7 @@ struct ProjectHideToolTests {
         #expect(result.text.contains("project_list"))
     }
 
-    @Test("an unknown name names what Unified Dev does have and says retrying will not help")
+    @Test("an unknown name names what UplinkDev does have and says retrying will not help")
     func unknownProject() async throws {
         let store = try makeTestStore("hide-unknown")
         _ = try await seed(store)
@@ -151,7 +151,7 @@ struct ProjectHideToolTests {
             .call(request("project_unhide", "ember"), as: .owner, store: store)
 
         #expect(result.isError)
-        #expect(result.text.contains("Unified Dev has no projects"))
+        #expect(result.text.contains("UplinkDev has no projects"))
         #expect(result.text.contains("project_add"))
     }
 

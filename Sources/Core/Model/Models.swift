@@ -573,7 +573,7 @@ public enum AgentKind: String, Sendable, Codable, CaseIterable, Identifiable {
 
     public static var runnableSentence: String {
         let names = runnable.map(\.label)
-        guard let last = names.last else { return "no agent Unified Dev can run" }
+        guard let last = names.last else { return "no agent UplinkDev can run" }
         guard names.count > 1 else { return last }
         return names.dropLast().joined(separator: ", ") + " and " + last
     }

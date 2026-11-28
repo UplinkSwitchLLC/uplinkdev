@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Puts a copy of the owner's real database into Unified Dev (Dev)'s own container, so
+# Puts a copy of the owner's real database into UplinkDev (Dev)'s own container, so
 # the dev copy has his projects, his workspaces and his transcripts to look at.
 #
 #   ./Tools/dev-db.sh              copy, and detach the worktree paths
@@ -13,22 +13,22 @@
 # database is open, in WAL mode, in a process the owner is typing into, and a
 # file swapped underneath a live connection is a corrupt database rather than an
 # old one. If that direction is ever wanted it belongs in its own script, whose
-# first act is to refuse while any process is running from /Applications/UnifiedDev.app.
+# first act is to refuse while any process is running from /Applications/UplinkDev.app.
 #
 # THE REAL DATABASE IS NEVER OPENED, ONLY COPIED.
 #
 # Not even read-only, and this is the part that is easy to get wrong. A WAL
 # database cannot be read without a wal-index: the first connection creates or
-# attaches `unifieddev.sqlite-shm` and may run recovery, and SQLite is entitled to
+# attaches `uplinkdev.sqlite-shm` and may run recovery, and SQLite is entitled to
 # checkpoint the WAL back into the main file on the last connection closing. All
 # of that is writing, inside the container of an app that is running. `sqlite3
 # .backup`, `.dump` and `VACUUM INTO` all open the source. `cp` does not, so `cp`
 # is what this uses, and everything afterwards happens to the copy.
 #
-# COPYING unifieddev.sqlite ALONE GIVES A STALE DATABASE.
+# COPYING uplinkdev.sqlite ALONE GIVES A STALE DATABASE.
 #
 # In WAL mode the main file is only brought up to date by a checkpoint. Between
-# checkpoints, everything committed since the last one lives in `unifieddev.sqlite-wal`
+# checkpoints, everything committed since the last one lives in `uplinkdev.sqlite-wal`
 # and nowhere else. This was measured the hard way earlier today: a copy of the
 # main file alone showed two projects that had been deleted hours before, because
 # the deletions were still in the WAL. So the WAL and the shared memory index are
@@ -70,7 +70,7 @@ fi
 # only ever pids of the dev bundle.
 running=($(ud_app_pids "$UD_DEV_APP"))
 if (( ${#running} > 0 )); then
-  print -ru2 -- "==> Unified Dev (Dev) is running as pid ${running[*]}."
+  print -ru2 -- "==> UplinkDev (Dev) is running as pid ${running[*]}."
   print -ru2 -- "    Quit it and run this again. Replacing a database under a live"
   print -ru2 -- "    connection corrupts it rather than updating it."
   exit 1
@@ -132,7 +132,7 @@ while true; do
   fi
 
   if (( attempt >= 5 )); then
-    print -ru2 -- "==> gave up after $attempt attempts. Quit Unified Dev and try again."
+    print -ru2 -- "==> gave up after $attempt attempts. Quit UplinkDev and try again."
     exit 1
   fi
   sleep 1
@@ -143,7 +143,7 @@ done
 # Every `workspaces` row carries the absolute path of a real worktree, and the
 # copy carries them too. That is the one genuinely dangerous thing about this
 # copy, because those directories are not data, they are the owner's work: two
-# apps that both believe they manage ~/unifieddev/workspaces/some-branch can both
+# apps that both believe they manage ~/uplinkdev/workspaces/some-branch can both
 # archive it, and archiving deletes the branch and removes the worktree.
 #
 # So by default the copied rows are pointed at a root that does not exist. The
@@ -153,7 +153,7 @@ done
 # is the trade: a dev copy that is fully realistic to read and inert to act on.
 #
 # `repos.path` is deliberately NOT rewritten. Those are the real repositories,
-# and pointing Unified Dev (Dev) at the real Unified Dev checkout is the entire reason this
+# and pointing UplinkDev (Dev) at the real UplinkDev checkout is the entire reason this
 # exists. A workspace the dev copy creates for itself is cut fresh, under its own
 # name, and only the dev database knows about it, so only the dev copy can
 # archive it. It does land under the same workspaces root as the real copy's,
@@ -166,7 +166,7 @@ if (( KEEP_PATHS )); then
   cat <<EOF
 ==> --keep-paths: the copied rows point at the REAL worktrees.
 
-    Unified Dev (Dev) and Unified Dev now both believe they manage the same directories.
+    UplinkDev (Dev) and UplinkDev now both believe they manage the same directories.
     Archiving a workspace in either one deletes the other one's worktree and
     its branch. Read in the dev copy, do not act in it.
 

@@ -181,11 +181,11 @@ struct WorkspaceContinuationTests {
         try await Shell.check(
             "git", ["config", "receive.denyCurrentBranch", "ignore"], cwd: origin.path
         )
-        let clonePath = TestScratch.unique("unifieddev-clone")
+        let clonePath = TestScratch.unique("uplinkdev-clone")
         try await Shell.check("git", ["clone", "-q", "--", origin.path, clonePath], cwd: origin.path)
         let repo = TempRepo(existing: clonePath)
-        try await Shell.check("git", ["config", "user.email", "test@unifieddev.local"], cwd: repo.path)
-        try await Shell.check("git", ["config", "user.name", "Unified Dev Test"], cwd: repo.path)
+        try await Shell.check("git", ["config", "user.email", "test@uplinkdev.local"], cwd: repo.path)
+        try await Shell.check("git", ["config", "user.name", "UplinkDev Test"], cwd: repo.path)
         try await Shell.check("git", ["config", "commit.gpgsign", "false"], cwd: repo.path)
 
         let manager = WorkspaceManager(store: try makeTestStore("continue"))

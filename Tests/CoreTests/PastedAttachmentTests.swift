@@ -57,7 +57,7 @@ struct PastedAttachmentTests {
         #expect(PastedAttachment.plan(items: [], hasText: false) == .text)
     }
 
-    @Test("a board with nothing Unified Dev understands is left alone")
+    @Test("a board with nothing UplinkDev understands is left alone")
     func unknownFlavours() {
         let offer = PastedAttachment.Offer(types: ["com.adobe.pdf", "public.rtf"])
         #expect(PastedAttachment.plan(items: [offer], hasText: false) == .text)

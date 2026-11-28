@@ -63,7 +63,7 @@ extension Git {
         throw ShellError(
             command: "git rev-parse \(branch)",
             status: 1,
-            stderr: "Unified Dev could not find \(branch) in this repository or on its configured base remote."
+            stderr: "UplinkDev could not find \(branch) in this repository or on its configured base remote."
         )
     }
 

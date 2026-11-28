@@ -16,7 +16,7 @@
       "name": "harrier",
       "files": {
         "README.md": "# Harrier\n",
-        ".unifieddev/settings.toml": "[models]\ndefault = \"sonnet\"\n"
+        ".uplinkdev/settings.toml": "[models]\ndefault = \"sonnet\"\n"
       },
       "commits": ["Quarter the field"],
       "workspaces": [{ "name": "Glide", "branch": "glide" }]

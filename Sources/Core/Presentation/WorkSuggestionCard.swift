@@ -116,7 +116,7 @@ public enum WorkSuggestionCard {
                 ? "In \(context.projectName), which is hidden from the sidebar. Starting it brings the project back."
                 : "In \(context.projectName)"
         case .folder(let path):
-            "In \(path), which is not in Unified Dev yet. Starting it adds the folder as a project first."
+            "In \(path), which is not in UplinkDev yet. Starting it adds the folder as a project first."
         case .remote(let slug):
             WorkSuggestionWording.cloneFirst(slug)
         case .orchestrator:

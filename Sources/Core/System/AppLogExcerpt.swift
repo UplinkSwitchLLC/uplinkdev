@@ -23,7 +23,7 @@ public enum AppLogExcerpt {
 
     public static let elision = "…"
 
-    public static let empty = "Unified Dev has not written anything to its log since it started."
+    public static let empty = "UplinkDev has not written anything to its log since it started."
 
     public struct Word: Sendable, Equatable {
         public var text: String

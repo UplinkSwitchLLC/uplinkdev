@@ -4,11 +4,11 @@ description: Write and review the test targets using Swift Testing, including as
 license: MIT
 metadata:
   author: Paul Hudson
-  version: "1.0-unifieddev.1"
-  adapted-for: Unified Dev
+  version: "1.0-uplinkdev.1"
+  adapted-for: UplinkDev
 ---
 
-# Swift Testing in Unified Dev
+# Swift Testing in UplinkDev
 
 Use Swift Testing for new core tests and follow neighbouring suites in `Tests/CoreTests`.
 The target imports `Core`, not the app.

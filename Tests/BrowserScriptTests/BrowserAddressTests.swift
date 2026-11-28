@@ -91,7 +91,7 @@ struct BrowserAddressTests {
         let page = try await BrowserPageFixture.body(
             """
             <p id="log"></p>
-            <button onclick="log.textContent = typeof window.__unifieddevAgent">Look</button>
+            <button onclick="log.textContent = typeof window.__uplinkdevAgent">Look</button>
             <button>Target</button>
             """
         )

@@ -442,7 +442,7 @@ public actor AgentRunner {
             event = .permissionAsk(PlanApproval.preparing(ask, mode: mode))
         }
         if case .result(let result) = event, StrayResult.isStray(result) {
-            Self.log.info("ignored a result for a turn Unified Dev did not start: \(result.origin, privacy: .public)")
+            Self.log.info("ignored a result for a turn UplinkDev did not start: \(result.origin, privacy: .public)")
             await persist(kind: .system, payload: event.raw)
             return
         }
@@ -598,7 +598,7 @@ public actor AgentRunner {
     }
 
     private static let log = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "io.akira.unifieddev",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.uplinkswitch.uplinkdev",
         category: "agent-runner"
     )
 

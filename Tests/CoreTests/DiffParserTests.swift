@@ -6,7 +6,7 @@ private struct GitFixture {
     let path: String
 
     init() throws {
-        path = TestScratch.unique("unifieddev-diff")
+        path = TestScratch.unique("uplinkdev-diff")
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         try git("init", "-q", ".")
         try git("config", "user.email", "test@example.com")

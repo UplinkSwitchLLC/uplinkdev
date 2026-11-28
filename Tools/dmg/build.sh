@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Wraps a built UnifiedDev.app in the disk image, dist/Unified Dev-<version>.dmg.
+# Wraps a built UplinkDev.app in the disk image, dist/UplinkDev-<version>.dmg.
 #
 #   ./Tools/dmg/build.sh                use the newest app under .build
 #   ./Tools/dmg/build.sh --app <path>   wrap that app instead
@@ -9,7 +9,7 @@
 # icon's own fill with one arrow across the gap between the two tiles, and
 # nothing else: Finder draws the icon and the Applications folder itself. The
 # field lives in background.html next to this script, where the three tones are
-# derived from Resources/UnifiedDev.icon/icon.json and every calibrated number
+# derived from Resources/UplinkDev.icon/icon.json and every calibrated number
 # carries the measurement it came from, so read the comments there before
 # nudging anything.
 #
@@ -42,14 +42,14 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$APP" ]; then
-  for candidate in .build/release/UnifiedDev.app \
-                   .build/arm64-apple-macosx/release/UnifiedDev.app \
-                   .build/arm64-apple-macosx/debug/UnifiedDev.app; do
+  for candidate in .build/release/UplinkDev.app \
+                   .build/arm64-apple-macosx/release/UplinkDev.app \
+                   .build/arm64-apple-macosx/debug/UplinkDev.app; do
     if [ -d "$candidate" ]; then APP=$candidate; break; fi
   done
 fi
 if [ -z "$APP" ] || [ ! -d "$APP" ]; then
-  echo "no UnifiedDev.app under .build; run make app first, or pass --app <path>" >&2
+  echo "no UplinkDev.app under .build; run make app first, or pass --app <path>" >&2
   exit 1
 fi
 case "$APP" in /*) ;; *) APP="$PWD/$APP" ;; esac
@@ -62,7 +62,7 @@ fi
 
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \
   "$APP/Contents/Info.plist" 2>/dev/null || echo dev)"
-[ -n "$OUT" ] || OUT="$PWD/dist/Unified Dev-$version.dmg"
+[ -n "$OUT" ] || OUT="$PWD/dist/UplinkDev-$version.dmg"
 
 WORK=$PWD/.build/dmg
 VENV=$PWD/.build/dmg-venv
@@ -90,8 +90,8 @@ tiffutil -cathidpicheck "$WORK/bg-660.png" "$WORK/bg-1320.png" \
 echo "==> laying out the volume"
 # A leftover mount with the same volume name would make hdiutil mount the new
 # one somewhere unexpected, and the postprocess step needs the real path.
-hdiutil detach "/Volumes/Unified Dev" >/dev/null 2>&1 || true
-rm -f "$WORK/Unified Dev.dmg" "$WORK/rw.dmg" "$OUT"
+hdiutil detach "/Volumes/UplinkDev" >/dev/null 2>&1 || true
+rm -f "$WORK/UplinkDev.dmg" "$WORK/rw.dmg" "$OUT"
 # Captured rather than discarded. These used to end in `>/dev/null 2>&1`, which
 # under `set -e` meant a dmgbuild failure stopped the script with four lines of
 # progress and no account of what went wrong, which is the mistake the head of
@@ -100,7 +100,7 @@ rm -f "$WORK/Unified Dev.dmg" "$WORK/rw.dmg" "$OUT"
 if ! "$VENV/bin/dmgbuild" \
   -s "$TOOLS/settings.py" \
   -D app="$APP" -D background="$WORK/background.tiff" \
-  "Unified Dev" "$WORK/Unified Dev.dmg" >"$WORK/dmgbuild.log" 2>&1; then
+  "UplinkDev" "$WORK/UplinkDev.dmg" >"$WORK/dmgbuild.log" 2>&1; then
   cat "$WORK/dmgbuild.log" >&2
   echo "==> dmgbuild failed. The whole log is above, and in $WORK/dmgbuild.log" >&2
   exit 1
@@ -109,7 +109,7 @@ fi
 echo "==> hiding the background file"
 # stdout is progress nobody reads; stderr is the only account of a failure and
 # stays connected.
-hdiutil convert "$WORK/Unified Dev.dmg" -format UDRW -o "$WORK/rw.dmg" >/dev/null
+hdiutil convert "$WORK/UplinkDev.dmg" -format UDRW -o "$WORK/rw.dmg" >/dev/null
 MOUNT="$(hdiutil attach "$WORK/rw.dmg" -nobrowse | tail -1 | awk -F'\t' '{print $NF}' | sed 's/^ *//')"
 if [ -z "$MOUNT" ] || [ ! -d "$MOUNT" ]; then
   echo "==> could not find where hdiutil mounted $WORK/rw.dmg" >&2
@@ -123,6 +123,6 @@ trap '[ -n "${MOUNT:-}" ] && hdiutil detach "$MOUNT" >/dev/null 2>&1 || true' EX
 hdiutil detach "$MOUNT" >/dev/null
 MOUNT=""
 hdiutil convert "$WORK/rw.dmg" -format UDZO -o "$OUT" >/dev/null
-rm -f "$WORK/Unified Dev.dmg" "$WORK/rw.dmg"
+rm -f "$WORK/UplinkDev.dmg" "$WORK/rw.dmg"
 
 echo "==> $OUT"

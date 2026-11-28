@@ -255,7 +255,7 @@ struct InstructionAuthorityTests {
         #expect(document.contains("from the base branch and never from this checkout"))
         #expect(!document.contains("It outranks everything here"))
         #expect(!document.contains("yours wins"))
-        #expect(!document.contains(".unifieddev/"))
+        #expect(!document.contains(".uplinkdev/"))
     }
 
     @Test("a merge the app's rules govern deletes no branch on the server")

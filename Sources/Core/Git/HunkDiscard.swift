@@ -25,7 +25,7 @@ public enum HunkDiscard {
             + "them with git restore --staged if you do not want them."
 
     public static let stagedUnknown =
-        "Unified Dev could not read what the index holds for this file. If anything is staged "
+        "UplinkDev could not read what the index holds for this file. If anything is staged "
             + "here, this leaves it as it is, and your next commit still carries it."
 
     public static let draftIsOpen =

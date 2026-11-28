@@ -100,10 +100,10 @@ struct CrewLaunchTests {
     func appRefusal() async throws {
         let f = try await fixture("crew-launch-app")
         let starts = Starts()
-        starts.outcome = .refused("That workspace is not open in Unified Dev any more.")
+        starts.outcome = .refused("That workspace is not open in UplinkDev any more.")
 
         let outcome = await launch(f, starts: starts)
 
-        #expect(outcome == .refused(.refused("That workspace is not open in Unified Dev any more.")))
+        #expect(outcome == .refused(.refused("That workspace is not open in UplinkDev any more.")))
     }
 }

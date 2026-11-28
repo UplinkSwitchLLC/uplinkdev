@@ -102,7 +102,7 @@ struct ArchiveUnpublishedCommitsTests {
         let (repo, registered, manager, workspace) = try await makeWorkspace()
         defer { repo.cleanUp() }
 
-        let remote = TestScratch.unique("unifieddev-remote") + ".git"
+        let remote = TestScratch.unique("uplinkdev-remote") + ".git"
         try await Shell.check("git", ["init", "-q", "--bare", remote])
         try await Shell.check("git", ["remote", "add", "origin", remote], cwd: repo.path)
         try await Shell.check(
@@ -140,7 +140,7 @@ struct ArchiveUnpublishedCommitsTests {
         let (repo, registered, manager, workspace) = try await makeWorkspace()
         defer { repo.cleanUp() }
 
-        let remote = TestScratch.unique("unifieddev-remote") + ".git"
+        let remote = TestScratch.unique("uplinkdev-remote") + ".git"
         try await Shell.check("git", ["init", "-q", "--bare", remote])
         try await Shell.check("git", ["remote", "add", "origin", remote], cwd: repo.path)
 
@@ -165,7 +165,7 @@ struct ArchiveUnpublishedCommitsTests {
         let (repo, registered, manager, workspace) = try await makeWorkspace()
         defer { repo.cleanUp() }
 
-        let remote = TestScratch.unique("unifieddev-remote") + ".git"
+        let remote = TestScratch.unique("uplinkdev-remote") + ".git"
         try await Shell.check("git", ["init", "-q", "--bare", remote])
         try await Shell.check("git", ["--git-dir", remote, "config", "uploadpack.allowReachableSHA1InWant", "true"])
         try await Shell.check("git", ["remote", "add", "origin", remote], cwd: repo.path)
@@ -175,7 +175,7 @@ struct ArchiveUnpublishedCommitsTests {
         try await worktree.commit("the feature")
         try await GitHub.push(worktree: workspace.path, branch: workspace.branch, setUpstream: true)
 
-        let server = TestScratch.unique("unifieddev-git")
+        let server = TestScratch.unique("uplinkdev-git")
         try await Shell.check("git", ["clone", "-q", "--branch", workspace.branch, remote, server])
         defer { try? FileManager.default.removeItem(atPath: server) }
         let updated = TempRepo(existing: server)
@@ -198,7 +198,7 @@ struct ArchiveUnpublishedCommitsTests {
         let (repo, registered, manager, workspace) = try await makeWorkspace()
         defer { repo.cleanUp() }
 
-        let remote = TestScratch.unique("unifieddev-remote") + ".git"
+        let remote = TestScratch.unique("uplinkdev-remote") + ".git"
         try await Shell.check("git", ["init", "-q", "--bare", remote])
         try await Shell.check("git", ["remote", "add", "mirror", remote], cwd: repo.path)
         try await Shell.check("git", ["push", "-q", "mirror", "main"], cwd: repo.path)
@@ -220,7 +220,7 @@ struct ArchiveUnpublishedCommitsTests {
         let (repo, registered, manager, workspace) = try await makeWorkspace()
         defer { repo.cleanUp() }
 
-        let remote = TestScratch.unique("unifieddev-remote") + ".git"
+        let remote = TestScratch.unique("uplinkdev-remote") + ".git"
         try await Shell.check("git", ["init", "-q", "--bare", remote])
         try await Shell.check("git", ["remote", "add", "origin", remote], cwd: repo.path)
 

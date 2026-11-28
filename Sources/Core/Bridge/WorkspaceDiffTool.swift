@@ -13,7 +13,7 @@ public struct WorkspaceDiffTool: BridgeToolHandling {
             Read what a workspace has changed: its branch, the base branch it is measured against, \
             each changed file with lines added and removed, and the unified diff. The changes are \
             everything since the branch left its base, including uncommitted and untracked files, \
-            which is what Unified Dev's review pane shows.
+            which is what UplinkDev's review pane shows.
 
             Without 'workspace' it reads your own workspace. Pass 'workspace' with an id from \
             workspace_list, or a name no other active workspace shares, to read another. A client \

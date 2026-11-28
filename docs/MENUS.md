@@ -1,6 +1,6 @@
 # Menus and keys
 
-Every action Unified Dev can perform, where it is reachable from, and which key it carries. Read off the
+Every action UplinkDev can perform, where it is reachable from, and which key it carries. Read off the
 source on 2026-08-27 rather than remembered.
 
 ## The rule this document exists to hold
@@ -13,7 +13,7 @@ button, or only as a keystroke nobody wrote down is an action most users will ne
 Three corollaries, and each of them is a decision the code has already taken somewhere:
 
 - **Greyed rather than absent, in the menu bar.** The opposite of what the context menus do.
-  `UnifiedDevCommands` already greys Split Right on a Notes tab rather than dropping it, and the
+  `UplinkDevCommands` already greys Split Right on a Notes tab rather than dropping it, and the
   Workspace menu greys every item when nothing is selected. A row that vanishes teaches nothing.
 - **One action, one name.** A menu item and the context menu offering the same thing say the same
   words. `PaneKind.title`, `PaneNaming`, `BrowserToolbar.Control.name` and `SetupRunOffer.title`
@@ -24,15 +24,15 @@ Three corollaries, and each of them is a decision the code has already taken som
 
 ## The menu bar today
 
-`Sources/UnifiedDev/Views/Chrome/App/UnifiedDevCommands.swift`, plus `RepoSettingsCommands` in
-`Sources/UnifiedDev/Views/RepoSettings/RepoSettingsWindow.swift`, plus what SwiftUI and AppKit
+`Sources/UplinkDev/Views/Chrome/App/UplinkDevCommands.swift`, plus `RepoSettingsCommands` in
+`Sources/UplinkDev/Views/RepoSettings/RepoSettingsWindow.swift`, plus what SwiftUI and AppKit
 contribute for free.
 
-### Unified Dev
+### UplinkDev
 
 | Item | Key | Source |
 | --- | --- | --- |
-| About Unified Dev | | ours, replacing `.appInfo` |
+| About UplinkDev | | ours, replacing `.appInfo` |
 | Check for Updates… | | ours, GitHub Releases |
 | Settings… | `⌘,` | SwiftUI's `Settings` scene |
 | Services, Hide, Hide Others, Show All, Quit | `⌘H` `⌥⌘H` `⌘Q` | AppKit |
@@ -122,20 +122,20 @@ contribute for free.
 
 ### Window
 
-Entirely SwiftUI's and AppKit's: Minimise `⌘M`, Zoom, Fill and Arrange, Unified Dev, Discovered Seas,
+Entirely SwiftUI's and AppKit's: Minimise `⌘M`, Zoom, Fill and Arrange, UplinkDev, Discovered Seas,
 Bring All to Front, then the window list. `⇧⌘W` closes the window, forced onto the item by
 `WindowCloseShortcut` because `⌘W` belongs to the tab.
 
 **Nothing was added to it, and that is the answer rather than an omission.** Each `Window` scene
 contributes its own item, which both opens the window when it is closed and raises it when it is
-not, so Unified Dev and Discovered Seas are already there and a command of our own would print either
+not, so UplinkDev and Discovered Seas are already there and a command of our own would print either
 name twice. The project settings windows are a `WindowGroup(id:for:)`, which contributes no item
 of its own and is opened from File instead, where a project is already dealt with. What is left is
 the standard set, and it is complete.
 
 ### Help
 
-Unified Dev Help `⌘?`, Welcome to Unified Dev…, Send Feedback… `⌥⌘F`, Submit a Prompt…
+UplinkDev Help `⌘?`, Welcome to UplinkDev…, Send Feedback… `⌥⌘F`, Submit a Prompt…
 
 Help opens the repository's readme. Send Feedback and Submit a Prompt open an issue on
 `akira-foundation/unified-dev-swift`: through `gh` when it is signed in, and otherwise by
@@ -169,7 +169,7 @@ carries no key equivalents, for the reason written at the head of `CenterPaneMen
 
 | Action | In the menu bar | Key | Who claims the key |
 | --- | --- | --- | --- |
-| Split Right > Chat / Terminal / Browser | **no** | `⌘D` on Terminal | `UnifiedDevTerminalView.performKeyEquivalent` |
+| Split Right > Chat / Terminal / Browser | **no** | `⌘D` on Terminal | `UplinkDevTerminalView.performKeyEquivalent` |
 | Split Down > Chat / Terminal / Browser | **no** | `⇧⌘D` on Terminal | same |
 | Zoom Pane / Zoom Out | **no** | `⇧⌘↩` | same |
 | Close Pane | yes | `⌘W` | same, and it means the pane rather than the tab |

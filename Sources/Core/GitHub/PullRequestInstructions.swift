@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PullRequestInstructions {
-    public static let projectPath = ".unifieddev/pr-instructions.md"
+    public static let projectPath = ".uplinkdev/pr-instructions.md"
 
     public static let scratchPath = "\(WorktreeScratch.generated)/pr-instructions.md"
 
@@ -81,7 +81,7 @@ public enum PullRequestInstructions {
         """
         # Opening a pull request
 
-        Unified Dev attaches this file when someone presses Create pull request. It is a normal file in this
+        UplinkDev attaches this file when someone presses Create pull request. It is a normal file in this
         repository: edit it to say how this project opens pull requests, and everybody working here
         gets the change.
 
@@ -106,9 +106,9 @@ public enum PullRequestInstructions {
         """
         # Opening a pull request
 
-        Unified Dev attaches this file when someone presses Create pull request. This copy is Unified Dev's own and
-        is invisible to git. To make it this project's, move it to `.unifieddev/pr-instructions.md`, edit it
-        to say how this project opens pull requests, and commit it. Unified Dev then uses that copy instead
+        UplinkDev attaches this file when someone presses Create pull request. This copy is UplinkDev's own and
+        is invisible to git. To make it this project's, move it to `.uplinkdev/pr-instructions.md`, edit it
+        to say how this project opens pull requests, and commit it. UplinkDev then uses that copy instead
         and never writes over it, so everybody working here gets the change.
 
         The message this file came with names the branch to target. Call it the target branch below.
@@ -134,9 +134,9 @@ public enum PullRequestInstructions {
     public static let defaultMarkdown = """
     # Opening a pull request
 
-    Unified Dev attaches this file when someone presses Create pull request. This copy is Unified Dev's own and
-    is invisible to git. To make it this project's, move it to `.unifieddev/pr-instructions.md`, edit it
-    to say how this project opens pull requests, and commit it. Unified Dev then uses that copy instead
+    UplinkDev attaches this file when someone presses Create pull request. This copy is UplinkDev's own and
+    is invisible to git. To make it this project's, move it to `.uplinkdev/pr-instructions.md`, edit it
+    to say how this project opens pull requests, and commit it. UplinkDev then uses that copy instead
     and never writes over it, so everybody working here gets the change.
 
     The message this file came with names the branch to target. Call it the target branch below.
@@ -149,7 +149,7 @@ public enum PullRequestInstructions {
     public static let appOnlyMarkdown = """
     # Opening a pull request
 
-    Unified Dev sent these steps with a message when someone pressed Create pull request.
+    UplinkDev sent these steps with a message when someone pressed Create pull request.
 
     The message these steps came with names the branch to target. Call it the target branch below.
 

@@ -9,7 +9,7 @@ struct BrowserDialogsTests {
         return presentation
     }
 
-    @Test("Unified Dev's own line names the site, above whatever the page wrote")
+    @Test("UplinkDev's own line names the site, above whatever the page wrote")
     func theTitleNamesTheSite() {
         var dialogs = BrowserDialogs()
         let first = Self.shown(dialogs.request(.alert, message: "Saved", from: "localhost:3100"))

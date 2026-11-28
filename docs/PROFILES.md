@@ -85,7 +85,7 @@ by then has no projects, gives its accounts back to Unified.
 Removing an account is refused while an agent runs under it, counting the agents that reach it as
 their profile's default, those whose project chose it and chats recorded on it, in archived workspaces
 as well. For a folder inside the accounts root it is also refused while any process
-of this user names the folder in its arguments or environment, and when Unified Dev cannot
+of this user names the folder in its arguments or environment, and when UplinkDev cannot
 read a process to tell; a folder outside that root is never deleted, so its row can always go. The confirmation names the projects
 that chose it; they go back to their profile's default, and in a profile with accounts of its own and
 no default for that CLI they do not start until another is chosen.
@@ -109,7 +109,7 @@ default.
 
 ## GitHub
 
-Every `gh` call Unified Dev makes for a project, and every agent and terminal a workspace starts, runs
+Every `gh` call UplinkDev makes for a project, and every agent and terminal a workspace starts, runs
 under the GitHub login of the project's profile. Profile Settings has a GitHub section for it.
 
 A profile either uses Unified's GitHub login or has its own, chosen in that section. A new profile uses
@@ -117,14 +117,14 @@ Unified's until it is told otherwise, and Unified's is this Mac's own `gh` login
 Unified always uses it. The section says which login the profile uses and who it is signed in as.
 
 A profile with its own login keeps it in a folder of its own, `GitHubLogins/<profile id>` beside the
-database, which Unified Dev creates when the profile first signs in, readable by this user alone. Signing in
+database, which UplinkDev creates when the profile first signs in, readable by this user alone. Signing in
 runs `gh auth login --insecure-storage` in the section's sheet with `GH_CONFIG_DIR` set to that folder, so
 the token is written to `hosts.yml` in the folder and never to the login Keychain. That is deliberate: `gh`
 keeps one Keychain entry per host for the active login whatever `GH_CONFIG_DIR` says, so a profile signing in
 there would replace this Mac's own login, and a profile with nobody signed in would read this Mac's token
-back from it. Unified Dev never signs out on its own.
+back from it. UplinkDev never signs out on its own.
 
-A profile with its own login and nobody signed in does not fall back to this Mac's login. Unified Dev sets
+A profile with its own login and nobody signed in does not fall back to this Mac's login. UplinkDev sets
 `GH_TOKEN` to a value GitHub refuses whenever the folder holds no token for github.com, and
 `GH_ENTERPRISE_TOKEN` likewise when it holds none for another host, which `gh` prefers to the Keychain,
 so its pull requests, checks, agents and git credentials stop at GitHub and ask for a sign in, and the work of
@@ -141,12 +141,12 @@ profile its turn is pinned to. The app sets `GH_CONFIG_DIR` for the profile's lo
 for the refused values of a profile nobody has signed in to.
 Agents get them when their process starts, and terminals when their shell or tmux session starts, so a
 running one keeps the login it started with. Creating a repository from Add Project runs under the active
-profile's login, and filing feedback about Unified Dev itself runs under this Mac's.
+profile's login, and filing feedback about UplinkDev itself runs under this Mac's.
 
-The `git` commands Unified Dev runs against a remote get the same variables: push, fetch, clone,
-`ls-remote`, `remote prune` and submodule updates. A sign in is refused when Unified Dev cannot tell which
+The `git` commands UplinkDev runs against a remote get the same variables: push, fetch, clone,
+`ls-remote`, `remote prune` and submodule updates. A sign in is refused when UplinkDev cannot tell which
 profile a directory belongs to, so nobody signs in to a login no profile owns. A `git push`,
-by Unified Dev or by an agent, uses the profile's login only when git asks `gh` for credentials, which is what
+by UplinkDev or by an agent, uses the profile's login only when git asks `gh` for credentials, which is what
 `gh auth setup-git` configures. With the macOS Keychain helper, or an SSH remote, git pushes with whatever
 those hold, whichever profile the project is in. The default branch prefix taken from the GitHub user name
 is read from this Mac's login.

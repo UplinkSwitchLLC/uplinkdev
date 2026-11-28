@@ -109,7 +109,7 @@ struct WorkspaceArchiveSafetyTests {
             to: workspace, excusing: nil, store: store
         )
 
-        #expect(objection == "Unified Dev could not check this workspace's activity. "
+        #expect(objection == "UplinkDev could not check this workspace's activity. "
             + "Nothing was archived; try again shortly.")
     }
 

@@ -30,7 +30,7 @@ public enum CanvasDocumentFile {
         public var megabytes: Int { (size + 1_048_575) / 1_048_576 }
 
         public var errorDescription: String? {
-            "This canvas file is \(megabytes) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB Unified Dev opens, so it was left as it is."
+            "This canvas file is \(megabytes) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB UplinkDev opens, so it was left as it is."
         }
     }
 

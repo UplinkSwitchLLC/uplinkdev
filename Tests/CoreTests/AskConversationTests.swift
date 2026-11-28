@@ -2,25 +2,25 @@ import Testing
 import Foundation
 @testable import Core
 
-@Suite("Ask Unified Dev's conversation", .tags(.persistence), .scratchDirectory)
+@Suite("Ask UplinkDev's conversation", .tags(.persistence), .scratchDirectory)
 struct AskConversationTests {
     @Test("it runs in its own directory beside the database, and not in a home directory")
     func directoryIsBesideTheDatabase() {
-        let directory = AskConversation.directory(besideDatabaseAt: "/tmp/somewhere/unifieddev.sqlite")
+        let directory = AskConversation.directory(besideDatabaseAt: "/tmp/somewhere/uplinkdev.sqlite")
         #expect(directory == "/tmp/somewhere/Ask")
-        #expect(!directory.hasSuffix("unifieddev.sqlite"))
+        #expect(!directory.hasSuffix("uplinkdev.sqlite"))
     }
 
-    @Test("two copies of Unified Dev get two directories")
+    @Test("two copies of UplinkDev get two directories")
     func devCopyIsSeparate() {
-        let owner = AskConversation.directory(besideDatabaseAt: "/tmp/Unified Dev/unifieddev.sqlite")
-        let dev = AskConversation.directory(besideDatabaseAt: "/tmp/Unified Dev (Dev)/unifieddev.sqlite")
+        let owner = AskConversation.directory(besideDatabaseAt: "/tmp/UplinkDev/uplinkdev.sqlite")
+        let dev = AskConversation.directory(besideDatabaseAt: "/tmp/UplinkDev (Dev)/uplinkdev.sqlite")
         #expect(owner != dev)
     }
 
     @Test("the directory is made, and is empty")
     func directoryIsMadeEmpty() throws {
-        let database = TestScratch.unique("ask-cwd") + "/unifieddev.sqlite"
+        let database = TestScratch.unique("ask-cwd") + "/uplinkdev.sqlite"
         try FileManager.default.createDirectory(
             atPath: (database as NSString).deletingLastPathComponent,
             withIntermediateDirectories: true
@@ -105,7 +105,7 @@ struct AskConversationTests {
         #expect(!ask.hasWorktree)
         let note = try #require(ask.permissionModeNote)
         #expect(note.contains("whole machine"))
-        #expect(note.contains("Unified Dev next starts"))
+        #expect(note.contains("UplinkDev next starts"))
     }
 
     @Test("the opening words offer something rather than apologise")

@@ -37,7 +37,7 @@ struct WorkspaceTabToolTests {
     }
 
     private func browser(
-        _ number: Int, title: String = "Unified Dev", address: String = "http://localhost:3000"
+        _ number: Int, title: String = "UplinkDev", address: String = "http://localhost:3000"
     ) -> WorkspaceTabReport {
         WorkspaceTabReport(
             number: number,
@@ -64,7 +64,7 @@ struct WorkspaceTabToolTests {
                 title: "Notes on the bridge",
                 panes: [
                     WorkspaceTabPane(kind: .chat, title: "Notes on the bridge"),
-                    WorkspaceTabPane(kind: .browser, title: "Unified Dev", browser: 1),
+                    WorkspaceTabPane(kind: .browser, title: "UplinkDev", browser: 1),
                 ]
             ),
             terminal(3),
@@ -143,11 +143,11 @@ struct WorkspaceTabToolTests {
 
     @Test("a review names the file it is on, and says when it is on the whole change")
     func aReviewNamesItsFile() {
-        guard case .object(let onFile) = review(1, file: "Sources/UnifiedDev/App.swift").json,
+        guard case .object(let onFile) = review(1, file: "Sources/UplinkDev/App.swift").json,
               case .object(let file)? = onFile["review"] else {
             Issue.record("expected a review block"); return
         }
-        #expect(file["file"] == .string("Sources/UnifiedDev/App.swift"))
+        #expect(file["file"] == .string("Sources/UplinkDev/App.swift"))
         #expect(file["showing"] == nil)
 
         guard case .object(let onAll) = review(1, file: "").json,
@@ -197,7 +197,7 @@ struct WorkspaceTabToolTests {
         #expect(panes.count == 2)
         #expect(panes[1] == .object([
             "kind": .string("browser"),
-            "title": .string("Unified Dev"),
+            "title": .string("UplinkDev"),
             "browser": .integer(1),
         ]))
     }
@@ -427,7 +427,7 @@ struct WorkspaceTabToolTests {
     func otherKindsSayOnlyWhatHappened() {
         let others: [WorkspaceTabReport] = [
             terminal(1, title: "Terminal 1"),
-            browser(2, title: "Unified Dev"),
+            browser(2, title: "UplinkDev"),
             review(3, file: "PaneCensus.swift"),
         ]
         for tab in others {
@@ -550,7 +550,7 @@ struct WorkspaceTabToolTests {
         #expect(await seen.choices.isEmpty)
     }
 
-    @Test("both are Unified Dev's own tools and need no confirmation")
+    @Test("both are UplinkDev's own tools and need no confirmation")
     func bothAreSelfApproved() {
         #expect(BridgeToolApproval.isSelfApproved(
             toolName: BridgeToolApproval.toolPrefix + "workspace_tabs"

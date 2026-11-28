@@ -8,7 +8,7 @@ struct UpdateInstallerTests {
 
     private func asset(size: Int, sha256: String?, url: URL? = nil) throws -> GitHubRelease.Asset {
         GitHubRelease.Asset(
-            name: "unified_dev_1.5.0_aarch64.zip",
+            name: "uplinkdev_1.5.0_aarch64.zip",
             downloadURL: try url ?? #require(URL(string: "https://github.com/x/y/releases/download/v1.5.0/app.zip")),
             size: size,
             sha256: sha256
@@ -52,7 +52,7 @@ struct UpdateInstallerTests {
     func replaceability() throws {
         let workspace = try UpdateFixture()
         defer { workspace.remove() }
-        let writable = workspace.root.appending(path: "UnifiedDev.app")
+        let writable = workspace.root.appending(path: "UplinkDev.app")
         try FileManager.default.createDirectory(at: writable, withIntermediateDirectories: true)
 
         #expect(UpdateInstaller.replaceability(of: writable) == nil)
@@ -61,7 +61,7 @@ struct UpdateInstallerTests {
                 == .notWritable(path: "/System/Applications/Calculator.app")
         )
         #expect(
-            UpdateInstaller.replaceability(of: URL(filePath: "/private/var/folders/x/AppTranslocation/ABC/d/UnifiedDev.app"))
+            UpdateInstaller.replaceability(of: URL(filePath: "/private/var/folders/x/AppTranslocation/ABC/d/UplinkDev.app"))
                 == .translocated
         )
     }
@@ -135,14 +135,14 @@ struct UpdateInstallerTests {
     @Test("Paths reach the replacement script as arguments, never as script text")
     func pathsAreNotInterpolated() {
         let replacement = UpdateInstaller.Replacement(
-            staged: URL(filePath: "/tmp/stage/it's \"here\"/UnifiedDev.app"),
-            target: URL(filePath: "/Applications/$(touch owned)/UnifiedDev.app"),
-            requirement: "identifier \"io.akira.unifieddev\"",
+            staged: URL(filePath: "/tmp/stage/it's \"here\"/UplinkDev.app"),
+            target: URL(filePath: "/Applications/$(touch owned)/UplinkDev.app"),
+            requirement: "identifier \"com.uplinkswitch.uplinkdev\"",
             log: URL(filePath: "/tmp/update.log")
         )
         let arguments = UpdateInstaller.replacementArguments(processID: 4242, replacement: replacement)
 
-        #expect(Array(arguments.prefix(4)) == ["-f", "-c", UpdateInstaller.replacementScript, "unifieddev-update"])
+        #expect(Array(arguments.prefix(4)) == ["-f", "-c", UpdateInstaller.replacementScript, "uplinkdev-update"])
         #expect(Array(arguments.dropFirst(4)) == [
             "4242", replacement.staged.path, replacement.target.path, replacement.requirement,
             UpdateInstaller.reopenCommand, replacement.log.path,

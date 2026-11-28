@@ -4,8 +4,8 @@ import Testing
 
 @Suite("BridgeUserRegistrationRepair")
 struct BridgeUserRegistrationRepairTests {
-    private let moved = "/Applications/UnifiedDev.app/Contents/MacOS/bridge"
-    private let gone = "/Users/freek/Applications/UnifiedDev.app/Contents/MacOS/bridge"
+    private let moved = "/Applications/UplinkDev.app/Contents/MacOS/bridge"
+    private let gone = "/Users/freek/Applications/UplinkDev.app/Contents/MacOS/bridge"
 
     private var attachment: BridgeAttachment {
         BridgeAttachment(
@@ -38,14 +38,14 @@ struct BridgeUserRegistrationRepairTests {
         try JSONSerialization.data(withJSONObject: [
             "numStartups": 412,
             "oauthAccount": ["emailAddress": "you@example.com"],
-            "projects": ["/Users/freek/dev/code/unifieddev": ["allowedTools": [String]()]],
+            "projects": ["/Users/freek/dev/code/uplinkdev": ["allowedTools": [String]()]],
             "mcpServers": servers,
         ])
     }
 
     private func decide(
         _ data: Data?,
-        serverNamed name: String = "unifieddev",
+        serverNamed name: String = "uplinkdev",
         present: Set<String> = []
     ) -> BridgeUserRegistrationRepair.Repair {
         BridgeUserRegistrationRepair.decide(
@@ -64,27 +64,27 @@ struct BridgeUserRegistrationRepairTests {
 
     @Test("An entry already on this bundle's shim is left alone")
     func correctEntry() throws {
-        let data = try config(["unifieddev": entry(command: moved)])
+        let data = try config(["uplinkdev": entry(command: moved)])
         #expect(decide(data, present: [moved]) == .leaveAlone(.alreadyCorrect))
     }
 
     @Test("Our entry pointing at a bundle that has gone is re-pointed at this one")
     func repairsTheMove() throws {
-        let data = try config(["unifieddev": entry(command: gone)])
+        let data = try config(["uplinkdev": entry(command: gone)])
         guard case .rewrite(let rewritten, let from, let to) = decide(data, present: [moved]) else {
             Issue.record("a stale entry of ours should be repaired")
             return
         }
         #expect(from == gone)
         #expect(to == moved)
-        let repointed = try command(in: rewritten, serverNamed: "unifieddev")
+        let repointed = try command(in: rewritten, serverNamed: "uplinkdev")
         #expect(repointed == moved)
     }
 
     @Test("The repair changes one string and carries the rest of the file through")
     func keepsEverythingElse() throws {
         let data = try config([
-            "unifieddev": entry(command: gone),
+            "uplinkdev": entry(command: gone),
             "figma": ["command": "/opt/homebrew/bin/figma-mcp"],
         ])
         guard case .rewrite(let rewritten, _, _) = decide(data, present: [moved]) else {
@@ -98,17 +98,17 @@ struct BridgeUserRegistrationRepairTests {
         let neighbour = try command(in: rewritten, serverNamed: "figma")
         #expect(neighbour == "/opt/homebrew/bin/figma-mcp")
         let servers = try #require(root["mcpServers"] as? [String: Any])
-        let ours = try #require(servers["unifieddev"] as? [String: Any])
+        let ours = try #require(servers["uplinkdev"] as? [String: Any])
         #expect(ours["type"] as? String == "stdio")
         #expect((ours["env"] as? [String: Any])?[BridgeProtocol.tokenVariable] as? String == attachment.token)
     }
 
     @Test("An entry naming another app is not ours to move, whatever it is called")
     func somebodyElsesEntry() throws {
-        let strangeSocket = try config(["unifieddev": entry(command: gone, socket: "/tmp/bridge-other.sock")])
-        let strangeToken = try config(["unifieddev": entry(command: gone, token: "deadbeef")])
-        let noEnvironment = try config(["unifieddev": ["command": gone]])
-        let wrapper = try config(["unifieddev": entry(command: "/Users/freek/bin/bridge-wrapper")])
+        let strangeSocket = try config(["uplinkdev": entry(command: gone, socket: "/tmp/bridge-other.sock")])
+        let strangeToken = try config(["uplinkdev": entry(command: gone, token: "deadbeef")])
+        let noEnvironment = try config(["uplinkdev": ["command": gone]])
+        let wrapper = try config(["uplinkdev": entry(command: "/Users/freek/bin/bridge-wrapper")])
         #expect(decide(strangeSocket) == .leaveAlone(.notOurs))
         #expect(decide(strangeToken) == .leaveAlone(.notOurs))
         #expect(decide(noEnvironment) == .leaveAlone(.notOurs))
@@ -117,14 +117,14 @@ struct BridgeUserRegistrationRepairTests {
 
     @Test("An entry pointing at a shim that is still there is a working arrangement, not a move")
     func deliberateCrossWire() throws {
-        let elsewhere = "/Users/freek/Applications/Unified Dev (Dev).app/Contents/MacOS/bridge"
-        let data = try config(["unifieddev": entry(command: elsewhere)])
+        let elsewhere = "/Users/freek/Applications/UplinkDev (Dev).app/Contents/MacOS/bridge"
+        let data = try config(["uplinkdev": entry(command: elsewhere)])
         #expect(decide(data, present: [moved, elsewhere]) == .leaveAlone(.shimStillThere))
     }
 
     @Test("The release copy does not touch the dev copy's entry, and the dev copy cannot take ours")
     func theThreeIdentities() throws {
-        let devShim = "/Users/freek/Applications/Unified Dev (Dev).app/Contents/MacOS/bridge"
+        let devShim = "/Users/freek/Applications/UplinkDev (Dev).app/Contents/MacOS/bridge"
         let dev: [String: Any] = [
             "command": devShim,
             "env": [
@@ -133,13 +133,13 @@ struct BridgeUserRegistrationRepairTests {
                 BridgeProtocol.roleVariable: "owner",
             ],
         ]
-        let data = try config(["unifieddev": entry(command: gone), "unifieddev-dev": dev])
+        let data = try config(["uplinkdev": entry(command: gone), "uplinkdev-dev": dev])
         guard case .rewrite(let rewritten, _, _) = decide(data, present: []) else {
             Issue.record("the release copy's own entry should still be repaired")
             return
         }
-        let ours = try command(in: rewritten, serverNamed: "unifieddev")
-        let theirs = try command(in: rewritten, serverNamed: "unifieddev-dev")
+        let ours = try command(in: rewritten, serverNamed: "uplinkdev")
+        let theirs = try command(in: rewritten, serverNamed: "uplinkdev-dev")
         #expect(ours == moved)
         #expect(theirs == devShim)
 
@@ -151,7 +151,7 @@ struct BridgeUserRegistrationRepairTests {
         )
         let refused = BridgeUserRegistrationRepair.decide(
             userConfig: data,
-            serverNamed: "unifieddev",
+            serverNamed: "uplinkdev",
             matching: devAttachment,
             shimExists: { _ in false }
         )
@@ -171,40 +171,40 @@ struct BridgeUserRegistrationRepairTests {
 
     @Test("JSON this app did not expect is somebody else's file, and is not rewritten")
     func malformed() {
-        #expect(decide(Data(#"{"mcpServers": {"unifieddev":"#.utf8)) == .leaveAlone(.malformed))
+        #expect(decide(Data(#"{"mcpServers": {"uplinkdev":"#.utf8)) == .leaveAlone(.malformed))
         #expect(decide(Data("not json at all".utf8)) == .leaveAlone(.malformed))
         #expect(decide(Data("[1, 2, 3]".utf8)) == .leaveAlone(.malformed))
         #expect(decide(Data(#"{"mcpServers": "none"}"#.utf8)) == .leaveAlone(.absent))
-        #expect(decide(Data(#"{"mcpServers": {"unifieddev": "none"}}"#.utf8)) == .leaveAlone(.absent))
+        #expect(decide(Data(#"{"mcpServers": {"uplinkdev": "none"}}"#.utf8)) == .leaveAlone(.absent))
     }
 
     @Test("The written file is atomic, keeps its mode, and is only touched on a real difference")
     func writesThroughToDisk() throws {
         let directory = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("unifieddev-repair-\(UUID().uuidString)")
+            .appendingPathComponent("uplinkdev-repair-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let path = directory.appendingPathComponent("claude.json").path
 
-        try config(["unifieddev": entry(command: gone)]).write(to: URL(fileURLWithPath: path))
+        try config(["uplinkdev": entry(command: gone)]).write(to: URL(fileURLWithPath: path))
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
 
         let repaired = BridgeUserRegistrationRepair.repairIfStale(
             path: path,
-            serverNamed: "unifieddev",
+            serverNamed: "uplinkdev",
             matching: attachment,
             shimExists: { _ in false }
         )
         #expect(repaired == .repaired(from: gone, to: moved))
         let written = try #require(FileManager.default.contents(atPath: path))
-        let repointed = try command(in: written, serverNamed: "unifieddev")
+        let repointed = try command(in: written, serverNamed: "uplinkdev")
         #expect(repointed == moved)
         let mode = try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber
         #expect(mode?.intValue == 0o600)
 
         let again = BridgeUserRegistrationRepair.repairIfStale(
             path: path,
-            serverNamed: "unifieddev",
+            serverNamed: "uplinkdev",
             matching: attachment,
             shimExists: { _ in false }
         )
@@ -214,10 +214,10 @@ struct BridgeUserRegistrationRepairTests {
 
     @Test("A file that is not there is not created")
     func absentFileIsNotWritten() {
-        let path = NSTemporaryDirectory() + "/unifieddev-repair-\(UUID().uuidString)/claude.json"
+        let path = NSTemporaryDirectory() + "/uplinkdev-repair-\(UUID().uuidString)/claude.json"
         let outcome = BridgeUserRegistrationRepair.repairIfStale(
             path: path,
-            serverNamed: "unifieddev",
+            serverNamed: "uplinkdev",
             matching: attachment,
             shimExists: { _ in false }
         )

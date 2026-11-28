@@ -64,9 +64,9 @@ extension CodexClientError: CustomStringConvertible {
                 ? "The connection to Codex closed"
                 : "The connection to Codex closed: \(reason)"
         case .unexpectedResult:
-            "Codex returned a response Unified Dev could not read"
+            "Codex returned a response UplinkDev could not read"
         case .notInitialized:
-            "Unified Dev could not connect to Codex"
+            "UplinkDev could not connect to Codex"
         case .timedOut(let method, _):
             switch method {
             case "thread/resume":

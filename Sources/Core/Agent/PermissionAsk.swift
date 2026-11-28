@@ -234,7 +234,7 @@ public enum PermissionDecision: Sendable, Hashable {
         + "Carry on with everything else you can do without it, and say at the end what you skipped."
 
     public static let quittingMessage =
-        "Unified Dev is closing this session, so this could not be answered. Stop here."
+        "UplinkDev is closing this session, so this could not be answered. Stop here."
 
     public static let stoppedMessage =
         "The turn was stopped before this could be answered."

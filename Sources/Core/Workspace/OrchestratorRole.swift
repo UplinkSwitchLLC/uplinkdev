@@ -74,11 +74,11 @@ public enum OrchestratorRole {
     }
 
     public static let instructions = """
-        This chat runs in the orchestrator workspace of this project in Unified Dev. Nothing is \
+        This chat runs in the orchestrator workspace of this project in UplinkDev. Nothing is \
         implemented here: no agent in this workspace edits, writes or deletes files in its worktree, \
-        or commits, pushes, merges or rebases. Unified Dev refuses file edits, terminals, tools \
+        or commits, pushes, merges or rebases. UplinkDev refuses file edits, terminals, tools \
         it does not know, and the git verbs that change the worktree or the repository, such as \
-        commit, push, merge and rebase. In a chat Unified Dev runs, it answers by itself a short \
+        commit, push, merge and rebase. In a chat UplinkDev runs, it answers by itself a short \
         list of read-only commands written plainly: git log, diff, show and status, gh pr, issue \
         and run views and lists for this repository, ls, cat, grep, head, tail and wc, on paths \
         inside this worktree, with no cd, no git -C, no variables, no globs, no ~, and no --jq, \
@@ -86,7 +86,7 @@ public enum OrchestratorRole {
         owner, so write reads that way. The work here is to plan, \
         to start other workspaces with workspace_start for every piece of implementation, to follow \
         them with workspace_list, workspace_diff and chat_read, to answer them with workspace_say, \
-        and to gather what they report into one account for the owner. Unified Dev tells the first \
+        and to gather what they report into one account for the owner. UplinkDev tells the first \
         chat here about every workspace someone else starts in this project, and, when it opened \
         with a chat and a task, again when its first turn comes to rest. Reading files, searching and asking GitHub are fine.
         """

@@ -2,7 +2,7 @@
 # Lists everything inside an app bundle that has to be signed before the bundle
 # itself, deepest first.
 #
-#   Tools/release/nested-code.sh /path/to/UnifiedDev.app
+#   Tools/release/nested-code.sh /path/to/UplinkDev.app
 #
 # Its own script because it is the part of signing most likely to be quietly
 # wrong, and this way it can be tested against a bundle shaped like a real one

@@ -4,18 +4,18 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 bin_dir="$(swift build --show-bin-path)"
-probe_root="$(mktemp -d "${TMPDIR:-/tmp}/unifieddev-welcome-probe.XXXXXX")"
-probe_app="$probe_root/Unified Dev Welcome Probe.app"
+probe_root="$(mktemp -d "${TMPDIR:-/tmp}/uplinkdev-welcome-probe.XXXXXX")"
+probe_app="$probe_root/UplinkDev Welcome Probe.app"
 mkdir -p "$probe_app/Contents/MacOS"
-cp "$bin_dir/UnifiedDev" "$probe_app/Contents/MacOS/UnifiedDev"
+cp "$bin_dir/UplinkDev" "$probe_app/Contents/MacOS/UplinkDev"
 cp Resources/Info.plist "$probe_app/Contents/Info.plist"
 ditto Resources "$probe_app/Contents/Resources"
-/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier io.akira.unifieddev.welcome-probe' "$probe_app/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c 'Set :CFBundleName Unified Dev Welcome Probe' "$probe_app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.uplinkswitch.uplinkdev.welcome-probe' "$probe_app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleName UplinkDev Welcome Probe' "$probe_app/Contents/Info.plist"
 codesign --force --deep --sign - "$probe_app" >/dev/null 2>&1
 
 # Refuse a release or stale binary, which would ignore the flag and start the application.
-python3 - "$probe_app/Contents/MacOS/UnifiedDev" "$probe_root" <<'PY'
+python3 - "$probe_app/Contents/MacOS/UplinkDev" "$probe_root" <<'PY'
 import json
 import pathlib
 import subprocess

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # The background's colours against the app icon they are derived from, so an
-# icon recoloured in Resources/UnifiedDev.icon/icon.json cannot leave
+# icon recoloured in Resources/UplinkDev.icon/icon.json cannot leave
 # Tools/dmg/background.html painting the old violet.
 #
 #   zsh Tools/dmg/tests/background-tones.sh
@@ -98,7 +98,7 @@ def contrast(one, other):
 LABEL = '#07010C'
 MINIMUM_CONTRAST = 4.5
 
-icon = json.loads(open('Resources/UnifiedDev.icon/icon.json').read())
+icon = json.loads(open('Resources/UplinkDev.icon/icon.json').read())
 fill = icon.get('fill')
 if not isinstance(fill, dict) or 'solid' not in fill:
     sys.exit('the icon fill is %r. This derivation reads a solid fill, and a '

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Takes a built UnifiedDev.app and leaves a zip anyone can open: version stamped,
+# Takes a built UplinkDev.app and leaves a zip anyone can open: version stamped,
 # signed with a Developer ID and the hardened runtime, notarised by Apple, and
 # with the ticket stapled on. With --dmg it also leaves the disk image,
 # built from that same stapled bundle and notarised and stapled in its own right.
@@ -45,12 +45,12 @@
 #
 #     UD_NOTARY_PROFILE    the name of a credential already stored by
 #                             `xcrun notarytool store-credentials`. Defaults to
-#                             `unifieddev`. This is the local shape.
+#                             `uplinkdev`. This is the local shape.
 #
 # Optional:
 #
 #   UD_ENTITLEMENTS        path to an entitlements plist. Defaults to
-#                             Resources/Unified Dev.entitlements when that file
+#                             Resources/UplinkDev.entitlements when that file
 #                             exists, so entitlements can be added later
 #                             without editing this script.
 
@@ -121,8 +121,8 @@ elif [ -n "${UD_NOTARY_PASSWORD:-}" ]; then
   NOTARY_ARGS=(--apple-id "$UD_NOTARY_APPLE_ID" --team-id "$UD_NOTARY_TEAM_ID" --password "$UD_NOTARY_PASSWORD")
   echo "==> notarising with an app specific password"
 else
-  NOTARY_ARGS=(--keychain-profile "${UD_NOTARY_PROFILE:-unifieddev}")
-  echo "==> notarising with the stored profile ${UD_NOTARY_PROFILE:-unifieddev}"
+  NOTARY_ARGS=(--keychain-profile "${UD_NOTARY_PROFILE:-uplinkdev}")
+  echo "==> notarising with the stored profile ${UD_NOTARY_PROFILE:-uplinkdev}"
 fi
 
 if [ "$PREFLIGHT" -eq 1 ]; then
@@ -143,8 +143,8 @@ echo "==> stamping $VERSION ($BUILD)"
   || /usr/libexec/PlistBuddy -c "Add :BuildChannel string release" "$APP/Contents/Info.plist"
 
 ENTITLEMENTS=${UD_ENTITLEMENTS:-}
-if [ -z "$ENTITLEMENTS" ] && [ -f "Resources/Unified Dev.entitlements" ]; then
-  ENTITLEMENTS="Resources/Unified Dev.entitlements"
+if [ -z "$ENTITLEMENTS" ] && [ -f "Resources/UplinkDev.entitlements" ]; then
+  ENTITLEMENTS="Resources/UplinkDev.entitlements"
 fi
 
 SIGN_ARGS=(--force --options runtime --timestamp --sign "$IDENTITY")
@@ -198,7 +198,7 @@ notarise() {
   echo "==> notarising ${subject:t}, which takes a few minutes"
 
   local json
-  json="$(mktemp -t unifieddev-notary)"
+  json="$(mktemp -t uplinkdev-notary)"
 
   if ! xcrun notarytool submit "$subject" "${NOTARY_ARGS[@]}" --wait --output-format json > "$json"; then
     echo "==> notarytool failed" >&2

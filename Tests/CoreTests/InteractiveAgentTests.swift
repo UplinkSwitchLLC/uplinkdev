@@ -82,7 +82,7 @@ struct InteractiveAgentTests {
 
     @Test("Shell launch delivers literal prompt text to the CLI")
     func literalPrompt() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("unifieddev-interactive-\(UUID())")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-interactive-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let fakeCLI = root.appendingPathComponent("claude")
@@ -148,10 +148,10 @@ struct InteractiveAgentTests {
 
     @Test("Hook writer replaces complete JSON and never blocks the CLI")
     func writesHook() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("unifieddev-hook-\(UUID())")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-hook-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
         let destination = AgentKind.interactiveStatusURL(sessionID: SessionID("../unsafe"), base: root)
-        #expect(destination.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "unifieddev-cli-status")
+        #expect(destination.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "uplinkdev-cli-status")
         let payload = "{\"hook_event_name\":\"Stop\",\"session_id\":\"native\"}"
         let result = try await Shell.run("/bin/sh", ["-c", AgentKind.interactiveHookCommand],
                                          env: ["UD_CLI_STATUS_FILE": destination.path], stdin: payload)
@@ -176,8 +176,8 @@ struct InteractiveAgentTests {
     @Test("Copied session IDs cannot share hook files between app builds")
     func isolatedStatusFiles() {
         let id = SessionID("copied-session")
-        let production = AgentKind.interactiveStatusURL(sessionID: id, namespace: "io.akira.unifieddev")
-        let development = AgentKind.interactiveStatusURL(sessionID: id, namespace: "io.akira.unifieddev.dev")
+        let production = AgentKind.interactiveStatusURL(sessionID: id, namespace: "com.uplinkswitch.uplinkdev")
+        let development = AgentKind.interactiveStatusURL(sessionID: id, namespace: "com.uplinkswitch.uplinkdev.dev")
         #expect(production != development)
     }
     @Test("Private launch files keep long prompts out of terminal input", arguments: [AgentKind.claudeCode, .codex])
@@ -242,7 +242,7 @@ struct InteractiveAgentTests {
         .tags(.subprocess)
     )
     func theInheritedConfigDirectoryIsUnsetForTheCliOwnDirectory() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("unifieddev-inherited-\(UUID())")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-inherited-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let fake = root.appendingPathComponent("claude")
@@ -269,7 +269,7 @@ struct InteractiveAgentTests {
     func aLaunchWithNoAccountUnsetsTheInheritedDirectory(provider: AgentKind) async throws {
         let variable = try #require(AgentAccountEnvironment.directoryVariable(for: provider))
         let other = try #require(AgentAccountEnvironment.directoryVariable(for: provider == .codex ? .claudeCode : .codex))
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("unifieddev-no-account-\(UUID())")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-no-account-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let fake = root.appendingPathComponent(provider.executableName)

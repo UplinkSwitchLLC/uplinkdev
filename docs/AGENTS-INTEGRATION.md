@@ -6,7 +6,7 @@ guessed. Anything not listed here should be treated as unknown rather than inven
 ## Security rule
 
 `~/.claude.json` and `~/.codex/auth.json` contain live credentials: OAuth access tokens, refresh
-tokens and possibly an API key. Unified Dev reads them ONLY to show non-secret, derived facts (email,
+tokens and possibly an API key. UplinkDev reads them ONLY to show non-secret, derived facts (email,
 organisation, plan, auth method, expiry). A token must never be rendered in the UI, written to a
 log, put on the pasteboard, or included in an error message. When a field is missing, say
 "unknown", never fall back to printing raw file contents.
@@ -251,30 +251,30 @@ the real email and organisation until `CLAUDE_CODE_USER_EMAIL`, `CLAUDE_CODE_ACC
 `CLAUDE_CODE_ORGANIZATION_UUID` were removed from the environment, and `Shell.baseEnvironment`
 passes the whole of the app's environment to its children. And `loggedIn` means present and
 unexpired, not usable: a forged, invalid token answered `loggedIn: true` with a subscription type,
-because the plan is read out of the file rather than from the server. So Unified Dev reads the
+because the plan is read out of the file rather than from the server. So UplinkDev reads the
 identity out of the directory itself, through `AgentAccountIdentity`, and never asks the CLI who it
 is. `AgentAccountHome` is the directory, and `AgentAccountHome.identityPath` carries the one
 asymmetry above.
 
-What this does not buy, and what Unified Dev does with it today. Neither CLI lists accounts, so there
+What this does not buy, and what UplinkDev does with it today. Neither CLI lists accounts, so there
 is nothing on the machine to enumerate: an account can only ever be a directory something already
 knows about, and sweeping the disk for credential files to discover more would be hunting for
 secrets. Whether an account still works cannot be known without using it. And a config directory is
 fixed at `exec`, so changing the account of a live session means relaunching the process with
 `--resume`: the turn in flight is lost and the next one runs on the new account.
 
-That was written before accounts shipped, when Unified Dev read exactly one directory per CLI and
+That was written before accounts shipped, when UplinkDev read exactly one directory per CLI and
 had no list to choose from. It creates a directory per account now, points a launch at one through
 `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `GROK_HOME`, and offers the list wherever an account can be
-chosen. A launch with no account unsets its own provider's variable rather than keep the one Unified
-Dev was started with, through the same `AgentAccountEnvironment` decision for a terminal, a headless
+chosen. A launch with no account unsets its own provider's variable rather than keep the one UplinkDev
+was started with, through the same `AgentAccountEnvironment` decision for a terminal, a headless
 turn, a probe and a sign-in, so it runs under the CLI's own directory, which is also the default
 account the spend screen and the roster show. What is written above is why it cannot go further than that, not a description of what it
 does. The spend screen still groups by the directory a transcript sits under, which is why it can
 show spend from a config directory that has since been changed or removed, as historic spend under
 no account it knows.
 
-## What Unified Dev can actually run
+## What UplinkDev can actually run
 
 Claude Code, Codex, Grok and Antigravity. The stream-json protocol in `PROTOCOL.md` is Claude
 Code's and `AgentRunner` speaks it; the JSON-RPC app-server protocol in `CODEX.md` is Codex's and
@@ -307,13 +307,13 @@ protocol and permission adapters. Sharing discovery does not imply that cancella
 resuming work the same way. Cover those behaviours in the backend's runner tests; the shared
 cache and selection rules are covered by `AgentModelCacheTests` and `AgentModelTests`.
 
-## Registering Unified Dev in a client the owner runs themselves
+## Registering UplinkDev in a client the owner runs themselves
 
 Measured on claude 2.1.241 on 2026-08-23, by running the commands.
 
 `claude mcp add [options] <name> <commandOrUrl> [args...]` takes `-e KEY=value` repeatedly and
 `-s, --scope <local|user|project>`. `claude mcp add-json <name> <json>` exists as well and takes
-the whole server object as one JSON string, so both shapes are a single copyable line. Unified Dev uses
+the whole server object as one JSON string, so both shapes are a single copyable line. UplinkDev uses
 `add` rather than `add-json`, because the JSON has to be quoted for the shell as well as escaped
 for JSON and the result is unreadable in a settings pane, while the `add` form reads as a sentence.
 
@@ -321,30 +321,30 @@ The three scopes are not interchangeable and only one of them is right here. `lo
 project on this machine, kept in `~/.claude.json` under the project's own key. `project` writes a
 `.mcp.json` in the working directory, which is meant to be committed and shared with everyone who
 clones the repository. `user` is the top level of `~/.claude.json` and applies to every project on
-the machine. Unified Dev's coupling belongs to the owner and to no repository, so it is `user`, and that
+the machine. UplinkDev's coupling belongs to the owner and to no repository, so it is `user`, and that
 is also the only one of the three that cannot end up in a commit carrying a live token.
 
-The server is registered under a name derived from the running copy of Unified Dev: `unifieddev` from the
-owner's install, `unifieddev-dev` from `Tools/dev-build.sh`, and anything else from the same table that
+The server is registered under a name derived from the running copy of UplinkDev: `uplinkdev` from the
+owner's install, `uplinkdev-dev` from `Tools/dev-build.sh`, and anything else from the same table that
 decides which Application Support directory a build may open, slugified. See
 `BridgeRegistration.ownerServerName`.
 
-It is deliberately not `unifieddev-workspace-bridge`, the name Unified Dev's own per-session `--mcp-config`
+It is deliberately not `uplinkdev-workspace-bridge`, the name UplinkDev's own per-session `--mcp-config`
 uses. That file is additive over `~/.claude.json` rather than replacing it, so a shared name would
-put two entries called the same thing in one client: an agent Unified Dev launched inside a workspace
+put two entries called the same thing in one client: an agent UplinkDev launched inside a workspace
 would meet its own session token and the owner's standalone token under one name.
 
-It is also deliberately not one constant for every copy of Unified Dev, which is what it was until the
+It is also deliberately not one constant for every copy of UplinkDev, which is what it was until the
 name was derived. `claude mcp add` replaces an existing entry of the same name and says nothing
-about it, and `--scope user` is one file for the whole machine, so Unified Dev and Unified Dev (Dev) both handed
+about it, and `--scope user` is one file for the whole machine, so UplinkDev and UplinkDev (Dev) both handed
 out a command claiming the same entry: pasting one silently evicted the other. Deriving the name
 from the same table as the database directory means two builds can only collide here if they were
 already sharing a database, in which case they share the token beside it too.
 
 Nothing rewrites an entry left over from before that change. Somebody who ran the older command
-still has `unifieddev-owner-bridge` in `~/.claude.json`, and no copy of Unified Dev answers to that name any
+still has `uplinkdev-owner-bridge` in `~/.claude.json`, and no copy of UplinkDev answers to that name any
 more, so nothing here recognises it as its own. The Settings pane says so and offers
-`claude mcp remove --scope user unifieddev-owner-bridge`.
+`claude mcp remove --scope user uplinkdev-owner-bridge`.
 
 A session already running does not pick the server up. Start a new one.
 
@@ -357,10 +357,10 @@ back for it and where Regenerate lives. The step is offered only when there is s
 compares the entry under this copy's name against the shim path, socket and token it would hand
 out today. Anything but a match is offered, an unreadable file included.
 
-### The one thing Unified Dev does write there
+### The one thing UplinkDev does write there
 
 The entry holds an absolute path to the shim inside the bundle, it is written once, and nothing
-re-derives it. The owner moved Unified Dev from `~/Applications` to `/Applications` and every agent
+re-derives it. The owner moved UplinkDev from `~/Applications` to `/Applications` and every agent
 started from his own terminal failed from that moment, saying the bridge was down and naming a
 path that no longer existed. Per-session registrations were fine throughout, because
 `BridgeRegistration.shimPath` derives the shim from the running executable each time; only the
@@ -371,8 +371,8 @@ rewrites only an entry under **this copy's own** name whose `UD_BRIDGE_SOCKET` a
 `UD_BRIDGE_TOKEN` are exactly the pair this instance mints, whose `command` names a file called
 `bridge`, and where that path no longer exists. The socket and token pair is the proof of
 authorship: the socket comes from the database path through `TmuxSessions.fingerprint` and the
-token is minted beside that database, so no other copy of Unified Dev can produce it. Anything else,
-including the legacy `unifieddev-owner-bridge` entry, an entry somebody aimed at another Unified Dev on
+token is minted beside that database, so no other copy of UplinkDev can produce it. Anything else,
+including the legacy `uplinkdev-owner-bridge` entry, an entry somebody aimed at another UplinkDev on
 purpose, and an entry whose shim is still installed, is left exactly as it was. The write is
 atomic and puts the file's mode back, because it holds a live OAuth token.
 

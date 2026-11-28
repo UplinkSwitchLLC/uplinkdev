@@ -43,7 +43,7 @@ struct SettingsNavigationTests {
 @Suite("Settings sidebar search")
 struct SettingsSidebarSearchTests {
     private let sections = [
-        SettingsSidebarSection("Unified Dev", pages: ["General", "Menu Bar"]),
+        SettingsSidebarSection("UplinkDev", pages: ["General", "Menu Bar"]),
         SettingsSidebarSection("Terminal & connections", pages: ["Terminal", "Command Line"]),
     ]
 

@@ -37,7 +37,7 @@ struct PromptAttachmentsTests {
         #expect(!PromptAttachments.safeFilename("///").isEmpty)
     }
 
-    @Test("a copy lands under Unified Dev's scratch folder, keyed by its id")
+    @Test("a copy lands under UplinkDev's scratch folder, keyed by its id")
     func destinationsAreInsideTheScratchFolder() {
         let path = PromptAttachments.destination(filename: "notes.md", id: "aB3xY9")
         #expect(path == "\(WorktreeScratch.attachments)/aB3xY9/notes.md")

@@ -2600,7 +2600,7 @@
                 "colour" : "#FFFFFFD9",
                 "fontName" : "SF Pro",
                 "size" : 13,
-                "text" : "Quit Unified Dev",
+                "text" : "Quit UplinkDev",
                 "weight" : 400
               }
             ]
@@ -5485,7 +5485,7 @@
                 "colour" : "#FFFFFFD9",
                 "fontName" : "SF Pro",
                 "size" : 13,
-                "text" : "Quit Unified Dev",
+                "text" : "Quit UplinkDev",
                 "weight" : 400
               }
             ]
@@ -8343,7 +8343,7 @@
                 "colour" : "#FFFFFFD9",
                 "fontName" : "SF Pro",
                 "size" : 13,
-                "text" : "Quit Unified Dev",
+                "text" : "Quit UplinkDev",
                 "weight" : 400
               }
             ]

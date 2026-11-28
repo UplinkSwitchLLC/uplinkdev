@@ -112,9 +112,9 @@ public enum AgentStartBranch: Sendable, Equatable {
 
         guard !branches.isEmpty else {
             return .refused(
-                "Unified Dev found no branches in the project '\(project)' to continue on. It may have "
-                    + "no commits yet, or Unified Dev may no longer be able to read the repository. "
-                    + "Leave existing_branch out to have Unified Dev cut a new branch, which says what "
+                "UplinkDev found no branches in the project '\(project)' to continue on. It may have "
+                    + "no commits yet, or UplinkDev may no longer be able to read the repository. "
+                    + "Leave existing_branch out to have UplinkDev cut a new branch, which says what "
                     + "is wrong if it cannot."
             )
         }

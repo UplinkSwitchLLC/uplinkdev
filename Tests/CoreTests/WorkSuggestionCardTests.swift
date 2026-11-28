@@ -50,7 +50,7 @@ struct WorkSuggestionCardTests {
         #expect(WorkSuggestionCard.targetLine(for: other, in: hidden)?.contains("hidden") == true)
     }
 
-    @Test("a folder not in Unified Dev offers Add Project and Start, and says it is not added yet")
+    @Test("a folder not in UplinkDev offers Add Project and Start, and says it is not added yet")
     func folder() {
         let folder = suggestion(.folder("/Users/kid/tidewater"))
         let named = WorkSuggestionCard.Context(projectName: "tidewater", workspaceName: "Importer")
@@ -60,7 +60,7 @@ struct WorkSuggestionCardTests {
         #expect(offers.map(\.action) == [.addProjectAndStart, .dismiss])
         #expect(offers[0].title == "Add Project and Start")
         #expect(WorkSuggestionCard.targetLine(for: folder, in: named)?.contains("/Users/kid/tidewater") == true)
-        #expect(WorkSuggestionCard.targetLine(for: folder, in: named)?.contains("not in Unified Dev yet") == true)
+        #expect(WorkSuggestionCard.targetLine(for: folder, in: named)?.contains("not in UplinkDev yet") == true)
     }
 
     @Test("a repository only on GitHub offers nothing to start, and says it has to be cloned")
@@ -112,7 +112,7 @@ struct WorkSuggestionCardTests {
         #expect(WorkSuggestionCard.offers(for: card, in: context).map(\.action) == [.newWorkspace, .here, .dismiss])
     }
 
-    @Test("only waiting work in a project Unified Dev has opens as a draft")
+    @Test("only waiting work in a project UplinkDev has opens as a draft")
     func drafts() {
         #expect(WorkSuggestionCard.opensAsDraft(suggestion()))
         #expect(WorkSuggestionCard.opensAsDraft(suggestion(.project(RepoID("r-almanac")))))

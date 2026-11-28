@@ -19,7 +19,7 @@ public enum BridgeProfileTrouble: Error, Sendable, Equatable {
                 No open profile this connection can reach is called '\(WorkspaceMessage.oneLine(given))'. \
                 A profile can be reached only once the owner opens it to the others, in that profile's own \
                 settings, so ask the owner to open the one you need. profile_list names the ones open to you. \
-                Unified Dev does not say whether a closed profile by that name exists, and retrying will not \
+                UplinkDev does not say whether a closed profile by that name exists, and retrying will not \
                 change that.
                 """
 
@@ -40,7 +40,7 @@ public enum BridgeProfileTrouble: Error, Sendable, Equatable {
 
         case let .ambiguous(given, ids):
             return """
-                More than one profile is called '\(WorkspaceMessage.oneLine(given))', so Unified Dev \
+                More than one profile is called '\(WorkspaceMessage.oneLine(given))', so UplinkDev \
                 will not guess which you meant. Pass one of these ids instead: \
                 \(BridgeWorkspaceLookup.list(ids)).
                 """

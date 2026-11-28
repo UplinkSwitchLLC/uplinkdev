@@ -17,7 +17,7 @@ struct LiveBridgeTests {
         let workspace = try await store.upsert(Workspace(
             repoID: project.id,
             name: "cut the invoice index",
-            branch: "unifieddev/cut-the-invoice-index",
+            branch: "uplinkdev/cut-the-invoice-index",
             path: repo.path,
             baseBranch: "main",
             origin: .agent(parentWorkspaceID: WorkspaceID("parent-1"), spawnToolUseID: "toolu_live")
@@ -63,7 +63,7 @@ struct LiveBridgeTests {
         defer { approvals.cancel() }
 
         try await runner.send("""
-            Call the whoami tool from the unifieddev-workspace-bridge MCP server. \
+            Call the whoami tool from the uplinkdev-workspace-bridge MCP server. \
             Reply with only the workspace name it reports and nothing else.
             """)
 
@@ -95,7 +95,7 @@ final class LiveBridgeLog: @unchecked Sendable {
 
     var bridgeTools: [String] {
         lock.lock(); defer { lock.unlock() }
-        return initTools.filter { $0.lowercased().contains("unifieddev") }
+        return initTools.filter { $0.lowercased().contains("uplinkdev") }
     }
 
     var mcpServersLine: String {

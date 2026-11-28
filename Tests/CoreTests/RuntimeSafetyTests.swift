@@ -496,7 +496,7 @@ struct StoreSequenceAllocationTests {
 
     @Test("constrains a database that already holds duplicate positions")
     func migratesADatabaseWithDuplicates() async throws {
-        let path = TestScratch.unique("unifieddev-migrate") + ".sqlite"
+        let path = TestScratch.unique("uplinkdev-migrate") + ".sqlite"
         let session: Session
         do {
             let store = try Store(path: path)

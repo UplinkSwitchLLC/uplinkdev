@@ -13,7 +13,7 @@ public struct WorkSuggestTool: BridgeToolHandling {
     public let tool = BridgeTool(
         name: WorkSuggestTool.name,
         description: """
-            Suggest a piece of work to the owner instead of starting it. Unified Dev puts a card in \
+            Suggest a piece of work to the owner instead of starting it. UplinkDev puts a card in \
             this chat, below your message, with your title, your reason and the whole prompt, and \
             the owner decides with one click whether it starts and where: as a new workspace of its \
             own, or here, as a subagent of this chat. Nothing starts until the owner presses a button.
@@ -29,8 +29,8 @@ public struct WorkSuggestTool: BridgeToolHandling {
             say what finished looks like.
 
             'project' is optional. Leave it out for the project this chat is in. Otherwise name a \
-            project Unified Dev has, by its name or its path; give the absolute path of a repository \
-            on this Mac that is not in Unified Dev yet; or give owner/repository for one that is only \
+            project UplinkDev has, by its name or its path; give the absolute path of a repository \
+            on this Mac that is not in UplinkDev yet; or give owner/repository for one that is only \
             on GitHub. The card says which, and one that is only on GitHub cannot be started from \
             the card yet.
 
@@ -161,7 +161,7 @@ public struct WorkSuggestTool: BridgeToolHandling {
         case .project(let id):
             "The project '\(projects.first { $0.id == id }?.name ?? id.rawValue)'."
         case .folder(let path):
-            "The repository at \(path), which Unified Dev does not have yet. The owner can add it from the card."
+            "The repository at \(path), which UplinkDev does not have yet. The owner can add it from the card."
         case .remote(let slug):
             "\(slug) on GitHub, which has to be cloned and added before it can start. The card says so and offers no start."
         case .orchestrator(let id):

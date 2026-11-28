@@ -5,7 +5,7 @@ import Testing
 @Suite("workspace_start failures", .tags(.git, .subprocess), .scratchDirectory)
 struct WorkspaceStartFailureTests {
     private func emptyRepository() async throws -> String {
-        let path = TestScratch.unique("unifieddev-git")
+        let path = TestScratch.unique("uplinkdev-git")
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         try await Shell.check("git", ["init", "-q", "-b", "main"], cwd: path)
         return path
@@ -80,7 +80,7 @@ struct WorkspaceStartFailureTests {
             error, project: "ember", projectPath: repo.path, baseBranch: "main", wasRequested: false
         )
 
-        #expect(trouble.sentence.contains("the default branch Unified Dev cuts from"))
+        #expect(trouble.sentence.contains("the default branch UplinkDev cuts from"))
         #expect(trouble.sentence.contains("'trunk'"))
     }
 
@@ -105,7 +105,7 @@ struct WorkspaceStartFailureTests {
     func unexplainedDropsTheCommandLine() async throws {
         let repo = try await TempRepo()
         let error = ShellError(
-            command: "git worktree add -b do-thing -- /Users/freek/unifieddev/workspaces/unifieddev-git-711961F7/do-thing main",
+            command: "git worktree add -b do-thing -- /Users/freek/uplinkdev/workspaces/uplinkdev-git-711961F7/do-thing main",
             status: 128,
             stderr: "fatal: disk quota exceeded"
         )
@@ -116,7 +116,7 @@ struct WorkspaceStartFailureTests {
 
         #expect(trouble == .unexplained("fatal: disk quota exceeded."))
         #expect(!trouble.sentence.contains("worktree add"))
-        #expect(!trouble.sentence.contains("unifieddev-git-711961F7"))
+        #expect(!trouble.sentence.contains("uplinkdev-git-711961F7"))
     }
 
     @Test("no sentence quotes a git command line or an internal worktree path")
@@ -136,7 +136,7 @@ struct WorkspaceStartFailureTests {
         for trouble in troubles {
             #expect(!trouble.sentence.contains("git worktree"))
             #expect(!trouble.sentence.contains("exited 128"))
-            #expect(!trouble.sentence.contains("workspaces/unifieddev-git"))
+            #expect(!trouble.sentence.contains("workspaces/uplinkdev-git"))
         }
     }
 

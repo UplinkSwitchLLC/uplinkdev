@@ -102,9 +102,9 @@ public enum PermissionAskOutcome {
 
     public static func summary(_ decision: String) -> String {
         switch decision {
-        case quit: "Unified Dev closed this session before the question was answered."
+        case quit: "UplinkDev closed this session before the question was answered."
         case stopped: "The turn was stopped before this was answered."
-        case abandoned: "Unified Dev was not running when this was asked, so it went unanswered."
+        case abandoned: "UplinkDev was not running when this was asked, so it went unanswered."
         case resolved: "The agent closed this question before it was answered."
         default: ""
         }

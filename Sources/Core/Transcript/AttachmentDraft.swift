@@ -83,7 +83,7 @@ public struct AttachmentDraft: Equatable, Sendable {
         return held.filter { !named.contains($0) }
     }
 
-    public static let folder = ".unifieddev/"
+    public static let folder = ".uplinkdev/"
 
     public static func isAttachment(_ content: String, known: Set<String> = []) -> Bool {
         guard !content.isEmpty, !content.contains("\n") else { return false }

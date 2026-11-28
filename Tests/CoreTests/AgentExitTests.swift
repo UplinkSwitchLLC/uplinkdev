@@ -81,7 +81,7 @@ struct AgentExitTests {
         ))
 
         #expect(exit.command == "/opt/homebrew/bin/claude")
-        #expect(exit.advice.hasSuffix("Unified Dev ran /opt/homebrew/bin/claude."))
+        #expect(exit.advice.hasSuffix("UplinkDev ran /opt/homebrew/bin/claude."))
         #expect(!exit.summary.contains("claude.js"))
     }
 
@@ -90,7 +90,7 @@ struct AgentExitTests {
         let exit = AgentExit.decode(Self.payload(status: 1, stderr: Self.nodeCrash))
 
         #expect(exit.command.isEmpty)
-        #expect(!exit.advice.contains("Unified Dev ran"))
+        #expect(!exit.advice.contains("UplinkDev ran"))
     }
 
     @Test("a short error is shown as it was written")
@@ -156,7 +156,7 @@ struct AgentExitTests {
         #expect(exit.cause == .reported("Error: the model refused the request"))
     }
 
-    @Test("a failed write is Unified Dev's failure, and says so")
+    @Test("a failed write is UplinkDev's failure, and says so")
     func storageFailure() {
         let object: [String: Any] = [
             "type": "error",
@@ -167,7 +167,7 @@ struct AgentExitTests {
 
         #expect(exit.cause == .storage("storing an event: database is locked"))
         #expect(exit.title == "Not saved")
-        #expect(exit.advice.contains("Unified Dev's copy"))
+        #expect(exit.advice.contains("UplinkDev's copy"))
     }
 
     @Test("a payload that is not JSON at all still draws a row")
@@ -237,7 +237,7 @@ struct AgentExitTests {
             .silent,
             .endedMidTurn,
             .storage("storing an event: disk full"),
-            .notStarted("Unified Dev could not open an agent for this chat."),
+            .notStarted("UplinkDev could not open an agent for this chat."),
             .modelRefused("claude-opus-5-5"),
             .modelRefused(""),
         ]

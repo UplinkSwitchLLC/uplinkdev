@@ -11,7 +11,7 @@ struct TranscriptRewindTests {
         ))
         let session = try await store.upsert(Session(workspaceID: workspace.id, agentKind: .codex))
         _ = try await store.appendNext(sessionID: session.id, kind: .notice, payload: Data("{}".utf8))
-        let delivery = Delivery(targetSessionID: session.id, body: "Fix this `.unifieddev/attachments/img/shot.png`")
+        let delivery = Delivery(targetSessionID: session.id, body: "Fix this `.uplinkdev/attachments/img/shot.png`")
         _ = try await store.enqueueDelivery(delivery)
         let claimed = try await store.claimDelivery(id: delivery.id)
         #expect(claimed)

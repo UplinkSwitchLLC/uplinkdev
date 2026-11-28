@@ -63,7 +63,7 @@ public enum BridgeWorkspaceLookup: Sendable {
 
     static func unknown(_ given: String, known: [String]) -> String {
         """
-        Unified Dev has no active workspace called '\(given)'. Active workspaces: \
+        UplinkDev has no active workspace called '\(given)'. Active workspaces: \
         \(list(known)). Retrying with the same name will fail the same way, so pass an id \
         workspace_list reports.
         """
@@ -71,7 +71,7 @@ public enum BridgeWorkspaceLookup: Sendable {
 
     static func ambiguous(_ given: String, ids: [String]) -> String {
         """
-        More than one workspace is called '\(given)', so Unified Dev will not guess which you \
+        More than one workspace is called '\(given)', so UplinkDev will not guess which you \
         meant. Pass one of these ids instead: \(list(ids)).
         """
     }

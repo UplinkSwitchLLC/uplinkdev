@@ -58,9 +58,9 @@ struct AppRequestHandoffTests {
 
         #expect(!text.contains(words))
         #expect(!text.contains("Owner:"))
-        #expect(!text.contains("Unified Dev (unifieddev):"))
+        #expect(!text.contains("UplinkDev (uplinkdev):"))
         #expect(text.contains("Assistant: the answer"))
-        #expect(text.contains("Unified Dev sent the request that opened this turn, not the owner (row 4)."))
+        #expect(text.contains("UplinkDev sent the request that opened this turn, not the owner (row 4)."))
     }
 
     @Test("the same words pasted by the owner are the owner's message in full")
@@ -68,7 +68,7 @@ struct AppRequestHandoffTests {
         let text = delta([owner(1, words), reply(2, "the answer"), clean(3)])
 
         #expect(text.contains("Owner: " + words))
-        #expect(!text.contains("Unified Dev sent the request"))
+        #expect(!text.contains("UplinkDev sent the request"))
     }
 
     @Test("an earlier turn it opened still has its own number, and the owner's reply stays in the owner's turn")
@@ -90,7 +90,7 @@ struct AppRequestHandoffTests {
         let text = delta([try request(1)])
 
         #expect(text.contains("The last turn was interrupted before it finished."))
-        #expect(text.contains("Unified Dev sent the request that opened this turn, not the owner (row 1)."))
+        #expect(text.contains("UplinkDev sent the request that opened this turn, not the owner (row 1)."))
     }
 
     @Test("a limit inside a turn it opened is that turn's limit, and a request after a limit is a new turn")
@@ -142,7 +142,7 @@ struct AppRequestHandoffTests {
 
         #expect(sent.contains("Owner: the owner asked"))
         #expect(sent.hasSuffix(words))
-        #expect(!sent.contains("Unified Dev sent the request"))
+        #expect(!sent.contains("UplinkDev sent the request"))
     }
 
     @Test("a chat whose only turn it opened can be resumed, and the resume does not send it twice")

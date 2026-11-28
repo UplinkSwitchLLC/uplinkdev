@@ -6,7 +6,7 @@ import Foundation
 struct RepoIconDetectorTests {
     @discardableResult
     private func repository(_ files: [String: Data]) throws -> String {
-        let root = TestScratch.unique("unifieddev-icon")
+        let root = TestScratch.unique("uplinkdev-icon")
         for (relative, contents) in files {
             let full = (root as NSString).appendingPathComponent(relative)
             try FileManager.default.createDirectory(
@@ -376,40 +376,40 @@ struct RepoIconDetectorTests {
     func icnsBeatsIconBundle() throws {
         let root = try repository([
             "Resources/AppIcon.icns": icns(["ic10"]),
-            "Resources/UnifiedDev.icon/icon.json": Data("""
+            "Resources/UplinkDev.icon/icon.json": Data("""
             {"groups": [{"layers": [{"image-name": "mark.svg"}]},
                         {"layers": [{"image-name": "ground.svg"}]}]}
             """.utf8),
-            "Resources/UnifiedDev.icon/Assets/mark.svg": svgData(),
-            "Resources/UnifiedDev.icon/Assets/ground.svg": svgData(),
+            "Resources/UplinkDev.icon/Assets/mark.svg": svgData(),
+            "Resources/UplinkDev.icon/Assets/ground.svg": svgData(),
         ])
 
         let all = RepoIconDetector.candidates(in: root)
-        #expect(all.map { ($0.path as NSString).lastPathComponent } == ["AppIcon.icns", "UnifiedDev.icon"])
+        #expect(all.map { ($0.path as NSString).lastPathComponent } == ["AppIcon.icns", "UplinkDev.icon"])
         #expect(all.last?.format == .layered)
     }
 
     @Test("a layered document is drawn back to front, and needs the assets it names")
     func iconBundleLayers() throws {
         let root = try repository([
-            "UnifiedDev.icon/icon.json": Data("""
+            "UplinkDev.icon/icon.json": Data("""
             {"groups": [{"layers": [{"image-name": "mark.svg"}]},
                         {"layers": [{"image-name": "panel.svg"}]},
                         {"layers": [{"image-name": "ground.svg"}]}]}
             """.utf8),
-            "UnifiedDev.icon/Assets/mark.svg": svgData(),
-            "UnifiedDev.icon/Assets/panel.svg": svgData(),
-            "UnifiedDev.icon/Assets/ground.svg": svgData(),
+            "UplinkDev.icon/Assets/mark.svg": svgData(),
+            "UplinkDev.icon/Assets/panel.svg": svgData(),
+            "UplinkDev.icon/Assets/ground.svg": svgData(),
         ])
 
-        let bundle = (root as NSString).appendingPathComponent("UnifiedDev.icon")
+        let bundle = (root as NSString).appendingPathComponent("UplinkDev.icon")
         let layers = RepoIconFile.layers(ofIconBundle: bundle)
             .map { ($0.path as NSString).lastPathComponent }
         #expect(layers == ["ground.svg", "panel.svg", "mark.svg"])
         #expect(RepoIconDetector.detect(in: root)?.format == .layered)
 
         let empty = try repository([
-            "UnifiedDev.icon/icon.json": Data("""
+            "UplinkDev.icon/icon.json": Data("""
             {"groups": [{"layers": [{"image-name": "mark.svg"}]}]}
             """.utf8),
         ])
@@ -514,7 +514,7 @@ struct RepoIconDetectorTests {
         let root = try repository([
             "node_modules/some-package/icon.png": png(512, 512),
             "vendor/other/public/favicon.svg": svgData(),
-            ".build/debug/UnifiedDev.app/Contents/Resources/AppIcon.icns": icns(["ic10"]),
+            ".build/debug/UplinkDev.app/Contents/Resources/AppIcon.icns": icns(["ic10"]),
             "Pods/Thing/Assets.xcassets/AppIcon.appiconset/icon-1024.png": png(1024, 1024),
             ".git/hooks/logo.svg": svgData(),
             "public/vendor/horizon/favicon.png": png(512, 512),
@@ -587,19 +587,19 @@ struct RepoIconDetectorTests {
         ])
     }
 
-    @Test("Unified Dev's own checkout answers with the icon it ships")
-    func unifieddevItself() throws {
+    @Test("UplinkDev's own checkout answers with the icon it ships")
+    func uplinkdevItself() throws {
         let root = URL(fileURLWithPath: #filePath)
             .resolvingSymlinksInPath()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .path
-        try #require(FileManager.default.fileExists(atPath: root + "/Resources/UnifiedDev.icon"))
+        try #require(FileManager.default.fileExists(atPath: root + "/Resources/UplinkDev.icon"))
         #expect(!FileManager.default.fileExists(atPath: root + "/Resources/AppIcon.icns"))
 
         let best = RepoIconDetector.detect(in: root)
-        #expect(name(of: best) == "UnifiedDev.icon")
+        #expect(name(of: best) == "UplinkDev.icon")
         #expect(best?.format == .layered)
     }
 }
@@ -610,14 +610,14 @@ struct RepoIconStorageTests {
     func roundTrip() async throws {
         let store = try makeTestStore("repo-icon")
         let repo = try await store.upsert(Repo(
-            name: "unifieddev",
-            path: "/tmp/unifieddev",
-            iconPath: "/tmp/unifieddev/public/favicon.svg",
+            name: "uplinkdev",
+            path: "/tmp/uplinkdev",
+            iconPath: "/tmp/uplinkdev/public/favicon.svg",
             iconSource: .detected
         ))
 
         let read = try #require(try await store.repo(id: repo.id))
-        #expect(read.iconPath == "/tmp/unifieddev/public/favicon.svg")
+        #expect(read.iconPath == "/tmp/uplinkdev/public/favicon.svg")
         #expect(read.iconSource == .detected)
         #expect(read.hasIcon)
     }
@@ -626,7 +626,7 @@ struct RepoIconStorageTests {
     func backToTheMonogram() async throws {
         let store = try makeTestStore("repo-icon")
         var repo = try await store.upsert(Repo(
-            name: "unifieddev", path: "/tmp/unifieddev",
+            name: "uplinkdev", path: "/tmp/uplinkdev",
             iconPath: "/tmp/x.png", iconSource: .detected
         ))
 
@@ -640,9 +640,9 @@ struct RepoIconStorageTests {
         #expect(read.hasIcon == false)
     }
 
-    @Test("a project added before Unified Dev looked for icons is not silently redrawn")
+    @Test("a project added before UplinkDev looked for icons is not silently redrawn")
     func existingProjectsKeepTheirMonogram() async throws {
-        let path = TestScratch.unique("unifieddev-icon-migrate") + ".sqlite"
+        let path = TestScratch.unique("uplinkdev-icon-migrate") + ".sqlite"
         let id: String
         do {
             let db = try SQLiteDatabase(path: path)

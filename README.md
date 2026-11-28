@@ -1,15 +1,10 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Unified Dev" />
+  <img src="assets/banner.svg" alt="UplinkDev" />
 </p>
 
-<p align="center">
-  <a href="https://github.com/akira-foundation/unified-dev-swift/releases/latest"><img src="https://img.shields.io/github/v/release/akira-foundation/unified-dev-swift" alt="Latest release"></a>
-  <a href="https://github.com/akira-foundation/unified-dev-swift/releases"><img src="https://img.shields.io/github/downloads/akira-foundation/unified-dev-swift/total" alt="Downloads"></a>
-  <a href="https://github.com/akira-foundation/unified-dev-swift/actions/workflows/test.yml"><img src="https://github.com/akira-foundation/unified-dev-swift/actions/workflows/test.yml/badge.svg" alt="tests"></a>
-  <img src="https://img.shields.io/badge/macOS-26-blue" alt="macOS 26">
-  <img src="https://img.shields.io/badge/Swift-6.2-orange" alt="Swift 6.2">
-  <img src="https://img.shields.io/github/license/akira-foundation/unified-dev-swift.svg" alt="license">
-</p>
+UplinkDev is Uplink Switch LLC's fork of [akira-foundation/unified-dev-swift](https://github.com/akira-foundation/unified-dev-swift)
+by Akira Foundation, under the same AGPL-3.0 licence. See [NOTICE.md](NOTICE.md) for what the fork
+changes and how upstream's work is taken in.
 
 A native macOS app for running coding agents in git worktrees.
 
@@ -30,7 +25,7 @@ inside, through an MCP bridge, to open a pane, read another workspace or ask for
 macOS 26 and an Apple silicon Mac. There is no Intel build.
 
 Take the disk image from the [releases page](https://github.com/akira-foundation/unified-dev-swift/releases),
-open it and drag Unified Dev into Applications. It is signed with a Developer ID and notarised by
+open it and drag UplinkDev into Applications. It is signed with a Developer ID and notarised by
 Apple, so it opens without going into System Settings.
 
 It checks GitHub Releases for a newer version once a day, whether or not agents are running, and
@@ -48,7 +43,7 @@ project and that is deliberate, for reasons written out in [CLAUDE.md](CLAUDE.md
 
 ```sh
 git clone https://github.com/akira-foundation/unified-dev-swift.git
-cd unified-dev-swift
+cd uplinkdev-swift
 make build
 make app
 ```

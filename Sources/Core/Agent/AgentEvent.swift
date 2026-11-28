@@ -51,7 +51,7 @@ public enum JSONValue: Sendable, Hashable, Codable {
         var depth = 0
     }
 
-    private static let depthKey = CodingUserInfoKey(rawValue: "io.akira.unifieddev.jsonDepth")!
+    private static let depthKey = CodingUserInfoKey(rawValue: "com.uplinkswitch.uplinkdev.jsonDepth")!
 
     public static func parse(_ data: Data) -> JSONValue? {
         let decoder = JSONDecoder()

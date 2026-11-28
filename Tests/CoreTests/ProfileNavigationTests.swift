@@ -221,7 +221,7 @@ struct ProfileRefusalWordingTests {
             == "This profile still has 1 project. Move it to another profile first.")
         #expect(ProfileDeletionRefused.hasProjects(count: 3).sentence
             == "This profile still has 3 projects. Move them to another profile first.")
-        #expect(ProfileMoveRefused.unknownProfile.sentence == "That profile is no longer in Unified Dev.")
+        #expect(ProfileMoveRefused.unknownProfile.sentence == "That profile is no longer in UplinkDev.")
     }
 
     @Test("adding a folder that another profile holds says which one")

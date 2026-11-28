@@ -41,7 +41,7 @@ struct CanvasBridgeDocumentTests {
         let corrupt = CanvasBridgeDocument.readable(.corrupt("The problem is at frames."), doing: "read")
         let newer = CanvasBridgeDocument.readable(.newerVersion(99), doing: "drawn")
         #expect(refusal(corrupt) == "This canvas cannot be read: The problem is at frames.")
-        #expect(refusal(newer) == "This canvas was saved as version 99, and this Unified Dev reads up to version \(CanvasDocument.currentVersion).")
+        #expect(refusal(newer) == "This canvas was saved as version 99, and this UplinkDev reads up to version \(CanvasDocument.currentVersion).")
     }
 
     @Test func aReadableDocumentComesBack() throws {

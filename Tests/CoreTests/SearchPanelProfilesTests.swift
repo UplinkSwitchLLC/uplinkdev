@@ -16,7 +16,7 @@ struct SearchPanelProfilesTests {
         )
     }
 
-    private let repo = Repo(id: RepoID("repo"), name: "unifieddev", path: "/tmp/repo")
+    private let repo = Repo(id: RepoID("repo"), name: "uplinkdev", path: "/tmp/repo")
 
     private func workspace(_ name: String) -> Workspace {
         Workspace(

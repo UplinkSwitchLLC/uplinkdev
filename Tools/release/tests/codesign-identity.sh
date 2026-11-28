@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 source Tools/release/codesign-identity.sh
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/unifieddev-codesign-test.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/uplinkdev-codesign-test.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 cp /bin/echo "$work/probe"
 

@@ -155,7 +155,7 @@ struct AgentAccountAssignmentSentenceTests {
     }
 
     @Test func theOtherTwoComplaintsNameTheirCause() {
-        #expect(AgentAccountAssignment.noDatabase == "Unified Dev has no database open.")
+        #expect(AgentAccountAssignment.noDatabase == "UplinkDev has no database open.")
         #expect(AgentAccountAssignment.saveFailure("locked") == "Could not save the account: locked")
     }
 }

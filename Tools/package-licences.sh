@@ -14,7 +14,7 @@ copy_notice() {
   cp "$1" "$notices/$2"
 }
 
-copy_notice "$source_root/LICENSE" UnifiedDev.txt
+copy_notice "$source_root/LICENSE" UplinkDev.txt
 copy_notice "$source_root/LICENSE-THIRD-PARTY.md" ThirdParty.txt
 copy_notice "$source_root/Resources/Licences/Lucide.txt" Lucide.txt
 copy_notice "$checkouts/SwiftTerm/LICENSE" SwiftTerm.txt

@@ -118,7 +118,7 @@ struct WorkSuggestionFolderSetupTests {
 
     @Test("a folder git could not be run in at all is unreadable, not plain")
     func refusesWhatItCouldNotInspect() async {
-        let gone = TestScratch.unique("unifieddev-gone")
+        let gone = TestScratch.unique("uplinkdev-gone")
 
         let setup = await Git.ownSetup(of: gone)
 

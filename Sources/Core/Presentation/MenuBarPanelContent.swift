@@ -159,8 +159,8 @@ public struct MenuBarPanelContent: Equatable, Sendable {
     public static let noAgentsLine = MenuBarSummary.emptyTitle
     public static let retryTitle = "Try again"
     public static let settingsTitle = "Settings\u{2026}"
-    public static let quitTitle = "Quit Unified Dev"
-    public static let footerTitle = "Unified Dev"
+    public static let quitTitle = "Quit UplinkDev"
+    public static let footerTitle = "UplinkDev"
 
     public static func moreTitle(_ count: Int) -> String { "+\(count) more" }
 

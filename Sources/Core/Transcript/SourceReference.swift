@@ -13,7 +13,7 @@ public enum SourceReference {
         guard filename.contains("."), filename.contains(where: { $0.isLetter }),
               !location.path.contains(":"), !location.path.contains("#") else { return nil }
         var components = URLComponents()
-        components.scheme = "unifieddev-source"
+        components.scheme = "uplinkdev-source"
         components.host = "file"
         components.queryItems = [URLQueryItem(name: "path", value: location.path),
                                 URLQueryItem(name: "line", value: String(location.line)),
@@ -22,7 +22,7 @@ public enum SourceReference {
     }
 
     public static func location(_ url: URL) -> CodeLocation? {
-        guard url.scheme == "unifieddev-source", url.host == "file",
+        guard url.scheme == "uplinkdev-source", url.host == "file",
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
               let path = items.first(where: { $0.name == "path" })?.value, !path.isEmpty else { return nil }
         return CodeLocation(path: path, line: Int(items.first(where: { $0.name == "line" })?.value ?? "") ?? 1,

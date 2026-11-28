@@ -165,7 +165,7 @@ public struct QuotaAccountOffer: Equatable, Sendable {
                         + "Nothing is sent until you write. " + stays
             )
             notes.append(
-                "Unified Dev cannot tell whether an account has allowance or a working sign-in until a turn "
+                "UplinkDev cannot tell whether an account has allowance or a working sign-in until a turn "
                     + "runs on it. A sign-in the CLI cannot refresh is removed, and the account then needs "
                     + "signing in again."
             )

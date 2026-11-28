@@ -42,7 +42,7 @@ struct GitTests {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "feature-x", base: "main")
 
         #expect(FileManager.default.fileExists(atPath: worktree + "/README.md"))
@@ -63,7 +63,7 @@ struct GitTests {
         defer { repo.cleanUp() }
         try await Shell.check("git", ["branch", "already-here"], cwd: repo.path)
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "already-here", base: "main")
 
         #expect(try await Git.currentBranch(of: worktree) == "already-here")
@@ -75,7 +75,7 @@ struct GitTests {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "work", base: "main")
 
         let workspace = TempRepo(existing: worktree)
@@ -107,7 +107,7 @@ struct GitTests {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "counting", base: "main")
 
         let workspace = TempRepo(existing: worktree)
@@ -128,7 +128,7 @@ struct GitTests {
         let repo = try await TempRepo()
         defer { repo.cleanUp() }
 
-        let worktree = TestScratch.unique("unifieddev-wt")
+        let worktree = TestScratch.unique("uplinkdev-wt")
         try await Git.addWorktree(repo: repo.path, path: worktree, branch: "patch-work", base: "main")
 
         let workspace = TempRepo(existing: worktree)

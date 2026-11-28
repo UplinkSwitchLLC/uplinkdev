@@ -40,7 +40,7 @@ public struct WorkspaceMergeTool: BridgeToolHandling {
         description: """
             Ask a workspace's own agent to merge its pull request.
 
-            This does not merge anything. It composes the request Unified Dev's own Merge button \
+            This does not merge anything. It composes the request UplinkDev's own Merge button \
             composes, with the project's merge instructions attached, and sends it into that \
             workspace's chat as an ordinary message. The agent runs `gh pr merge` there, or \
             `bkt pr merge` for a repository on Bitbucket, in front of the owner, under whatever \
@@ -56,7 +56,7 @@ public struct WorkspaceMergeTool: BridgeToolHandling {
             It refuses a pull request its host will not take, a worktree holding work the host has \
             not got, and a workspace whose agent is busy. When it refuses, do not run `gh pr merge` \
             or `bkt pr merge` yourself and do not ask another agent to. Merging publishes to a \
-            server other people share, and Unified Dev only does it where the owner can watch it \
+            server other people share, and UplinkDev only does it where the owner can watch it \
             happen.
 
             Name the workspace by the id workspace_list reports, not by its name. It merges with the \
@@ -104,7 +104,7 @@ public struct WorkspaceMergeTool: BridgeToolHandling {
         if let raw = request.stringParam("method") {
             guard let chosen = GitHub.MergeMethod(rawValue: raw) else {
                 return .failure(
-                    "Unified Dev does not know a merge method called '\(raw)'. It merges by "
+                    "UplinkDev does not know a merge method called '\(raw)'. It merges by "
                         + GitHub.MergeMethod.allCases.map { "'\($0.rawValue)'" }
                         .joined(separator: ", ")
                         + ". Leave the argument out for the project's own merge method."
@@ -124,7 +124,7 @@ public struct WorkspaceMergeTool: BridgeToolHandling {
             }
             workspace = found
         } catch {
-            return .failure("Unified Dev could not read that workspace: \(error.readableMessage)")
+            return .failure("UplinkDev could not read that workspace: \(error.readableMessage)")
         }
 
         guard workspace.state != .archived else {
@@ -141,7 +141,7 @@ public struct WorkspaceMergeTool: BridgeToolHandling {
                 )
             }
         } catch {
-            return .failure("Unified Dev could not read that workspace's chats: \(error.readableMessage)")
+            return .failure("UplinkDev could not read that workspace's chats: \(error.readableMessage)")
         }
 
         let forge = await host(workspace)
@@ -230,7 +230,7 @@ public struct WorkspaceMergeTool: BridgeToolHandling {
         """
         Nothing is merged. A turn has begun in '\(workspace.name)', in the chat '\(chat)': its \
         agent has been asked to merge #\(pullRequest.number) and it runs `\(forge.cli) pr merge` itself, \
-        where the owner can watch it and answer anything it asks. Unified Dev does not wait for that \
+        where the owner can watch it and answer anything it asks. UplinkDev does not wait for that \
         turn and there is no way to wait for it from here, so do not sit idle. The merge may still \
         not happen: \(forge.displayName) is allowed to refuse. The agent is told to fix a conflict or a failed \
         check and push it to the pull request's branch before merging again, three times at \

@@ -110,7 +110,7 @@ struct BrowserRegionTests {
 
     @Test("The draft keeps the comment, exact page URL and a recognised attachment together")
     func draftCarriesContext() {
-        let path = ".unifieddev/attachments/ABC/Selected area.png"
+        let path = ".uplinkdev/attachments/ABC/Selected area.png"
         let address = "http://localhost:3100/settings?tab=profile#avatar"
         let draft = BrowserRegion.draft(comment: "  Give this more space.\nKeep it aligned. \n", address: address, paths: [path])
         #expect(draft == "Give this more space.\nKeep it aligned.\nPage: \(address)\n`\(path)`")

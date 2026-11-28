@@ -1,9 +1,9 @@
-# dmgbuild settings for the Unified Dev disk image. The artwork in background.html is
+# dmgbuild settings for the UplinkDev disk image. The artwork in background.html is
 # composed for a 660x400 content area with both icons on a row at y 190, so the
 # window size, the icon size and the icon locations below move together with
 # the artwork or not at all. Tools/dmg/build.sh passes the defines.
 
-files = [defines.get('app', 'UnifiedDev.app')]
+files = [defines.get('app', 'UplinkDev.app')]
 symlinks = {'Applications': '/Applications'}
 badge_icon = None
 background = defines.get('background', 'background.tiff')
@@ -36,7 +36,7 @@ text_size = 13
 # used to carry a light shelf here for exactly that reason. Move this row and
 # the thing to check again is that the field under it is still the light end.
 icon_locations = {
-    'UnifiedDev.app': (197, 190),
+    'UplinkDev.app': (197, 190),
     'Applications': (463, 190),
     # dmgbuild copies the background image to the volume root, and a Mac set
     # to show hidden files draws it like any other item. An item whose cell
@@ -52,9 +52,9 @@ format = 'UDZO'
 
 # This works, and the bit is genuinely set in the shipped image: dmgbuild runs
 # SetFile -a E on the app inside the writable volume, and GetFileInfo -aE
-# reports 1 after conversion. If a label still reads "UnifiedDev.app" anyway, that
+# reports 1 after conversion. If a label still reads "UplinkDev.app" anyway, that
 # machine has the global Finder preference to show all filename extensions
 # (AppleShowAllExtensions = 1), which overrides the per file bit for every
-# file on the system; a default Mac shows "Unified Dev". This was chased five times
+# file on the system; a default Mac shows "UplinkDev". This was chased five times
 # before it was measured, so measure the preference before touching the image.
-hide_extension = ['UnifiedDev.app']
+hide_extension = ['UplinkDev.app']

@@ -40,7 +40,7 @@ struct MediaShowToolTests {
         )
     }
 
-    @Test("only Unified Dev's own media tool becomes inline content")
+    @Test("only UplinkDev's own media tool becomes inline content")
     func requestIdentity() throws {
         let own = AgentToolUse(
             id: "1",
@@ -68,9 +68,9 @@ struct MediaShowToolTests {
     @Test("paths stay inside the workspace and resolve images and movies")
     func containment() throws {
         let root = FileManager.default.temporaryDirectory
-            .appending(path: "unifieddev-media-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "uplinkdev-media-\(UUID().uuidString)", directoryHint: .isDirectory)
         let outside = FileManager.default.temporaryDirectory
-            .appending(path: "unifieddev-outside-\(UUID().uuidString).png")
+            .appending(path: "uplinkdev-outside-\(UUID().uuidString).png")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer {
             try? FileManager.default.removeItem(at: root)

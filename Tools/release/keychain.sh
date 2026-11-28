@@ -31,8 +31,8 @@ if [ -z "${CI:-}" ] && [ -z "${UD_ALLOW_KEYCHAIN_OUTSIDE_CI:-}" ]; then
   exit 1
 fi
 
-KEYCHAIN="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/unifieddev-signing.keychain-db"
-SEARCH_LIST_BACKUP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/unifieddev-keychain-search-list"
+KEYCHAIN="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/uplinkdev-signing.keychain-db"
+SEARCH_LIST_BACKUP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/uplinkdev-keychain-search-list"
 
 import_certificate() {
   : "${UD_CERT_P12_BASE64:?keychain.sh: UD_CERT_P12_BASE64 is not set}"
@@ -44,7 +44,7 @@ import_certificate() {
   # Written with the umask already tight, so there is never a moment where the
   # .p12 is on disk and readable by anything else on the machine.
   umask 077
-  certificate="$(mktemp -t unifieddev-cert)"
+  certificate="$(mktemp -t uplinkdev-cert)"
   printf '%s' "$UD_CERT_P12_BASE64" | base64 --decode > "$certificate"
 
   security create-keychain -p "$password" "$KEYCHAIN"

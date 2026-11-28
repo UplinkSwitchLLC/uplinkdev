@@ -37,7 +37,7 @@ struct SidebarSelectionTests {
         #expect(SidebarSelection.home.crewSessionID == nil)
     }
 
-    @Test("Ask Unified Dev carries no workspace either, and is not Home")
+    @Test("Ask UplinkDev carries no workspace either, and is not Home")
     func askCarriesNothing() {
         #expect(SidebarSelection.ask.workspaceID == nil)
         #expect(SidebarSelection.ask.archivedWorkspaceID == nil)

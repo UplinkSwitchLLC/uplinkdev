@@ -5,7 +5,7 @@ import Testing
 struct SubmittedDraftTests {
     @Test("Expanded review payloads clear the compact source draft")
     func clearsSource() {
-        let draft = "`.unifieddev/attachments/ABC/area.png` "
+        let draft = "`.uplinkdev/attachments/ABC/area.png` "
         #expect(SubmittedDraft.matching(current: draft, message: "Expanded image comment", source: draft) == draft)
     }
 

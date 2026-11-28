@@ -81,7 +81,7 @@ public struct NotificationDigest: Sendable {
         guard batch.count > 1 else {
             let detail = first.detail.trimmingCharacters(in: .whitespacesAndNewlines)
             return PreparedNotification(
-                identifier: "unifieddev.\(first.event.rawValue).\(first.workspaceID)",
+                identifier: "uplinkdev.\(first.event.rawValue).\(first.workspaceID)",
                 threadIdentifier: first.workspaceID.rawValue,
                 title: first.workspaceName,
                 body: cap(detail.isEmpty ? first.event.fallbackDetail : detail),
@@ -91,8 +91,8 @@ public struct NotificationDigest: Sendable {
         }
 
         return PreparedNotification(
-            identifier: "unifieddev.\(first.event.rawValue).digest",
-            threadIdentifier: "unifieddev.\(first.event.rawValue)",
+            identifier: "uplinkdev.\(first.event.rawValue).digest",
+            threadIdentifier: "uplinkdev.\(first.event.rawValue)",
             title: first.event.summaryTitle(count: batch.count),
             body: cap(batch.map(\.workspaceName).joined(separator: ", ")),
             workspaceID: first.workspaceID,

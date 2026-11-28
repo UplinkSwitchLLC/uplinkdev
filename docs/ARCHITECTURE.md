@@ -1,6 +1,6 @@
 # Architecture and contributor guide
 
-Unified Dev separates its tested behaviour from its window. Read `CLAUDE.md` for the enforced rules and
+UplinkDev separates its tested behaviour from its window. Read `CLAUDE.md` for the enforced rules and
 `RELEASING.md` for distribution. Build an isolated dev copy; never test against the installed
 production app or its database.
 
@@ -8,7 +8,7 @@ production app or its database.
 
 - `Core` owns persistence, processes, agent protocols, workspace operations and pure
   presentation decisions. It cannot import a UI framework.
-- `Unified Dev` owns SwiftUI and AppKit integration. Main-actor observable models coordinate the window;
+- `UplinkDev` owns SwiftUI and AppKit integration. Main-actor observable models coordinate the window;
   views render state and forward intent rather than running shell commands.
 - `bridge` relays MCP requests to the running app. The registry establishes caller authority;
   dispatch checks tool roles. Existing connections revalidate tokens for each request.
@@ -55,7 +55,7 @@ The setup-copy preview and copier share one resolver. Relative traversal is reje
 symlinks must stay inside the source root, and destination symlinks cannot redirect copied files.
 Local HTML page access uses the same canonical containment primitive.
 
-These checks constrain Unified Dev's own operations. They are not an operating-system sandbox against
+These checks constrain UplinkDev's own operations. They are not an operating-system sandbox against
 a hostile local process changing files concurrently. An authorised setup script or agent can still
 execute code with the access its selected mode grants. Review scope and permissions at boundaries;
 do not describe a worktree as isolation equivalent to a virtual machine.

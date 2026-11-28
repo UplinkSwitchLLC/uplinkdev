@@ -23,7 +23,7 @@ struct FolderVerdictTests {
             exists: exists,
             isAbsolute: isAbsolute,
             homeDirectory: "/Users/tester",
-            workspacesRoot: "/Users/tester/unifieddev/workspaces",
+            workspacesRoot: "/Users/tester/uplinkdev/workspaces",
             childRepositories: children
         )
     }
@@ -129,17 +129,17 @@ struct FolderVerdictTests {
             == .refuse(.homeDirectory))
         #expect(FolderVerdict.of(facts("/", isRepository: true)) == .refuse(.volumeRoot))
 
-        let worktree = facts("/Users/tester/unifieddev/workspaces/kelp", isRepository: true)
+        let worktree = facts("/Users/tester/uplinkdev/workspaces/kelp", isRepository: true)
         #expect(FolderVerdict.of(worktree)
-            == .refuse(.insideOurWorkspaces("/Users/tester/unifieddev/workspaces/kelp")))
+            == .refuse(.insideOurWorkspaces("/Users/tester/uplinkdev/workspaces/kelp")))
     }
 
     @Test("a sibling of the workspaces folder is not inside it")
     func prefixIsNotContainment() {
-        let sibling = facts("/Users/tester/unifieddev/workspaces-old/kelp", isRepository: true)
+        let sibling = facts("/Users/tester/uplinkdev/workspaces-old/kelp", isRepository: true)
 
         #expect(FolderVerdict.of(sibling)
-            == .alreadyRepository(root: "/Users/tester/unifieddev/workspaces-old/kelp"))
+            == .alreadyRepository(root: "/Users/tester/uplinkdev/workspaces-old/kelp"))
     }
 }
 
@@ -165,7 +165,7 @@ struct FolderRefusalAgentSentenceTests {
     }
 
     @Test("the refusals a repository can land on name the alternative", arguments: [
-        FolderRefusal.insideOurWorkspaces("/Users/tester/unifieddev/workspaces/kelp"),
+        FolderRefusal.insideOurWorkspaces("/Users/tester/uplinkdev/workspaces/kelp"),
         .homeDirectory,
         .volumeRoot,
     ])
@@ -179,7 +179,7 @@ struct FolderRefusalAgentSentenceTests {
 @Suite("GitHub repository names")
 struct GitHubRepositoryNameTests {
     @Test("accepts the names GitHub accepts", arguments: [
-        "baton", "UnifiedDev", "laravel-medialibrary", "under_score", "dot.name", "v2.0", "a", "123",
+        "baton", "UplinkDev", "laravel-medialibrary", "under_score", "dot.name", "v2.0", "a", "123",
         ".github",
     ])
     func valid(name: String) {

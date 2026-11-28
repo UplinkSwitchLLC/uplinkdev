@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes Unified Dev's layers mark: the layered app icon and the menu bar template.
+"""Writes UplinkDev's layers mark: the layered app icon and the menu bar template.
 
-    python3 Tools/icon/layers.py            rewrite Resources/UnifiedDev.icon and Resources/AppMenuBar.pdf
+    python3 Tools/icon/layers.py            rewrite Resources/UplinkDev.icon and Resources/AppMenuBar.pdf
     python3 Tools/icon/layers.py --check    fail when Resources differs from what this writes
 
 The mark is Lucide "Layers" (ISC, see LICENSE-THIRD-PARTY.md) in white on the
-violet #7c3aed of the first Unified Dev.
+violet #7c3aed of the first UplinkDev.
 """
 
 import argparse
@@ -138,11 +138,11 @@ def pdf_document(stream, width, height):
     return bytes(out)
 
 
-OUTPUTS = ["UnifiedDev.icon/icon.json", "UnifiedDev.icon/Assets/mark.svg", "AppMenuBar.pdf"]
+OUTPUTS = ["UplinkDev.icon/icon.json", "UplinkDev.icon/Assets/mark.svg", "AppMenuBar.pdf"]
 
 
 def write(resources, icon_stroke, menu_stroke, mark_translucency):
-    write_icon(os.path.join(resources, "UnifiedDev.icon"), icon_stroke, mark_translucency)
+    write_icon(os.path.join(resources, "UplinkDev.icon"), icon_stroke, mark_translucency)
     with open(os.path.join(resources, "AppMenuBar.pdf"), "wb") as handle:
         handle.write(menu_pdf(menu_stroke))
 
@@ -153,9 +153,9 @@ def differences(expected, actual):
         path = os.path.join(actual, name)
         if not os.path.isfile(path) or not filecmp.cmp(os.path.join(expected, name), path, shallow=False):
             found.append(name)
-    assets = os.path.join(actual, "UnifiedDev.icon", "Assets")
+    assets = os.path.join(actual, "UplinkDev.icon", "Assets")
     if os.path.isdir(assets):
-        found += ["UnifiedDev.icon/Assets/" + name for name in sorted(os.listdir(assets)) if name != "mark.svg"]
+        found += ["UplinkDev.icon/Assets/" + name for name in sorted(os.listdir(assets)) if name != "mark.svg"]
     return found
 
 

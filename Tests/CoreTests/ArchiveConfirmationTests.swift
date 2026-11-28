@@ -8,8 +8,8 @@ struct ArchiveConfirmationTests {
         Workspace(
             repoID: .new(),
             name: name,
-            branch: "unifieddev/fix-the-login-redirect",
-            path: "/tmp/unifieddev/fix-the-login-redirect",
+            branch: "uplinkdev/fix-the-login-redirect",
+            path: "/tmp/uplinkdev/fix-the-login-redirect",
             baseBranch: "main"
         )
     }
@@ -32,10 +32,10 @@ struct ArchiveConfirmationTests {
     func refusalNamesTheStoppedCommands() {
         let request = ArchiveRequest(
             workspace: makeWorkspace(), report: WorkspaceSafetyReport(),
-            problem: "Unified Dev could not check this workspace.", stoppedCommands: [stoppedServer]
+            problem: "UplinkDev could not check this workspace.", stoppedCommands: [stoppedServer]
         )
 
-        #expect(request.refusal == "Unified Dev could not check this workspace. "
+        #expect(request.refusal == "UplinkDev could not check this workspace. "
             + "It stopped a background command: Serve on 127.0.0.1:8018.")
     }
 
@@ -43,7 +43,7 @@ struct ArchiveConfirmationTests {
     func refusalWithNothingToSay() {
         let request = ArchiveRequest(workspace: makeWorkspace(), report: WorkspaceSafetyReport())
 
-        #expect(request.refusal == "Confirm this archive in Unified Dev.")
+        #expect(request.refusal == "Confirm this archive in UplinkDev.")
     }
 
     @Test("a question asked again keeps the commands the failed archive stopped", arguments: [true, false])
@@ -194,7 +194,7 @@ struct ArchiveConfirmationTests {
         let request = ArchiveRequest(
             workspace: makeWorkspace(),
             report: WorkspaceSafetyReport(),
-            problem: "Unified Dev could not check this workspace for unsaved work. The worktree for "
+            problem: "UplinkDev could not check this workspace for unsaved work. The worktree for "
                 + "\u{201C}Fix the login redirect\u{201D} is no longer on disk.",
             hazards: ArchiveHazards(isPullRequestMerged: true)
         )
@@ -207,7 +207,7 @@ struct ArchiveConfirmationTests {
 
         The worktree is deleted and the branch is kept. The workspace moves to Archived.
 
-        Unified Dev could not check this workspace for unsaved work. The worktree for \
+        UplinkDev could not check this workspace for unsaved work. The worktree for \
         \u{201C}Fix the login redirect\u{201D} is no longer on disk.
         """)
     }
@@ -229,7 +229,7 @@ struct ArchiveConfirmationTests {
         let request = ArchiveRequest(
             workspace: makeWorkspace(),
             report: WorkspaceSafetyReport(),
-            problem: "Unified Dev could not check this workspace for unsaved work.",
+            problem: "UplinkDev could not check this workspace for unsaved work.",
             hazards: ArchiveHazards(
                 isAgentMidTurn: AgentTurns.isMidTurn { $0 == .awaitingPermission }
             )
@@ -335,7 +335,7 @@ struct ArchiveConfirmationTests {
         let shown = ArchiveRequest(
             workspace: makeWorkspace(),
             report: WorkspaceSafetyReport(),
-            problem: "Unified Dev could not check this workspace for unsaved work."
+            problem: "UplinkDev could not check this workspace for unsaved work."
         )
 
         #expect(shown.reconfirmation(isAgentMidTurn: false, report: nil) == nil)
@@ -346,7 +346,7 @@ struct ArchiveConfirmationTests {
         let shown = ArchiveRequest(
             workspace: makeWorkspace(),
             report: WorkspaceSafetyReport(),
-            problem: "Unified Dev could not check this workspace for unsaved work."
+            problem: "UplinkDev could not check this workspace for unsaved work."
         )
 
         let again = try #require(

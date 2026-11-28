@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Core
 
-@Suite("Asking Unified Dev about quick prompts")
+@Suite("Asking UplinkDev about quick prompts")
 struct QuickPromptToolArgumentTests {
     @Test("a create takes the text, and the name and the mark are optional")
     func createTakesTextAndOptionally() throws {
@@ -43,7 +43,7 @@ struct QuickPromptToolArgumentTests {
         #expect(prompt.resolvedName == "Run the tests.")
     }
 
-    @Test("a mark Unified Dev cannot draw is refused, with marks that work")
+    @Test("a mark UplinkDev cannot draw is refused, with marks that work")
     func anUnknownMarkIsRefused() {
         guard case .failure(let trouble) = QuickPromptCall.mark("sparkle.wand.of.holding") else {
             Issue.record("expected a refusal"); return
@@ -52,7 +52,7 @@ struct QuickPromptToolArgumentTests {
         #expect(trouble.sentence.contains("emoji"))
     }
 
-    @Test("every mark the refusal recommends is one Unified Dev can draw")
+    @Test("every mark the refusal recommends is one UplinkDev can draw")
     func theRecommendedMarksAreReal() {
         let quoted = QuickPromptTrouble.symbolExamples
             .split(separator: ",")
@@ -189,7 +189,7 @@ struct QuickPromptToolRoleTests {
         )
     }
 
-    @Test("Unified Dev answers for the listing and for none of the other three")
+    @Test("UplinkDev answers for the listing and for none of the other three")
     func selfApproval() {
         #expect(BridgeToolApproval.isSelfApproved(
             toolName: "\(BridgeToolApproval.toolPrefix)quick_prompt_list"
@@ -319,7 +319,7 @@ struct QuickPromptToolCallTests {
         #expect(after?.sortOrder == original.sortOrder)
     }
 
-    @Test("an update to an id Unified Dev does not have changes nothing and lists what it has")
+    @Test("an update to an id UplinkDev does not have changes nothing and lists what it has")
     func updatesNothingOnAnUnknownID() async throws {
         let store = try makeTestStore("quick-prompt-tools")
         let original = try await store.insert(QuickPrompt(name: "Tests", text: "Run make test."))

@@ -1,6 +1,6 @@
 # Preview apps, one per worktree
 
-Every worktree can build its own copy of Unified Dev, with its own identity, its own database and
+Every worktree can build its own copy of UplinkDev, with its own identity, its own database and
 its own test state, and several of them can be open at once beside the real app and the dev copy.
 This is what a pull request is shown with.
 
@@ -18,13 +18,13 @@ so the rule is tested in `Tests/CoreTests/PreviewIdentityTests.swift` rather tha
 
 | | Derived from | Example, for `.claude/worktrees/worktree-preview-apps` on `feat/31-...` |
 | --- | --- | --- |
-| Bundle id | the worktree's folder name | `io.akira.unifieddev.dev.worktree-preview-apps` |
+| Bundle id | the worktree's folder name | `com.uplinkswitch.uplinkdev.dev.worktree-preview-apps` |
 | Dock and Cmd-Tab name | the issue number at the head of the branch | `UD #31` |
 | Window title | the label passed with `--label`, else the branch | `[DEV · Preview apps per worktree] Lighthouse` |
-| URL scheme | the slug | `unifieddevdev-worktree-preview-apps` |
+| URL scheme | the slug | `uplinkdevdev-worktree-preview-apps` |
 | Services menu item | the Dock name | `New UD #31 Workspace` |
 | Bundle | the worktree | `.build/preview/UD #31.app` |
-| Database | the worktree | `.build/preview/data/unifieddev.sqlite` |
+| Database | the worktree | `.build/preview/data/uplinkdev.sqlite` |
 | Workspaces root | the worktree | `.build/preview/workspaces` |
 | Scratch repositories | the worktree | `.build/preview/scratch` |
 | Transcript home | the worktree | `.build/preview/transcripts` |
@@ -63,7 +63,7 @@ The database, the workspaces root and the preview root are written twice into `I
 `LSEnvironment`, which LaunchServices hands to a process it opens, and as top-level keys of the same
 names. `LaunchOverride` reads the bundle's own key first and the environment only when the bundle has
 none. Two cases decide that order. An executable run by hand gets no `LSEnvironment`, and without
-the key it would fall back to the owner's real `~/unifieddev/workspaces.noindex` for new worktrees.
+the key it would fall back to the owner's real `~/uplinkdev/workspaces.noindex` for new worktrees.
 And a preview started from a terminal pane of the dev copy inherits that pane's `UD_DB_PATH`; if the
 environment won, the preview would open the dev copy's database.
 
@@ -143,7 +143,7 @@ A scenario is a JSON file describing the state a test needs. This is a shortened
 | `gitHosting` | what the Git Hosting pane of the settings window shows, in place of asking `gh` and `bkt` on this Mac. `gitHub` and `bitbucket` each take `thisMac`, the account this Mac is signed in as, `profiles`, a profile's name mapped to the account its own sign-in holds, and `installed`, false to show the CLI as missing. A host left out reads as signed out, and a profile it names that the scenario does not create is refused. Sign In and Sign Out on this Mac's row only flip the seeded account, and a profile's Sign In does nothing, so the pane can be walked without touching a real login. `Tools/scenarios/git-hosting.json` seeds one profile on this Mac's accounts and one signed in on its own |
 | `activeProfile` | the profile the preview opens on, by name. Left out it is Unified. `Tools/scenarios/profiles.json` seeds Unified, Akira and Debtges with two projects each. It seeds a chat in every workspace but starts no agent, so an agent running in a profile that is not on screen has to be started by hand in the preview |
 | `looseRepositories` | folder names of git repositories made under `scratch/loose`, with one commit each, and never added as projects, for a suggestion to point at |
-| `looseFolders` | folder names made under `scratch/loose` holding one file and no repository, for a suggestion Unified Dev has to refuse to start |
+| `looseFolders` | folder names made under `scratch/loose` holding one file and no repository, for a suggestion UplinkDev has to refuse to start |
 | `recentFolders` | names of folders the preview opens as if they had been opened recently, newest first, written to `directories.recent` so the Start a Project card has a list to draw. Each has to be a project, a `looseRepositories` or a `looseFolders` entry of the same scenario; a name it never makes is refused rather than seeded as a path that is not there |
 | `suggestions` | cards seeded into that chat after its lines, through the same `Store.addWorkSuggestion` the bridge uses. Each has `title`, `why` and `prompt`, and at most one of `project` (another project of the scenario, or `owner/repository` on GitHub), `looseRepository` or `looseFolder`; with none of them it is work in the same project. `state` is `pending` (the default), `started`, `dismissed` or `withdrawn`, and a `started` card names the workspace of the same project it started in with `startedIn`. At most five may wait in one workspace |
 
@@ -177,7 +177,7 @@ has launched and seeded, because the directory does not exist before that:
 (cd "$PWD/.build/preview/scratch/projects/harbour" && python3 -m http.server 8111)
 ```
 
-It holds that terminal, and Ctrl+C ends it. Without it the pane draws Unified Dev's failed-load card
+It holds that terminal, and Ctrl+C ends it. Without it the pane draws UplinkDev's failed-load card
 and `browser_snapshot` answers that there is nothing on the page to point at, which is the honest
 answer and not the one the walkthrough is for. `PaneOrder.parse` takes only `http` and `https`, so
 `file:///` is not a way round it.
@@ -210,7 +210,7 @@ touches a scratch commit.
 
 It refuses, and creates nothing, when:
 
-- the process is not a preview: the bundle id must be `io.akira.unifieddev.dev.<slug>`, and the
+- the process is not a preview: the bundle id must be `com.uplinkswitch.uplinkdev.dev.<slug>`, and the
   database and workspaces root must both lie inside the preview root (`PreviewLaunch.root`). The real
   app and the dev copy can be given `--scenario` and do nothing but say so;
 - the path is relative: an app opened with `open` starts in `/`, so the scenario is always given as
@@ -285,7 +285,7 @@ is not the main one.
 A workspace id for `--select` comes out of the preview's own database once it has seeded:
 
 ```bash
-sqlite3 .build/preview/data/unifieddev.sqlite "select id, name from workspaces"
+sqlite3 .build/preview/data/uplinkdev.sqlite "select id, name from workspaces"
 ```
 
 ### What the capture reads, and where the window is
@@ -328,8 +328,8 @@ seconds the capture process lives and written nowhere.
 
 Compiling is what the machine cannot afford twice. `Tools/dev-build.sh` takes a reservation in the
 main checkout's `.claude/preview.lock`, in every one of its modes. A fast build or a preview releases
-it once compiled; a release build holds it to the end, because it shares `/tmp/unifieddev-dev-src`
-and `/tmp/unifieddev-dev-build` with every other release build. The file names the pid, the
+it once compiled; a release build holds it to the end, because it shares `/tmp/uplinkdev-dev-src`
+and `/tmp/uplinkdev-dev-build` with every other release build. The file names the pid, the
 worktree, the branch and the start time. A reservation whose pid has gone is taken over, by moving
 it aside and checking it is still the one that was read; one written by hand with no pid is left
 alone and reported, because the rule before this one was a reservation held until the owner had
@@ -345,7 +345,7 @@ removes its bridge socket, unregisters the bundle from LaunchServices, deletes i
 domain, its saved window state, caches, HTTP storage, WebKit data and fallback Application Support
 folder, removes `.build/preview` (the bundle, the database, the scratch repositories and every
 workspace the scenario or the tester cut there) and the worktree's fast build cache under
-`/tmp/unifieddev-dev-fast-<hash>`.
+`/tmp/uplinkdev-dev-fast-<hash>`.
 
 Every path it removes is either inside `.build/preview` of the worktree it runs in, or under
 `~/Library` named by a bundle id that `ud_refuse_unless_preview` has already checked is a preview
@@ -359,8 +359,8 @@ registration.
 ### The user-level bridge registration
 
 `BridgeRegistration.ownerServerName` names the entry in `~/.claude.json` after the bundle id, so the
-real app's is `unified-dev`, the dev copy's `unified-dev-dev`, and a preview's
-`unified-dev-io-akira-unifieddev-dev-<slug>`. On the owner's Mac on 18 September 2026 the top-level
+real app's is `uplinkdev`, the dev copy's `uplinkdev-dev`, and a preview's
+`uplinkdev-com-uplinkswitch-uplinkdev-dev-<slug>`. On the owner's Mac on 18 September 2026 the top-level
 `mcpServers` table held none of them.
 
 The app never writes a registration on its own. The only write is
@@ -378,16 +378,16 @@ because a registration whose shim has been deleted fails in every session that l
 ### The URL scheme
 
 LaunchServices binds a scheme to whichever registered bundle it prefers, and on the owner's Mac
-`unifieddevdev` was bound to the dev copy alone. Every preview sharing it would have let a link meant
+`uplinkdevdev` was bound to the dev copy alone. Every preview sharing it would have let a link meant
 for the dev copy open in whichever preview registered last. Each preview gets
-`unifieddevdev-<slug>`; `DeepLink` accepts whatever schemes its own bundle declares, so nothing in the
+`uplinkdevdev-<slug>`; `DeepLink` accepts whatever schemes its own bundle declares, so nothing in the
 app changed for it. The Services menu entry and its port name are per preview for the same reason.
 
 ### Keeping the real app and data out of reach
 
 `Tools/guard.sh` gained `ud_refuse_unless_preview`, run on the identity before anything is
 installed and before anything is removed. It refuses a bundle id that is not
-`io.akira.unifieddev.dev.` followed by a lowercase slug, which excludes the real, dev and subagents
+`com.uplinkswitch.uplinkdev.dev.` followed by a lowercase slug, which excludes the real, dev and subagents
 ids by construction; a root other than this worktree's `.build/preview`; a bundle, database,
 workspaces root or scratch root outside that root or climbing out of it with `..`; and a database
 inside the real, dev or subagents Application Support folders. `ud_refuse_real_app`,
@@ -395,7 +395,7 @@ inside the real, dev or subagents Application Support folders. `ud_refuse_real_a
 
 ### The third identity
 
-`Unified Dev Subagents` stays as it is, a fixed identity installed to `~/Applications`. A preview
+`UplinkDev Subagents` stays as it is, a fixed identity installed to `~/Applications`. A preview
 generalises it: the same separation, derived per worktree instead of written into a script, and
 living inside the worktree instead of beside the owner's apps.
 

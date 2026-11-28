@@ -28,7 +28,7 @@ struct OrchestratorToolGuardTests {
         #expect(!OrchestratorToolGuard.answersItself(toolName: "Bash", input: command(text), worktree: "/tmp/w"))
     }
 
-    @Test("a read on the list is answered by Unified Dev, for either shell tool")
+    @Test("a read on the list is answered by UplinkDev, for either shell tool")
     func readsAreAnswered() {
         for tool in ["Bash", "Shell"] {
             #expect(OrchestratorToolGuard.refusal(toolName: tool, input: command("git log -1")) == nil)
@@ -38,7 +38,7 @@ struct OrchestratorToolGuardTests {
 
     @Test("only a shell command is answered by the read list", arguments: [
         "Read", "Task", "AskUserQuestion", "ExitPlanMode", "WebFetch", "mcp__github__get_issue",
-        "mcp__unifieddev-workspace-bridge__browser_click",
+        "mcp__uplinkdev-workspace-bridge__browser_click",
     ])
     func otherToolsAreNotAnswered(_ tool: String) {
         #expect(!OrchestratorToolGuard.answersItself(toolName: tool, input: command("git log -1"), worktree: "/tmp/w"))
@@ -64,10 +64,10 @@ struct OrchestratorToolGuardTests {
 
     @Test("tools it does not know, and the bridge's terminal tools, are refused", arguments: [
         "delete_file", "edit_file", "Grok.edit", "Permissions",
-        "mcp__unifieddev-workspace-bridge__terminal_start",
-        "mcp__unifieddev-workspace-bridge__terminal_write",
-        "mcp__unifieddev-workspace-bridge__terminal_send_key",
-        "mcp__unifieddev-workspace-bridge__canvas_edit",
+        "mcp__uplinkdev-workspace-bridge__terminal_start",
+        "mcp__uplinkdev-workspace-bridge__terminal_write",
+        "mcp__uplinkdev-workspace-bridge__terminal_send_key",
+        "mcp__uplinkdev-workspace-bridge__canvas_edit",
     ])
     func unknownToolsAreRefused(_ tool: String) {
         #expect(OrchestratorToolGuard.refusal(toolName: tool, input: .object([:])) != nil)
@@ -180,7 +180,7 @@ struct OrchestratorToolGuardTests {
 
     @Test("tools that only read, and the bridge's own tools, pass",
           arguments: ["Read", "Grep", "Glob", "WebSearch", "TodoWrite", "ExitPlanMode", "AskUserQuestion",
-                      "mcp__unifieddev-workspace-bridge__workspace_start", "mcp__github__get_issue"])
+                      "mcp__uplinkdev-workspace-bridge__workspace_start", "mcp__github__get_issue"])
     func otherToolsPass(_ tool: String) {
         #expect(OrchestratorToolGuard.refusal(toolName: tool, input: .object([:])) == nil)
     }

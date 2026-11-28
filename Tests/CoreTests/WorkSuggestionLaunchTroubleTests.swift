@@ -60,7 +60,7 @@ struct WorkSuggestionLaunchTroubleTests {
         let outcome = await seams.launch().launch(s.id, as: .newWorkspace, store: f.store)
         let read = try await f.store.workSuggestion(id: s.id)
 
-        #expect(refusal(outcome)?.contains("That project is no longer in Unified Dev") == true, "\(outcome)")
+        #expect(refusal(outcome)?.contains("That project is no longer in UplinkDev") == true, "\(outcome)")
         #expect(read?.state == .pending)
         #expect(read?.failure == refusal(outcome))
         #expect(seams.orders.isEmpty)
@@ -75,7 +75,7 @@ struct WorkSuggestionLaunchTroubleTests {
 
         let outcome = await seams.launch().launch(s.id, as: .newWorkspace, store: f.store)
 
-        #expect(refusal(outcome) == "The workspace this suggestion came from is no longer in Unified Dev.")
+        #expect(refusal(outcome) == "The workspace this suggestion came from is no longer in UplinkDev.")
         #expect(seams.orders.isEmpty)
     }
 
@@ -105,7 +105,7 @@ struct WorkSuggestionLaunchTroubleTests {
 
         let outcome = await seams.launch().launch(s.id, as: .newWorkspace, store: f.store)
 
-        #expect(refusal(outcome)?.hasPrefix("Unified Dev could not read this suggestion:") == true, "\(outcome)")
+        #expect(refusal(outcome)?.hasPrefix("UplinkDev could not read this suggestion:") == true, "\(outcome)")
         #expect(refusal(outcome)?.contains("Disk full") == true, "\(outcome)")
         #expect(seams.orders.isEmpty)
     }
@@ -121,7 +121,7 @@ struct WorkSuggestionLaunchTroubleTests {
         let again = await seams.launch().launch(s.id, as: .newWorkspace, store: f.store)
         let read = try await f.store.workSuggestion(id: s.id)
 
-        #expect(refusal(outcome)?.hasPrefix("Unified Dev could not record what became of this suggestion:") == true)
+        #expect(refusal(outcome)?.hasPrefix("UplinkDev could not record what became of this suggestion:") == true)
         #expect(refusal(outcome)?.contains("Disk full") == true, "\(outcome)")
         #expect(read?.state == .starting)
         #expect(again == .refused(WorkSuggestionWording.taken(.starting)))
@@ -138,7 +138,7 @@ struct WorkSuggestionLaunchTroubleTests {
         let outcome = await seams.launch().launch(s.id, as: .newWorkspace, store: f.store)
         let read = try await f.store.workSuggestion(id: s.id)
 
-        #expect(refusal(outcome)?.hasPrefix("Unified Dev could not record what became of this suggestion:") == true)
+        #expect(refusal(outcome)?.hasPrefix("UplinkDev could not record what became of this suggestion:") == true)
         #expect(read?.state == .starting)
     }
 
@@ -152,7 +152,7 @@ struct WorkSuggestionLaunchTroubleTests {
         let outcome = await seams.launch().launch(s.id, as: .newWorkspace, store: f.store)
         let read = try await f.store.workSuggestion(id: s.id)
 
-        #expect(refusal(outcome)?.hasPrefix("Unified Dev could not read its projects:") == true, "\(outcome)")
+        #expect(refusal(outcome)?.hasPrefix("UplinkDev could not read its projects:") == true, "\(outcome)")
         #expect(read?.state == .pending)
         #expect(seams.orders.isEmpty)
     }
@@ -166,7 +166,7 @@ struct WorkSuggestionLaunchTroubleTests {
 
         let outcome = await seams.launch().launch(s.id, as: .here, store: f.store)
 
-        #expect(refusal(outcome)?.hasPrefix("Unified Dev could not read this workspace's chats:") == true, "\(outcome)")
+        #expect(refusal(outcome)?.hasPrefix("UplinkDev could not read this workspace's chats:") == true, "\(outcome)")
         #expect(seams.crewOrders.isEmpty)
     }
 }

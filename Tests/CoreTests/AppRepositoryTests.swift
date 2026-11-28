@@ -11,11 +11,11 @@ struct AppRepositoryTests {
 
     @Test("the slug is owner and name, and the page is built from it")
     func slugAndPage() {
-        #expect(AppRepository.slug == "akira-foundation/unified-dev-swift")
-        #expect(AppRepository.page.absoluteString == "https://github.com/akira-foundation/unified-dev-swift")
+        #expect(AppRepository.slug == "UplinkSwitchLLC/uplinkdev")
+        #expect(AppRepository.page.absoluteString == "https://github.com/UplinkSwitchLLC/uplinkdev")
         #expect(
             AppRepository.issuesURL.absoluteString
-                == "https://github.com/akira-foundation/unified-dev-swift/issues"
+                == "https://github.com/UplinkSwitchLLC/uplinkdev/issues"
         )
     }
 
@@ -23,7 +23,7 @@ struct AppRepositoryTests {
     func helpGoesToTheReadme() {
         #expect(
             AppRepository.readmeURL.absoluteString
-                == "https://github.com/akira-foundation/unified-dev-swift/blob/main/README.md"
+                == "https://github.com/UplinkSwitchLLC/uplinkdev/blob/main/README.md"
         )
     }
 
@@ -31,7 +31,7 @@ struct AppRepositoryTests {
     func theUpdaterAgrees() {
         #expect(
             SoftwareUpdate.latestReleaseURL.absoluteString
-                == "https://api.github.com/repos/akira-foundation/unified-dev-swift/releases/latest"
+                == "https://api.github.com/repos/UplinkSwitchLLC/uplinkdev/releases/latest"
         )
     }
 

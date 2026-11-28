@@ -4,9 +4,9 @@ import Foundation
 
 @Suite("Attachment draft")
 struct AttachmentDraftTests {
-    static let copy = ".unifieddev/attachments/9JVKW4/shot.png"
-    static let spaced = ".unifieddev/attachments/aB3xZ9/Pasted 2026-08-20 at 22.29.20.png"
-    static let inWorktree = "Sources/UnifiedDev/Views/Center/ComposerView.swift"
+    static let copy = ".uplinkdev/attachments/9JVKW4/shot.png"
+    static let spaced = ".uplinkdev/attachments/aB3xZ9/Pasted 2026-08-20 at 22.29.20.png"
+    static let inWorktree = "Sources/UplinkDev/Views/Center/ComposerView.swift"
 
     static let drafts: [(draft: String, known: [String], paths: [String])] = [
         ("", [], []),
@@ -24,8 +24,8 @@ struct AttachmentDraftTests {
         ("/review `\(copy)` this one", [], [copy]),
         ("this one `\(inWorktree)` is already here", [inWorktree], [inWorktree]),
         ("run `git status` first", [], []),
-        ("`.unifieddev/attachments/9JVKW4`", [], []),
-        ("`.unifieddev/attachments/`", [], []),
+        ("`.uplinkdev/attachments/9JVKW4`", [], []),
+        ("`.uplinkdev/attachments/`", [], []),
         ("an unclosed ` backtick", [], []),
         ("two `spans` of `words`", [], []),
         ("a `\(copy)` then `code` then `\(spaced)`", [], [copy, spaced]),
@@ -47,20 +47,20 @@ struct AttachmentDraftTests {
         #expect(AttachmentDraft.parse(draft, paths: [Self.inWorktree]).paths == [Self.inWorktree])
     }
 
-    @Test("A file in Unified Dev's own folder is recognised from the text alone")
+    @Test("A file in UplinkDev's own folder is recognised from the text alone")
     func copiesNeedNoTelling() {
-        #expect(AttachmentDraft.isAttachment(".unifieddev/scratch/pr-instructions.md"))
-        #expect(AttachmentDraft.isAttachment(".unifieddev/pr-instructions.md"))
-        #expect(!AttachmentDraft.isAttachment("Sources/UnifiedDev/Views/Center/ComposerView.swift"))
-        #expect(!AttachmentDraft.isAttachment(".unifieddev/"))
+        #expect(AttachmentDraft.isAttachment(".uplinkdev/scratch/pr-instructions.md"))
+        #expect(AttachmentDraft.isAttachment(".uplinkdev/pr-instructions.md"))
+        #expect(!AttachmentDraft.isAttachment("Sources/UplinkDev/Views/Center/ComposerView.swift"))
+        #expect(!AttachmentDraft.isAttachment(".uplinkdev/"))
         #expect(AttachmentDraft.isAttachment(Self.copy))
         #expect(AttachmentDraft.isAttachment(Self.spaced))
-        #expect(!AttachmentDraft.isAttachment(".unifieddev/attachments/9JVKW4"))
-        #expect(!AttachmentDraft.isAttachment(".unifieddev/attachments/9JVKW4/"))
-        #expect(!AttachmentDraft.isAttachment(".unifieddev/attachments//shot.png"))
+        #expect(!AttachmentDraft.isAttachment(".uplinkdev/attachments/9JVKW4"))
+        #expect(!AttachmentDraft.isAttachment(".uplinkdev/attachments/9JVKW4/"))
+        #expect(!AttachmentDraft.isAttachment(".uplinkdev/attachments//shot.png"))
         #expect(!AttachmentDraft.isAttachment("git status"))
         #expect(!AttachmentDraft.isAttachment(""))
-        #expect(!AttachmentDraft.isAttachment(".unifieddev/attachments/9J\nVKW4/a.png"))
+        #expect(!AttachmentDraft.isAttachment(".uplinkdev/attachments/9J\nVKW4/a.png"))
     }
 
     @Test("A file lands where the caret is, spaced into the sentence")

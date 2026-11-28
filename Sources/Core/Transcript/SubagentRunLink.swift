@@ -10,7 +10,7 @@ public enum SubagentRunLink {
     public static let openHelp = "Open this agent's run"
     public static let openActionName = "Open run"
     public static let unavailableLabel = "run not kept"
-    public static let unavailableHelp = "Unified Dev kept nothing of this agent's run, so there is nothing to open."
+    public static let unavailableHelp = "UplinkDev kept nothing of this agent's run, so there is nothing to open."
 
     public static func isAgentCall(toolName: String) -> Bool {
         toolName == "Task" || toolName == "Agent"

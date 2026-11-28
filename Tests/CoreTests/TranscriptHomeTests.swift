@@ -5,7 +5,7 @@ import Foundation
 @Suite("Transcript home")
 struct TranscriptHomeTests {
     private let ours = URL(filePath: "/Users/ada", directoryHint: .isDirectory)
-    private let preview = "io.akira.unifieddev.dev.worktree-spend"
+    private let preview = "com.uplinkswitch.uplinkdev.dev.worktree-spend"
 
     @Test("the real app never takes its transcript home from anywhere but the owner's home")
     func realAppIgnoresTheOverride() {

@@ -5,7 +5,7 @@ import Testing
 @Suite("What a failed clone says, read from what git really printed")
 struct CloneFailureWordingTests {
     static let https = """
-        Cloning into '/Users/kid/unifieddev/workspaces.noindex/test'...
+        Cloning into '/Users/kid/uplinkdev/workspaces.noindex/test'...
         fatal: could not read Username for 'https://bitbucket.org': terminal prompts disabled
         """
 

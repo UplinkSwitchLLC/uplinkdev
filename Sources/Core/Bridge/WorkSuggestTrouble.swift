@@ -22,13 +22,13 @@ public enum WorkSuggestTrouble: Error, Sendable, Equatable {
         case .noChat(let tool):
             return """
                 \(tool) puts a card in the chat that calls it, and this connection is not a chat \
-                Unified Dev draws: it is the owner's own client, outside the app. Ask in Ask Unified \
-                Dev instead, or start the work with workspace_start.
+                UplinkDev draws: it is the owner's own client, outside the app. Ask in Ask UplinkDev \
+                instead, or start the work with workspace_start.
                 """
         case .missing(let field):
             return "work_suggest needs '\(field)', and it cannot be blank. " + Self.hint(field)
         case let .tooLong(field, limit):
-            return "'\(field)' is longer than the \(limit) characters Unified Dev puts on a card. Say it in fewer."
+            return "'\(field)' is longer than the \(limit) characters UplinkDev puts on a card. Say it in fewer."
         case .hiddenCharacters(let field):
             return """
                 '\(field)' holds invisible characters, Unicode tag characters or direction controls, \
@@ -42,37 +42,37 @@ public enum WorkSuggestTrouble: Error, Sendable, Equatable {
         case .needsProject:
             return """
                 work_suggest needs a 'project' here, because this chat is in no workspace and nothing \
-                else says where the work would go. Name a project Unified Dev has, give the absolute \
+                else says where the work would go. Name a project UplinkDev has, give the absolute \
                 path of a repository on this Mac, or give owner/repository for one on GitHub.
                 """
         case let .unknownProject(given, known):
             let listing = known.isEmpty ? "no projects yet" : BridgeProjectLookup.listing(known)
             return """
-                Unified Dev has no project called '\(given)'. It knows \(listing). Name one of those, \
+                UplinkDev has no project called '\(given)'. It knows \(listing). Name one of those, \
                 give the absolute path of the repository on this Mac, or give owner/repository for \
                 one that is only on GitHub.
                 """
         case let .ambiguousProject(given, paths):
-            return "Unified Dev has \(paths.count) projects called '\(given)'. Name one by its path instead: "
+            return "UplinkDev has \(paths.count) projects called '\(given)'. Name one by its path instead: "
                 + BridgeProjectLookup.listing(paths) + "."
         case .full(let undecided):
             return """
                 This workspace already has \(undecided) suggestions waiting for the owner, which is as \
-                many as Unified Dev holds at once. Withdraw one you no longer stand behind with \
+                many as UplinkDev holds at once. Withdraw one you no longer stand behind with \
                 work_withdraw, or leave it to the owner to decide. Retrying now is refused the same way.
                 """
         case .callerHasGone:
-            return "This workspace is no longer in Unified Dev's database, so there is nowhere to put a card."
+            return "This workspace is no longer in UplinkDev's database, so there is nowhere to put a card."
         case .noSuggestionID:
             return "work_withdraw needs 'suggestion_id': the id work_suggest answered with."
         case .unknownSuggestion(let id):
-            return "Unified Dev has no suggestion with the id '\(id)'. Use the id work_suggest answered with."
+            return "UplinkDev has no suggestion with the id '\(id)'. Use the id work_suggest answered with."
         case .notYours:
             return "That suggestion was made by another chat, and only the chat that made a suggestion may withdraw it."
         case .alreadyDecided(let state):
             return Self.decided(state)
         case let .unexplained(tool, message):
-            return "Unified Dev could not complete \(tool): \(message)"
+            return "UplinkDev could not complete \(tool): \(message)"
         }
     }
 

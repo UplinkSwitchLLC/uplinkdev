@@ -4,25 +4,25 @@ import Foundation
 
 @Suite("File chip target")
 struct FileChipTargetTests {
-    private static let worktree = "/Users/freek/dev/code/unifieddev"
+    private static let worktree = "/Users/freek/dev/code/uplinkdev"
 
     @Test("an absolute path inside the worktree is previewed and opened relative to it")
     func insideTheWorktree() {
-        let target = FileChipTarget.resolve(Self.worktree + "/Sources/UnifiedDev/App.swift", in: Self.worktree)
+        let target = FileChipTarget.resolve(Self.worktree + "/Sources/UplinkDev/App.swift", in: Self.worktree)
         #expect(target == FileChipTarget(
-            path: "Sources/UnifiedDev/App.swift",
+            path: "Sources/UplinkDev/App.swift",
             worktree: Self.worktree,
-            opens: "Sources/UnifiedDev/App.swift"
+            opens: "Sources/UplinkDev/App.swift"
         ))
     }
 
     @Test("a relative path is already what both answers want")
     func alreadyRelative() {
-        let target = FileChipTarget.resolve(".unifieddev/attachments/9JV/shot.png", in: Self.worktree)
+        let target = FileChipTarget.resolve(".uplinkdev/attachments/9JV/shot.png", in: Self.worktree)
         #expect(target == FileChipTarget(
-            path: ".unifieddev/attachments/9JV/shot.png",
+            path: ".uplinkdev/attachments/9JV/shot.png",
             worktree: Self.worktree,
-            opens: ".unifieddev/attachments/9JV/shot.png"
+            opens: ".uplinkdev/attachments/9JV/shot.png"
         ))
     }
 
@@ -52,15 +52,15 @@ struct FileChipTargetTests {
 
     @Test("no worktree means no door")
     func noWorktree() {
-        let target = FileChipTarget.resolve("Sources/UnifiedDev/App.swift", in: "")
-        #expect(target == FileChipTarget(path: "Sources/UnifiedDev/App.swift", worktree: "", opens: nil))
+        let target = FileChipTarget.resolve("Sources/UplinkDev/App.swift", in: "")
+        #expect(target == FileChipTarget(path: "Sources/UplinkDev/App.swift", worktree: "", opens: nil))
     }
 
     @Test("a screenshot's name survives, spaces and all")
     func screenshot() {
-        let path = Self.worktree + "/.unifieddev/attachments/A1/CleanShot 2026-08-24 at 14.46@2x.jpg"
+        let path = Self.worktree + "/.uplinkdev/attachments/A1/CleanShot 2026-08-24 at 14.46@2x.jpg"
         let target = FileChipTarget.resolve(path, in: Self.worktree)
-        #expect(target.path == ".unifieddev/attachments/A1/CleanShot 2026-08-24 at 14.46@2x.jpg")
+        #expect(target.path == ".uplinkdev/attachments/A1/CleanShot 2026-08-24 at 14.46@2x.jpg")
         #expect(target.opens == target.path)
     }
 }

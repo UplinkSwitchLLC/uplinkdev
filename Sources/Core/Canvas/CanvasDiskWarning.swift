@@ -55,11 +55,11 @@ public enum CanvasDiskWarning: Sendable, Equatable {
         case .saveOverRefused(let reason):
             "A copy of what is on disk could not be written, so nothing was replaced and saving is paused. \(reason)"
         case .fileTooLarge(let size):
-            "The file on disk is \(Self.megabytes(size)) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB Unified Dev opens, so no copy of it could be made and nothing was replaced. Your edits are in this tab, and only there. Move that file somewhere else or make it smaller, then choose \(CanvasDiskWarningAction.saveOver.title)."
+            "The file on disk is \(Self.megabytes(size)) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB UplinkDev opens, so no copy of it could be made and nothing was replaced. Your edits are in this tab, and only there. Move that file somewhere else or make it smaller, then choose \(CanvasDiskWarningAction.saveOver.title)."
         case .tooLargeToSave(let size):
-            "Your edits are in this tab, and only there. Saved, this canvas would be \(Self.megabytes(size)) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB Unified Dev opens, so the file was left as it is. Remove enough from the canvas and it will save."
+            "Your edits are in this tab, and only there. Saved, this canvas would be \(Self.megabytes(size)) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB UplinkDev opens, so the file was left as it is. Remove enough from the canvas and it will save."
         case .tooLargeToKeepCopy(let size):
-            "The file on disk changed, and no copy of your version could be kept: it would be \(Self.megabytes(size)) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB Unified Dev opens. Your edits are in this tab, and only there, and the file was left as it is. Remove enough from the canvas and your version will go into a copy beside the file, and this tab will reload from disk."
+            "The file on disk changed, and no copy of your version could be kept: it would be \(Self.megabytes(size)) MB, more than the \(CanvasDocumentFile.limitInMegabytes) MB UplinkDev opens. Your edits are in this tab, and only there, and the file was left as it is. Remove enough from the canvas and your version will go into a copy beside the file, and this tab will reload from disk."
         case .vanished:
             "Saving is paused, and your edits are in this tab, and only there. The file will not be recreated unless you save it again."
         case .reloaded(let backups, let typing):

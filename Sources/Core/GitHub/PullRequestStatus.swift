@@ -105,7 +105,7 @@ public extension PullRequest {
         return parts.joined(separator: ", ")
     }
 
-    static let unknownStateHeld = "Bitbucket reports a state Unified Dev does not know for this pull request."
+    static let unknownStateHeld = "Bitbucket reports a state UplinkDev does not know for this pull request."
 
     var forge: ForgeKind { ForgeRepository.kind(ofRemote: url) }
 
@@ -200,7 +200,7 @@ public extension PullRequest {
         }
         if checks == .failing { warnings.append(checksSummary) }
         if checks == .unavailable {
-            warnings.append("Unified Dev could not read this pull request's checks, so it cannot say whether they passed.")
+            warnings.append("UplinkDev could not read this pull request's checks, so it cannot say whether they passed.")
         }
         if hasConflicts { warnings.append("This branch conflicts with \(base).") }
         return warnings

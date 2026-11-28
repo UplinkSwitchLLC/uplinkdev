@@ -181,7 +181,7 @@ public enum BitbucketCredentialHelper {
     static func renewalFailed(_ environment: [String: String], in folder: URL) -> QuietMarker {
         let store = environment["KEYRING_FILE_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? "keychain"
         let digest = SHA256.hash(data: Data(store.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
-        let name = "unified-dev-bitbucket-renewal-" + digest
+        let name = "uplinkdev-bitbucket-renewal-" + digest
         return QuietMarker(named: name, period: renewalPause, in: folder)
     }
 

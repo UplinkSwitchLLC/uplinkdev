@@ -8,7 +8,7 @@ struct InspectorTabTests {
         PullRequest(
             number: 42,
             title: "Take the line under the greeting's button away",
-            url: "https://github.com/akira-io/unifieddev/pull/42",
+            url: "https://github.com/akira-io/uplinkdev/pull/42",
             state: "OPEN",
             checks: checks,
             checksSummary: summary,

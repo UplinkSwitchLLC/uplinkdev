@@ -155,7 +155,7 @@ public struct ArchivedCarryOn: Sendable, Hashable {
     }
 
     public static func standing(project: String, baseBranch: String) -> String {
-        "The conversation can still be carried on: Unified Dev cuts a new worktree from \(baseBranch) "
+        "The conversation can still be carried on: UplinkDev cuts a new worktree from \(baseBranch) "
             + "in \(project) and hands this chat to an agent there, with its own memory of it "
             + "intact. This archive is left exactly as it is."
     }

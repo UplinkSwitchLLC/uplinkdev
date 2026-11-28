@@ -31,7 +31,7 @@ struct GitHubSelectorTests {
             "branch.main.remote": "origin",
             "branch.feature.remote": "fork",
             "branch.feature.merge": "refs/heads/their/feature",
-            "branch.feature.unifieddev-base-remote": "origin",
+            "branch.feature.uplinkdev-base-remote": "origin",
         ], base: "main", branch: "feature", baseIsBranchName: true)
         #expect(GitHub.repositoryArguments(["pr", "view", "their/feature"], context: forked)
             == ["pr", "view", "helper:their/feature", "--repo", "github.com/person/project"])
@@ -45,7 +45,7 @@ struct GitHubSelectorTests {
             "branch.main.remote": "origin",
             "branch.feature.remote": "fork",
             "branch.feature.merge": "refs/heads/their/feature",
-            "branch.feature.unifieddev-base-remote": "origin",
+            "branch.feature.uplinkdev-base-remote": "origin",
         ], base: "main", branch: "feature", baseIsBranchName: true)
         #expect(GitHub.repositoryArguments(["pr", "create", "--base", "main"], context: forked)
             == [

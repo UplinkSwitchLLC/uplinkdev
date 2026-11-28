@@ -55,7 +55,7 @@ public enum CanvasAgentEdit {
         case .corrupt(let reason):
             return "This canvas cannot be edited: \(reason)"
         case .newerVersion(let version):
-            return "This canvas was saved as version \(version), and this Unified Dev reads up to version \(CanvasDocument.currentVersion)."
+            return "This canvas was saved as version \(version), and this UplinkDev reads up to version \(CanvasDocument.currentVersion)."
         case .document:
             guard let warning = keeper.warning, warning.refusesAgentEdits else { return nil }
             return "Nothing was changed. \(warning.title) in the tab, and the person has to settle that first. \(warning.message)"

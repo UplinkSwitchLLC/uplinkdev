@@ -51,8 +51,8 @@ struct MergePromptTests {
     @Test("the prompt names the base the pull request targets, not the workspace's")
     func mergesIntoThePullRequestsBase() {
         let workspace = Workspace(
-            repoID: .new(), name: "Unified Dev", branch: "chore/release-setup",
-            path: "/tmp/unified-dev", baseBranch: "main"
+            repoID: .new(), name: "UplinkDev", branch: "chore/release-setup",
+            path: "/tmp/uplinkdev", baseBranch: "main"
         )
         let pullRequest = PullRequest(
             number: 6, title: "Release setup", url: "https://example/6", state: "OPEN",
@@ -74,7 +74,7 @@ struct MergePromptTests {
 
     private func context() -> MergePromptContext {
         MergePromptContext(
-            workspaceName: "Unified Dev",
+            workspaceName: "UplinkDev",
             number: 42,
             title: "Better glyphs",
             branch: "feature/glyphs",

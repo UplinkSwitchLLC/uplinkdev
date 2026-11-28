@@ -15,12 +15,12 @@ public struct BaseNotFetched: Error, Sendable, Equatable, CustomStringConvertibl
     }
 
     public var description: String {
-        "Unified Dev could not fetch '\(branch)' from \(remote), so \(remote)/\(branch) on this Mac may be behind."
+        "UplinkDev could not fetch '\(branch)' from \(remote), so \(remote)/\(branch) on this Mac may be behind."
     }
 
     public var sentence: String {
         """
-        Unified Dev could not fetch '\(branch)' from \(remote), so the copy of it on this Mac may be \
+        UplinkDev could not fetch '\(branch)' from \(remote), so the copy of it on this Mac may be \
         behind what \(remote) has. Nothing has been created.
 
         Press Return to try once more. If \(remote) still does not answer, the workspace starts from \

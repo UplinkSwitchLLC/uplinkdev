@@ -184,7 +184,7 @@ struct SquashSubjectTests {
 
     private func context(title: String) -> MergePromptContext {
         MergePromptContext(
-            workspaceName: "Unified Dev",
+            workspaceName: "UplinkDev",
             number: 42,
             title: title,
             branch: "feat/651-conventional-squash-titles",
@@ -210,7 +210,7 @@ struct PullRequestTitleTests {
         #expect(flattened.contains("put `!` before the colon"))
     }
 
-    @Test("the default before this one is still recognised as Unified Dev's")
+    @Test("the default before this one is still recognised as UplinkDev's")
     func previousDefaultIsRetired() {
         let previous = PullRequestInstructions.retiredDefaults.last ?? ""
 

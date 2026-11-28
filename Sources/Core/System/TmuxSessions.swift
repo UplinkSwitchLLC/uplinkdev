@@ -53,7 +53,7 @@ public enum TmuxSessions {
     }
 
     public static func socketName(databasePath: String) -> String {
-        "unifieddev-" + fingerprint(databasePath)
+        "uplinkdev-" + fingerprint(databasePath)
     }
 
     static func fingerprint(_ value: String) -> String {
@@ -118,9 +118,9 @@ public enum TmuxSessions {
 
     public static func configuration(defaultShell: String) -> String {
         """
-        # Written by Unified Dev on every launch. Edits will be overwritten.
+        # Written by UplinkDev on every launch. Edits will be overwritten.
         #
-        # This file configures a private tmux server that holds one shell per Unified Dev terminal pane.
+        # This file configures a private tmux server that holds one shell per UplinkDev terminal pane.
         # It is not your tmux configuration and does not affect your own sessions.
 
         set -g default-shell "\(defaultShell)"

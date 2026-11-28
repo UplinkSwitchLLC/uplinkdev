@@ -5,9 +5,9 @@ public struct GitSnapshot: Codable, Sendable, Equatable {
     public let sessionID: SessionID
     public let createdAt: Date
     public let indexWasPresent: Bool?
-    public var worktreeRef: String { "refs/unifieddev/checkpoints/\(id)/worktree" }
-    public var indexRef: String { "refs/unifieddev/checkpoints/\(id)/index" }
-    public var rawIndexRef: String { "refs/unifieddev/checkpoints/\(id)/raw-index" }
+    public var worktreeRef: String { "refs/uplinkdev/checkpoints/\(id)/worktree" }
+    public var indexRef: String { "refs/uplinkdev/checkpoints/\(id)/index" }
+    public var rawIndexRef: String { "refs/uplinkdev/checkpoints/\(id)/raw-index" }
 
     public init(id: GitSnapshotID = .new(), sessionID: SessionID, createdAt: Date = Date(), indexWasPresent: Bool? = nil) {
         self.id = id

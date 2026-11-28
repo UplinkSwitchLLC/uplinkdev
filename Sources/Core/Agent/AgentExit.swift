@@ -37,7 +37,7 @@ public struct AgentExit: Sendable, Hashable {
         case .crashed(let error):
             Self.oneLine(Self.stopped("The CLI crashed: \(error)"))
         case .missing:
-            "Unified Dev could not find the agent's command."
+            "UplinkDev could not find the agent's command."
         case .reported(let text):
             Self.oneLine(text)
         case .silent:
@@ -70,7 +70,7 @@ public struct AgentExit: Sendable, Hashable {
             """ + ranCommand
         case .missing:
             """
-            Install the agent's CLI, or put it somewhere Unified Dev looks, then send the turn again. \
+            Install the agent's CLI, or put it somewhere UplinkDev looks, then send the turn again. \
             Nothing in this conversation was lost.
             """
         case .reported:
@@ -94,14 +94,14 @@ public struct AgentExit: Sendable, Hashable {
             """ + ranCommand
         case .storage:
             """
-            The agent itself kept running. It is Unified Dev's copy of the conversation that is missing \
+            The agent itself kept running. It is UplinkDev's copy of the conversation that is missing \
             a row, so check that the disk is not full, then reopen the workspace.
             """
         case .notStarted:
             """
             Nothing was said to the agent and no files were touched. Your message is still in the \
             queue above the composer. Choose Try Again there when the agent is available, or edit \
-            or delete the message. If trying again fails, quit and reopen Unified Dev to restart the \
+            or delete the message. If trying again fails, quit and reopen UplinkDev to restart the \
             agent connection.
             """
         case .modelRefused:
@@ -109,13 +109,13 @@ public struct AgentExit: Sendable, Hashable {
             The agent never ran, so nothing in the worktree changed and nothing in this \
             conversation was lost. Sending the turn again will stop here again. Open the agent \
             settings beside the composer and choose another model, writing the model's id in the \
-            field under the picker when it is one Unified Dev does not list yet.
+            field under the picker when it is one UplinkDev does not list yet.
             """ + ranCommand
         }
     }
 
     private var ranCommand: String {
-        command.isEmpty ? "" : " Unified Dev ran \(command)."
+        command.isEmpty ? "" : " UplinkDev ran \(command)."
     }
 
     public var hasDetail: Bool {

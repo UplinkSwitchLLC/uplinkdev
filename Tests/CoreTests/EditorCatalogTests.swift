@@ -183,10 +183,10 @@ struct EditorCatalogTests {
         let (preferences, _) = preferences()
 
         preferences.record("com.jetbrains.PhpStorm", repo: RepoID("laravel"))
-        preferences.record("com.apple.dt.Xcode", repo: RepoID("unifieddev"))
+        preferences.record("com.apple.dt.Xcode", repo: RepoID("uplinkdev"))
 
         #expect(preferences.lastUsed(repo: RepoID("laravel")) == "com.jetbrains.PhpStorm")
-        #expect(preferences.lastUsed(repo: RepoID("unifieddev")) == "com.apple.dt.Xcode")
+        #expect(preferences.lastUsed(repo: RepoID("uplinkdev")) == "com.apple.dt.Xcode")
     }
 
     @Test("a project opened for the first time inherits whatever was used last anywhere")

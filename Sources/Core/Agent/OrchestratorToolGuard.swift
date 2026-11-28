@@ -23,7 +23,7 @@ public enum OrchestratorToolGuard {
     public static let claudeAskingLabel = "Default"
 
     public static let claudeAskingSummary =
-        "Claude asks before anything Unified Dev cannot check for itself. This chat is the project's "
+        "Claude asks before anything UplinkDev cannot check for itself. This chat is the project's "
         + "orchestrator, so file edits and git changes are refused in every mode."
 
     public static let claudePermissions: [String: [String]] = ["ask": ["Bash", "mcp__*"]]
@@ -131,7 +131,7 @@ public enum OrchestratorToolGuard {
     }
 
     private static func refused(_ what: String) -> String {
-        "This workspace is the project's orchestrator, and Unified Dev refuses \(what) here. "
+        "This workspace is the project's orchestrator, and UplinkDev refuses \(what) here. "
             + "Start a workspace with workspace_start for the change and follow it from here."
     }
 }

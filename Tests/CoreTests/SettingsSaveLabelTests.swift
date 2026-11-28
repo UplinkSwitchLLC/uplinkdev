@@ -3,13 +3,13 @@ import Testing
 
 @Suite("What a settings section says about its file")
 struct SettingsSaveLabelTests {
-    private let destination = ".unifieddev/settings.toml"
+    private let destination = ".uplinkdev/settings.toml"
 
     @Test("at rest the section names the file it writes to")
     func atRestItNamesTheFile() {
         #expect(
             SettingsSaveLabel.text(destination: destination, phase: .idle)
-                == "Saved to .unifieddev/settings.toml"
+                == "Saved to .uplinkdev/settings.toml"
         )
     }
 

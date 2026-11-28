@@ -1,6 +1,6 @@
 # Bitbucket
 
-How Unified Dev reads a pull request that lives on Bitbucket Cloud, which command line tool it
+How UplinkDev reads a pull request that lives on Bitbucket Cloud, which command line tool it
 drives to do it, and what was measured to choose it. Measured on 2026-11-13 against public
 repositories in the `atlassian` workspace (`atlassian/aui` above all), with reads only and no
 credential of any kind. Anything not written here is unknown rather than assumed.
@@ -107,7 +107,7 @@ sign-in, `basic` an API token, `bearer` an access token). A profile that keeps i
 in a terminal inside the sheet: `bkt auth login https://bitbucket.org --kind cloud --web` for OAuth
 in the browser, and the same with `--web-token` for an Atlassian API token, where bkt itself asks
 for the email and the token. A profile with its own sign-in adds `--allow-insecure-store` and its
-variables; one using this Mac's signs this Mac in, into the Keychain. Unified Dev never has a field
+variables; one using this Mac's signs this Mac in, into the Keychain. UplinkDev never has a field
 for either. App passwords are not offered: Atlassian stopped issuing them in favour of API tokens,
 and bkt asks for an API token where an app password once went. Repository and workspace access
 tokens are read by bkt only from `BKT_TOKEN`, so offering one would mean the app holding the token
@@ -145,13 +145,13 @@ never in the environment, on a command line or in a URL. It reads the token wher
 profile with a sign-in of its own has the file store, a JWE (`PBES2-HS256+A128KW`, `A256GCM`)
 opened with the profile's passphrase, which arrives in the environment as it does for bkt; any other
 profile reads the `bkt` item in the login Keychain, where macOS asks whether `bridge`, the shim
-inside Unified Dev, may read it, and Always Allow is what stops it asking. Cancel or Deny is
+inside UplinkDev, may read it, and Always Allow is what stops it asking. Cancel or Deny is
 remembered for an hour, so background fetches do not ask again and again, and for that hour the
 helper is left out so git's own credentials are used instead.
 
 An OAuth token lasts two hours and bkt renews it only after a 401, so an expired token is renewed by
 running `bkt api /user` under the same profile, and read again. That command needs a bkt context;
-when the profile has none, the shim creates the one the app itself creates, `unifieddev`, for the
+when the profile has none, the shim creates the one the app itself creates, `uplinkdev`, for the
 workspace git asked about. A pause of ten minutes is written before bkt is asked and removed only
 when the token comes back fresh, so a renewal that fails, or a helper git killed on its own timeout,
 is not tried again on every fetch. For the first seventy seconds, the longest a renewal can take, a
@@ -188,7 +188,7 @@ workspace; `bkt auth login` creates none, and with no context `bkt pr list` answ
 `no active context; run bkt context use <name>`. The app passes `--context` on every call that
 reads a repository, naming the active Bitbucket Cloud context, or the first one bound to
 `api.bitbucket.org`. When there is
-none it creates one called `unifieddev` with `bkt context create unifieddev --host
+none it creates one called `uplinkdev` with `bkt context create uplinkdev --host
 api.bitbucket.org --workspace <owner>`, once, naming the workspace from the remote: bkt refuses a
 Cloud context without `--workspace`, measured on 0.38.1 with `--workspace is required for Bitbucket
 Cloud contexts`. bkt makes a new context the active one only when no context is active,
@@ -215,7 +215,7 @@ shared between the pull request bar and the checks tab, runs `bkt auth status --
    (`401 Unauthorized`, `403 Forbidden`, `404 Not Found`, which is how bkt prints them) the pull
    request is still shown, with its checks unreadable; any other failure fails the read.
 
-| Bitbucket | Unified Dev |
+| Bitbucket | UplinkDev |
 | --- | --- |
 | `state` `OPEN`, `MERGED` | the same |
 | `state` `DECLINED`, `SUPERSEDED` | `CLOSED` |
@@ -315,7 +315,7 @@ the words, by the pull request's host.
   `bkt pr ready <number>`, unless the owner edited that prompt.
 - **Create pull request.** `PullRequestInstructions.bitbucketTurn` asks for
   `bkt pr create --source <branch> --target <base> --title --description`, or attaches
-  `.unifieddev/pr-instructions.md` when the project has one and the branch is the owner's.
+  `.uplinkdev/pr-instructions.md` when the project has one and the branch is the owner's.
 - **Start a workspace from a pull request.** The new workspace pane lists the open pull requests
   from `/repositories/{workspace}/{repo}/pullrequests?state=OPEN`, and a number, or a link ending in
   `/pull-requests/<id>`, is read by number; a GitHub link in a Bitbucket project, or the reverse, is

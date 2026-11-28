@@ -180,7 +180,7 @@ struct MergeArchiveInFlightTests {
 
     @Test("a directory git cannot read holds the archive back")
     func unreadableWorktree() async throws {
-        let directory = TestScratch.unique("unifieddev-not-git")
+        let directory = TestScratch.unique("uplinkdev-not-git")
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(atPath: directory) }
         #expect(await MergeArchiveInFlightRead.objection(worktree: directory, mergedHead: nil)
@@ -206,7 +206,7 @@ struct MergeArchiveInFlightTests {
 
         init() async throws {
             repo = try await TempRepo()
-            remote = TestScratch.unique("unifieddev-remote")
+            remote = TestScratch.unique("uplinkdev-remote")
             try FileManager.default.createDirectory(atPath: remote, withIntermediateDirectories: true)
             try await Shell.check("git", ["init", "-q", "--bare"], cwd: remote)
             try await git(["remote", "add", "origin", remote])

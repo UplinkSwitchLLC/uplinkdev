@@ -72,7 +72,7 @@ struct PreviewScenarioSuggestionTests {
         #expect(problems.contains { $0.contains("\"../out\" is not a plain folder name") })
     }
 
-    @Test("more suggestions waiting in one workspace than Unified Dev keeps is refused")
+    @Test("more suggestions waiting in one workspace than UplinkDev keeps is refused")
     func refusesTooMany() {
         let six = (1...WorkSuggestion.undecidedLimit + 1).map {
             PreviewScenario.Suggestion(title: "Work \($0)", why: "W", prompt: "P")

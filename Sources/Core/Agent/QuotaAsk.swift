@@ -187,7 +187,7 @@ public struct ClaudeCodeQuotaSource: AgentQuotaSource {
     }
 
     private func askHoldingTheAccount() async -> Data? {
-        let id = "unifieddev-usage-\(UUID().uuidString)"
+        let id = "uplinkdev-usage-\(UUID().uuidString)"
         let process = makeProcess(Self.launch(
             executable: executable,
             cwd: cwd,

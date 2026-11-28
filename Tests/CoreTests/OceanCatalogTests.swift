@@ -52,7 +52,7 @@ struct OceanCatalogTests {
 
 @Suite("Ocean claim gate")
 struct OceanClaimGateTests {
-    @Test("a plain chat workspace that left everything to Unified Dev spends a sea")
+    @Test("a plain chat workspace that left everything to UplinkDev spends a sea")
     func plainChatClaims() {
         #expect(OceanCatalog.shouldClaim(
             userSuppliedName: nil, userSuppliedBranch: nil,

@@ -11,14 +11,14 @@ struct RevealToolTests {
         #expect(order.scope == .all)
         let reveal = try resolve(order, workspaces: [], projects: [])
         #expect(reveal.target == .home(HomeFilter(query: "", projects: [], scope: .all)))
-        #expect(reveal.sentence == "Unified Dev is on Home, showing All.")
+        #expect(reveal.sentence == "UplinkDev is on Home, showing All.")
     }
 
     @Test("a bare reveal leaves nothing out, archived work included")
     func unnamedScopeHidesNothing() {
         #expect(RevealChoice.scopeWhenUnnamed == .all)
 
-        let repo = Repo(name: "unifieddev", path: "/tmp/unifieddev")
+        let repo = Repo(name: "uplinkdev", path: "/tmp/uplinkdev")
         let live = HomeRow(workspace: Workspace(
             repoID: repo.id, name: "Fix the flake", branch: "b1", path: "/p1", baseBranch: "main"
         ))
@@ -41,7 +41,7 @@ struct RevealToolTests {
 
     @Test("a workspace and a Home narrowing together is refused rather than one winning")
     func refusesBothAtOnce() {
-        for extra in [("project", "unifieddev"), ("search", "flake"), ("scope", "running")] {
+        for extra in [("project", "uplinkdev"), ("search", "flake"), ("scope", "running")] {
             var arguments: [String: JSONValue] = ["workspace": .string("Fix the flake")]
             arguments[extra.0] = .string(extra.1)
             let outcome = RevealChoice.parse(
@@ -81,7 +81,7 @@ struct RevealToolTests {
         let byName = try resolve(try parse(workspace: "fix the flake"), workspaces: workspaces, projects: projects)
         #expect(byName.target == .workspace(workspaces[0].id))
         #expect(byName.sentence.contains("Fix the flake"))
-        #expect(byName.sentence.contains("unifieddev"))
+        #expect(byName.sentence.contains("uplinkdev"))
 
         let byID = try resolve(
             try parse(workspace: workspaces[1].id.rawValue), workspaces: workspaces, projects: projects
@@ -129,14 +129,14 @@ struct RevealToolTests {
     func homeFilter() throws {
         let (workspaces, projects) = world()
         let reveal = try resolve(
-            try parse(project: "unifieddev", scope: "archived", search: "parser"),
+            try parse(project: "uplinkdev", scope: "archived", search: "parser"),
             workspaces: workspaces,
             projects: projects
         )
         #expect(reveal.target == .home(HomeFilter(
             query: "parser", projects: [projects[0].id], scope: .archived
         )))
-        #expect(reveal.sentence.contains("unifieddev"))
+        #expect(reveal.sentence.contains("uplinkdev"))
         #expect(reveal.sentence.contains("Archived"))
         #expect(reveal.sentence.contains("parser"))
         #expect(try resolve(try parse(), workspaces: [], projects: []).sentence.contains("All"))
@@ -171,7 +171,7 @@ struct RevealToolTests {
         #expect(RevealTool { _ in .refused("no") }.roles == [.owner])
     }
 
-    @Test("Unified Dev answers its own question for it")
+    @Test("UplinkDev answers its own question for it")
     func selfApproved() {
         #expect(BridgeToolApproval.isSelfApproved(toolName: BridgeToolApproval.toolPrefix + "reveal"))
         #expect(!BridgeToolApproval.selfApproved.contains("workspace_merge"))
@@ -181,7 +181,7 @@ struct RevealToolTests {
     @Test("it hands the window an id and a sentence, and answers with the sentence")
     func callsThrough() async throws {
         let store = try makeTestStore("reveal")
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: "/tmp/unifieddev"))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: "/tmp/uplinkdev"))
         let workspace = try await store.upsert(Workspace(
             repoID: repo.id, name: "Fix the flake", branch: "b", path: "/p", baseBranch: "main"
         ))
@@ -209,14 +209,14 @@ struct RevealToolTests {
     @Test("a window that is not there yet refuses rather than pretending")
     func refusesWhenTheWindowIsNotThere() async throws {
         let store = try makeTestStore("reveal-no-window")
-        let tool = RevealTool { _ in .refused("Unified Dev is still starting up.") }
+        let tool = RevealTool { _ in .refused("UplinkDev is still starting up.") }
         let result = await tool.call(
             MCPRequest(id: .integer(1), method: "reveal", params: .object([:])),
             as: .owner,
             store: store
         )
         #expect(result.isError)
-        #expect(result.text == "Unified Dev is still starting up.")
+        #expect(result.text == "UplinkDev is still starting up.")
     }
 
     private func parse(
@@ -251,12 +251,12 @@ struct RevealToolTests {
     }
 
     private func world() -> ([Workspace], [Repo]) {
-        let unifieddev = Repo(name: "unifieddev", path: "/tmp/unifieddev")
+        let uplinkdev = Repo(name: "uplinkdev", path: "/tmp/uplinkdev")
         let mailcoach = Repo(name: "mailcoach", path: "/tmp/mailcoach")
         return (
             [
                 Workspace(
-                    repoID: unifieddev.id, name: "Fix the flake", branch: "b1", path: "/p1",
+                    repoID: uplinkdev.id, name: "Fix the flake", branch: "b1", path: "/p1",
                     baseBranch: "main"
                 ),
                 Workspace(
@@ -264,7 +264,7 @@ struct RevealToolTests {
                     baseBranch: "main"
                 ),
             ],
-            [unifieddev, mailcoach]
+            [uplinkdev, mailcoach]
         )
     }
 

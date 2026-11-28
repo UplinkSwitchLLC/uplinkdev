@@ -151,7 +151,7 @@ struct HunkDiscardTests {
         let sentence = HunkDiscard.losses(of: hunk, staged: .unreadable)
 
         #expect(sentence.contains(
-            "Unified Dev could not read what the index holds for this file. If anything is staged "
+            "UplinkDev could not read what the index holds for this file. If anything is staged "
                 + "here, this leaves it as it is, and your next commit still carries it."
         ))
         #expect(sentence.hasSuffix(NoUndo.sentence))

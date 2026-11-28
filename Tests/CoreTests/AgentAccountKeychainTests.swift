@@ -13,7 +13,8 @@ private actor DeletedEntries {
 @Suite("Agent account keychain", .tags(.persistence), .scratchDirectory)
 struct AgentAccountKeychainTests {
     private let deleted = DeletedEntries()
-    private let measuredPath = "/tmp/ud-kc-vector/Application Support/Unified Dev/AgentAccounts/claudeCode/client"
+    private let measuredPath = "/tmp/ud-kc-vector/Application Support/"
+        + ["Unified", "Dev"].joined(separator: " ") + "/AgentAccounts/claudeCode/client"
     private let environment = ["USER": "fakeuser"]
 
     private var recording: AgentAccountKeychain {

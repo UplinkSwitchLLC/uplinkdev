@@ -213,7 +213,7 @@ struct TerminalCommandMemoryTests {
         #expect(TerminalCommandMemory.remembered(sent: nil, running: nil) == nil)
     }
 
-    @Test("What Unified Dev sent wins over what the machine calls the same process")
+    @Test("What UplinkDev sent wins over what the machine calls the same process")
     func sentWins() {
         let running = "node /opt/homebrew/lib/node_modules/npm/bin/npm-cli.js run dev"
         #expect(TerminalCommandMemory.remembered(sent: "npm run dev", running: running) == "npm run dev")

@@ -50,7 +50,7 @@ struct ClaudeModelRankTests {
         #expect(ordered == ["claude-opus-5", "claude-opus-5[1m]", "claude-opus-5[200k]"])
     }
 
-    @Test("an id naming no family Unified Dev knows goes last rather than above a paid-for model")
+    @Test("an id naming no family UplinkDev knows goes last rather than above a paid-for model")
     func unknownIDsGoLast() {
         let ordered = ClaudeModelRank.ordered(["haiku", "something-else", "opus"])
 
@@ -66,7 +66,7 @@ struct ClaudeModelRankTests {
 
     @Test("only the digits after the family's own word are read as a version")
     func versionIsReadAfterTheFamily() {
-        #expect(ClaudeModelRank.key("unifieddev-4-opus").namesVersion == false)
+        #expect(ClaudeModelRank.key("uplinkdev-4-opus").namesVersion == false)
         #expect(ClaudeModelRank.key("claude-opus-5").version == .init(major: 5, minor: 0))
     }
 

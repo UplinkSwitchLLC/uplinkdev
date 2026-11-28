@@ -12,14 +12,14 @@ public enum CloneRefusal: Sendable, Equatable {
     public var sentence: String {
         switch self {
         case .empty:
-            "Paste the address of a repository, and Unified Dev will clone it into a new project."
+            "Paste the address of a repository, and UplinkDev will clone it into a new project."
 
         case .unsafeTransport(let helper):
-            "A \(helper) address tells git to run a command of its own, so Unified Dev will not "
+            "A \(helper) address tells git to run a command of its own, so UplinkDev will not "
                 + "clone one. Use an https or an ssh address."
 
         case .unsupported(let remote):
-            "\(remote) is not an address Unified Dev will clone. Use an https address, an ssh "
+            "\(remote) is not an address UplinkDev will clone. Use an https address, an ssh "
                 + "address, or a path on this Mac. Plain http and git addresses are refused "
                 + "because neither proves which server answered."
 

@@ -55,7 +55,7 @@ struct MarkReadyForReviewTests {
 
     private func draft() -> PullRequest {
         PullRequest(
-            number: 42, title: "Fix the updater", url: "https://github.com/example/unifieddev/pull/42",
+            number: 42, title: "Fix the updater", url: "https://github.com/example/uplinkdev/pull/42",
             state: "OPEN", isDraft: true, mergeable: "MERGEABLE", checks: .passing,
             checksSummary: "3 checks passed", reviewDecision: nil, branch: "fix-updater"
         )

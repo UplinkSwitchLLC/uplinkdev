@@ -50,11 +50,11 @@ struct DocumentPreviewContainmentTests {
     }
 
     @Test("a climb out of the root is refused however it is spelled", arguments: [
-        "unified-dev-preview://worktree/../SECRET",
-        "unified-dev-preview://worktree/docs/../../SECRET",
-        "unified-dev-preview://worktree/docs/%2E%2E/%2E%2E/SECRET",
-        "unified-dev-preview://worktree/%2e%2e/SECRET",
-        "unified-dev-preview://worktree/docs%2F..%2F..%2FSECRET",
+        "uplinkdev-preview://worktree/../SECRET",
+        "uplinkdev-preview://worktree/docs/../../SECRET",
+        "uplinkdev-preview://worktree/docs/%2E%2E/%2E%2E/SECRET",
+        "uplinkdev-preview://worktree/%2e%2e/SECRET",
+        "uplinkdev-preview://worktree/docs%2F..%2F..%2FSECRET",
     ])
     func climbing(_ template: String) throws {
         let tree = try tree()
@@ -69,14 +69,14 @@ struct DocumentPreviewContainmentTests {
         let literal = tree.root + "/docs/%2E%2E"
         try FileManager.default.createDirectory(atPath: literal, withIntermediateDirectories: true)
         try "inner".write(toFile: literal + "/inner.html", atomically: true, encoding: .utf8)
-        let target = try address("unified-dev-preview://worktree/docs/%252E%252E/inner.html")
+        let target = try address("uplinkdev-preview://worktree/docs/%252E%252E/inner.html")
         #expect(DocumentPreview.file(for: target, root: tree.root)?.path == literal + "/inner.html")
     }
 
     @Test("a NUL byte in the path is refused")
     func nulByte() throws {
         let tree = try tree()
-        let target = try address("unified-dev-preview://worktree/docs/report.html%00.png")
+        let target = try address("uplinkdev-preview://worktree/docs/report.html%00.png")
         #expect(DocumentPreview.file(for: target, root: tree.root) == nil)
     }
 
@@ -84,7 +84,7 @@ struct DocumentPreviewContainmentTests {
     func symlinkedFile() throws {
         let tree = try tree()
         try FileManager.default.createSymbolicLink(atPath: tree.root + "/docs/link.html", withDestinationPath: try secret())
-        let target = try address("unified-dev-preview://worktree/docs/link.html")
+        let target = try address("uplinkdev-preview://worktree/docs/link.html")
         #expect(DocumentPreview.file(for: target, root: tree.root) == nil)
     }
 
@@ -95,8 +95,8 @@ struct DocumentPreviewContainmentTests {
         try FileManager.default.createDirectory(atPath: outside, withIntermediateDirectories: true)
         try "secret".write(toFile: outside + "/index.html", atomically: true, encoding: .utf8)
         try FileManager.default.createSymbolicLink(atPath: tree.root + "/docs/escape", withDestinationPath: outside)
-        let page = try address("unified-dev-preview://worktree/docs/escape/index.html")
-        let folder = try address("unified-dev-preview://worktree/docs/escape/")
+        let page = try address("uplinkdev-preview://worktree/docs/escape/index.html")
+        let folder = try address("uplinkdev-preview://worktree/docs/escape/")
         #expect(DocumentPreview.file(for: page, root: tree.root) == nil)
         #expect(DocumentPreview.file(for: folder, root: tree.root) == nil)
     }
@@ -105,7 +105,7 @@ struct DocumentPreviewContainmentTests {
     func symlinkedIndex() throws {
         let tree = try tree()
         try FileManager.default.createSymbolicLink(atPath: tree.root + "/docs/index.html", withDestinationPath: try secret())
-        let folder = try address("unified-dev-preview://worktree/docs/")
+        let folder = try address("uplinkdev-preview://worktree/docs/")
         #expect(DocumentPreview.file(for: folder, root: tree.root) == nil)
     }
 
@@ -115,7 +115,7 @@ struct DocumentPreviewContainmentTests {
         try FileManager.default.createSymbolicLink(
             atPath: tree.root + "/latest.html", withDestinationPath: tree.root + "/docs/report.html"
         )
-        let target = try address("unified-dev-preview://worktree/latest.html")
+        let target = try address("uplinkdev-preview://worktree/latest.html")
         #expect(DocumentPreview.file(for: target, root: tree.root)?.path == tree.root + "/docs/report.html")
     }
 
@@ -127,7 +127,7 @@ struct DocumentPreviewContainmentTests {
         try "secret".write(toFile: sibling + "/report.html", atomically: true, encoding: .utf8)
         let name = (sibling as NSString).lastPathComponent
         let encoded = try #require(name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed))
-        let target = try address("unified-dev-preview://worktree/../\(encoded)/report.html")
+        let target = try address("uplinkdev-preview://worktree/../\(encoded)/report.html")
         #expect(DocumentPreview.file(for: target, root: tree.root) == nil)
         #expect(DocumentPreview.address(forFile: sibling + "/report.html", root: tree.root) == nil)
     }
@@ -136,8 +136,8 @@ struct DocumentPreviewContainmentTests {
     func wrongAddress() throws {
         let tree = try tree()
         let plainFile = URL(filePath: tree.root + "/docs/report.html")
-        let otherHost = try address("unified-dev-preview://elsewhere/docs/report.html")
-        let valid = try address("unified-dev-preview://worktree/docs/report.html")
+        let otherHost = try address("uplinkdev-preview://elsewhere/docs/report.html")
+        let valid = try address("uplinkdev-preview://worktree/docs/report.html")
         #expect(DocumentPreview.file(for: plainFile, root: tree.root) == nil)
         #expect(DocumentPreview.file(for: otherHost, root: tree.root) == nil)
         #expect(DocumentPreview.file(for: valid, root: "") == nil)
@@ -148,7 +148,7 @@ struct DocumentPreviewContainmentTests {
     func folderIndex() throws {
         let tree = try tree()
         try "x".write(toFile: tree.root + "/docs/index.html", atomically: true, encoding: .utf8)
-        let folder = try address("unified-dev-preview://worktree/docs/")
+        let folder = try address("uplinkdev-preview://worktree/docs/")
         #expect(DocumentPreview.file(for: folder, root: tree.root)?.path == tree.root + "/docs/index.html")
     }
 
@@ -167,16 +167,16 @@ struct DocumentPreviewContainmentTests {
             atPath: tree.root + "/docs/sneak.html", withDestinationPath: tree.root + "/.git/config"
         )
         for spelling in [
-            "unified-dev-preview://worktree/.git/config",
-            "unified-dev-preview://worktree/.claude/config",
-            "unified-dev-preview://worktree/docs/.git/config",
-            "unified-dev-preview://worktree/.env",
-            "unified-dev-preview://worktree/.env.local",
-            "unified-dev-preview://worktree/docs/sneak.html",
+            "uplinkdev-preview://worktree/.git/config",
+            "uplinkdev-preview://worktree/.claude/config",
+            "uplinkdev-preview://worktree/docs/.git/config",
+            "uplinkdev-preview://worktree/.env",
+            "uplinkdev-preview://worktree/.env.local",
+            "uplinkdev-preview://worktree/docs/sneak.html",
         ] {
             #expect(DocumentPreview.file(for: try address(spelling), root: tree.root) == nil)
         }
-        #expect(DocumentPreview.file(for: try address("unified-dev-preview://worktree/docs/report.html"),
+        #expect(DocumentPreview.file(for: try address("uplinkdev-preview://worktree/docs/report.html"),
                                      root: tree.root)?.path == tree.root + "/docs/report.html")
     }
 
@@ -185,7 +185,7 @@ struct DocumentPreviewContainmentTests {
         let tree = try tree()
         try FileManager.default.createDirectory(atPath: tree.root + "/.git", withIntermediateDirectories: true)
         try "x".write(toFile: tree.root + "/.git/index.html", atomically: true, encoding: .utf8)
-        #expect(DocumentPreview.file(for: try address("unified-dev-preview://worktree/.git/"), root: tree.root) == nil)
+        #expect(DocumentPreview.file(for: try address("uplinkdev-preview://worktree/.git/"), root: tree.root) == nil)
     }
 
     @Test("a document that is a symlink out of the worktree is rooted at what it points at")
@@ -213,7 +213,7 @@ struct DocumentPreviewContainmentTests {
         try "x".write(toFile: root + "/report.html", atomically: true, encoding: .utf8)
         let target = try #require(DocumentPreview.address(forFile: root + "/report.html", root: root))
         #expect(DocumentPreview.file(for: target, root: root)?.path == root + "/report.html")
-        #expect(DocumentPreview.file(for: try address("unified-dev-preview://worktree/../escape"), root: root) == nil)
+        #expect(DocumentPreview.file(for: try address("uplinkdev-preview://worktree/../escape"), root: root) == nil)
     }
 
     @Test("an empty worktree name reads only the file's own folder")

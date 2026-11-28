@@ -89,7 +89,7 @@ struct TranscriptSearchTests {
         let body = try #require(TranscriptSearchText.indexable(
             kind: .toolUse,
             payload: payload("""
-            {"name":"Bash","input":{"command":"sqlite3 unifieddev.sqlite 'PRAGMA wal_checkpoint'",
+            {"name":"Bash","input":{"command":"sqlite3 uplinkdev.sqlite 'PRAGMA wal_checkpoint'",
              "description":"Checkpoint the write ahead log"}}
             """)
         ))

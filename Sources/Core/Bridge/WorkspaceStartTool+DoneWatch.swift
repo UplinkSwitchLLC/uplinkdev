@@ -46,7 +46,7 @@ extension WorkspaceStartTool {
 
     func startedNote(for role: BridgeRole, watch: WatchOutcome) -> String {
         let opening = watch == .watching
-            ? "It is setting up and will start on its own. Unified Dev will tell this chat once, by "
+            ? "It is setting up and will start on its own. UplinkDev will tell this chat once, by "
                 + "itself, when its first turn comes to rest: finished, failed, or waiting on the "
                 + "owner. You cannot wait for it from here, so carry on with your own work."
             : "It is setting up and will start on its own. It does not report back, and "
@@ -60,10 +60,10 @@ extension WorkspaceStartTool {
         case .notRequested, .watching:
             ""
         case .noChat:
-            " notify_when_done was ignored: this connection is not a chat in a Unified Dev "
+            " notify_when_done was ignored: this connection is not a chat in a UplinkDev "
                 + "workspace, so there is nowhere to deliver the notice."
         case .failed(let reason):
-            " Unified Dev could not record notify_when_done, so it will not tell you when the new "
+            " UplinkDev could not record notify_when_done, so it will not tell you when the new "
                 + "agent is done: \(reason)"
         }
     }

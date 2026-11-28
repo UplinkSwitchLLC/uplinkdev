@@ -73,12 +73,12 @@ struct BridgeOwnerTokenTests {
         #expect(!(try store.load().isEmpty))
     }
 
-    @Test("it lives beside the database, so two copies of Unified Dev cannot share one")
+    @Test("it lives beside the database, so two copies of UplinkDev cannot share one")
     func besideTheDatabase() {
-        let one = BridgeOwnerToken.beside(databasePath: "/x/Unified Dev/unifieddev.sqlite")
-        let other = BridgeOwnerToken.beside(databasePath: "/x/Unified Dev (Dev)/unifieddev.sqlite")
+        let one = BridgeOwnerToken.beside(databasePath: "/x/UplinkDev/uplinkdev.sqlite")
+        let other = BridgeOwnerToken.beside(databasePath: "/x/UplinkDev (Dev)/uplinkdev.sqlite")
 
-        #expect(one.path == "/x/Unified Dev/bridge-owner-token")
+        #expect(one.path == "/x/UplinkDev/bridge-owner-token")
         #expect(one.path != other.path)
     }
 }
@@ -134,7 +134,7 @@ struct BridgeOwnerAdmissionTests {
 @Suite("What the owner copies out of Settings")
 struct BridgeOwnerCommandTests {
     private func attachment(
-        shim: String = "/Applications/UnifiedDev.app/Contents/MacOS/bridge",
+        shim: String = "/Applications/UplinkDev.app/Contents/MacOS/bridge",
         socket: String = "/tmp/bridge-abc.sock",
         token: String = "deadbeef"
     ) -> BridgeAttachment {
@@ -150,7 +150,7 @@ struct BridgeOwnerCommandTests {
         #expect(command.contains("-e 'UD_BRIDGE_SOCKET=/tmp/bridge-abc.sock'"))
         #expect(command.contains("-e 'UD_BRIDGE_TOKEN=deadbeef'"))
         #expect(command.contains("-e 'UD_BRIDGE_ROLE=owner'"))
-        #expect(command.hasSuffix("-- '/Applications/UnifiedDev.app/Contents/MacOS/bridge'"))
+        #expect(command.hasSuffix("-- '/Applications/UplinkDev.app/Contents/MacOS/bridge'"))
     }
 
     @Test("Codex receives the same owner connection")
@@ -161,7 +161,7 @@ struct BridgeOwnerCommandTests {
         #expect(command.contains("--env 'UD_BRIDGE_SOCKET=/tmp/bridge-abc.sock'"))
         #expect(command.contains("--env 'UD_BRIDGE_TOKEN=deadbeef'"))
         #expect(command.contains("--env 'UD_BRIDGE_ROLE=owner'"))
-        #expect(command.hasSuffix("-- '/Applications/UnifiedDev.app/Contents/MacOS/bridge'"))
+        #expect(command.hasSuffix("-- '/Applications/UplinkDev.app/Contents/MacOS/bridge'"))
     }
 
     @Test("Grok receives the same owner connection")
@@ -172,7 +172,7 @@ struct BridgeOwnerCommandTests {
         #expect(command.contains("-e 'UD_BRIDGE_SOCKET=/tmp/bridge-abc.sock'"))
         #expect(command.contains("-e 'UD_BRIDGE_TOKEN=deadbeef'"))
         #expect(command.contains("-e 'UD_BRIDGE_ROLE=owner'"))
-        #expect(command.hasSuffix("-- '/Applications/UnifiedDev.app/Contents/MacOS/bridge'"))
+        #expect(command.hasSuffix("-- '/Applications/UplinkDev.app/Contents/MacOS/bridge'"))
     }
 
     @Test("the standalone server is not named the same as the per session one")
@@ -180,27 +180,27 @@ struct BridgeOwnerCommandTests {
         #expect(BridgeRegistration.ownerServerName != BridgeRegistration.serverName)
     }
 
-    @Test("each copy of Unified Dev registers under a name of its own")
+    @Test("each copy of UplinkDev registers under a name of its own")
     func namePerInstance() {
         #expect(
             BridgeRegistration.ownerServerName(forBundleIdentifier: Store.primaryBundleIdentifier)
-                == "unified-dev"
+                == "uplinkdev"
         )
         #expect(
             BridgeRegistration.ownerServerName(forBundleIdentifier: Store.devBundleIdentifier)
-                == "unified-dev-dev"
+                == "uplinkdev-dev"
         )
         #expect(
-            BridgeRegistration.ownerServerName(forBundleIdentifier: "io.akira.unifieddev.beta")
-                == "unified-dev-io-akira-unifieddev-beta"
+            BridgeRegistration.ownerServerName(forBundleIdentifier: "com.uplinkswitch.uplinkdev.beta")
+                == "uplinkdev-com-uplinkswitch-uplinkdev-beta"
         )
-        #expect(BridgeRegistration.ownerServerName(forBundleIdentifier: nil) == "unified-dev-unbundled")
+        #expect(BridgeRegistration.ownerServerName(forBundleIdentifier: nil) == "uplinkdev-unbundled")
     }
 
     @Test("a name is lower case, hyphenated, and never empty")
     func slugs() {
-        #expect(BridgeRegistration.slugified("Unified Dev (Dev)") == "unified-dev-dev")
-        #expect(BridgeRegistration.slugified("  Unified Dev (caf\u{e9} 2) ") == "unified-dev-caf-2")
+        #expect(BridgeRegistration.slugified("UplinkDev (Dev)") == "uplinkdev-dev")
+        #expect(BridgeRegistration.slugified("  UplinkDev (caf\u{e9} 2) ") == "uplinkdev-caf-2")
         #expect(BridgeRegistration.slugified("...") == "")
         #expect(BridgeRegistration.ownerServerName(forBundleIdentifier: nil).isEmpty == false)
     }
@@ -208,11 +208,11 @@ struct BridgeOwnerCommandTests {
     @Test("a path with a space in it survives the shell")
     func quotesPaths() {
         let command = BridgeRegistration.ownerAddCommand(
-            attachment(shim: "/Users/me/Applications/Unified Dev (Dev).app/Contents/MacOS/bridge")
+            attachment(shim: "/Users/me/Applications/UplinkDev (Dev).app/Contents/MacOS/bridge")
         )
 
         #expect(command.hasSuffix(
-            "-- '/Users/me/Applications/Unified Dev (Dev).app/Contents/MacOS/bridge'"
+            "-- '/Users/me/Applications/UplinkDev (Dev).app/Contents/MacOS/bridge'"
         ))
     }
 

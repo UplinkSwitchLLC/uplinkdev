@@ -8,7 +8,7 @@ struct PatchCacheTests {
     private let base = "main"
 
     private func file(
-        _ path: String = "Sources/UnifiedDev.swift",
+        _ path: String = "Sources/UplinkDev.swift",
         change: ChangedFile.Change = .modified
     ) -> ChangedFile {
         ChangedFile(path: path, change: change, additions: 1, deletions: 1)

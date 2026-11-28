@@ -110,7 +110,7 @@ public extension NewProjectRefusal {
         case .noLocation:
             "Choose where the project should live."
         case .locationNotAbsolute(let path):
-            "Unified Dev cannot tell where '\(path)' is, because it is not a full path."
+            "UplinkDev cannot tell where '\(path)' is, because it is not a full path."
         case .somethingThere(let path):
             "There is already a file called \(path). Pick another name."
         case .insideRepository(let root):
@@ -121,8 +121,8 @@ public extension NewProjectRefusal {
             """
         case .insideOurWorkspaces(let path):
             """
-            \(path) is inside the folder Unified Dev cuts its own worktrees into. A project lives where \
-            you keep your own work, and Unified Dev makes the worktrees from it.
+            \(path) is inside the folder UplinkDev cuts its own worktrees into. A project lives where \
+            you keep your own work, and UplinkDev makes the worktrees from it.
             """
         case .reservedLocation(let path):
             """
@@ -130,7 +130,7 @@ public extension NewProjectRefusal {
             than a project. Pick somewhere your projects live.
             """
         case .notWritable(let path):
-            "Unified Dev cannot write to \(path), so it cannot create the project folder there."
+            "UplinkDev cannot write to \(path), so it cannot create the project folder there."
         }
     }
 }
@@ -191,10 +191,10 @@ public extension NewProjectVerdict {
         switch self {
         case .create(let makesLocation):
             return makesLocation
-                ? "\(shown). Unified Dev will create both."
-                : "\(shown). Unified Dev will create it."
+                ? "\(shown). UplinkDev will create both."
+                : "\(shown). UplinkDev will create it."
         case .adopt:
-            return "\(shown) is already there and empty, so Unified Dev will use it."
+            return "\(shown) is already there and empty, so UplinkDev will use it."
         case .refuse(let refusal):
             return refusal.sentence
         }

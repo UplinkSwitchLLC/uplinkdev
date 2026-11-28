@@ -36,14 +36,14 @@ public enum QuickPromptTrouble: Error, Sendable, Equatable {
 
         case let .unknownID(id, known):
             return """
-                Unified Dev has no quick prompt with the id '\(id)'. It has \(Self.listing(known)). \
+                UplinkDev has no quick prompt with the id '\(id)'. It has \(Self.listing(known)). \
                 Retrying with the same id will fail the same way: call quick_prompt_list and use \
                 an id from its answer.
                 """
 
         case .emptyLibrary(let tool):
             return """
-                Unified Dev has no quick prompts, so \(tool) has nothing to act on. Retrying will not \
+                UplinkDev has no quick prompts, so \(tool) has nothing to act on. Retrying will not \
                 change that. quick_prompt_create is what writes one.
                 """
 
@@ -56,14 +56,14 @@ public enum QuickPromptTrouble: Error, Sendable, Equatable {
 
         case .unknownSymbol(let symbol):
             return """
-                Unified Dev cannot draw '\(symbol)' as a quick prompt's mark, and a mark it cannot draw \
+                UplinkDev cannot draw '\(symbol)' as a quick prompt's mark, and a mark it cannot draw \
                 is a blank down the left of the row. Pass one emoji, or one of the SF Symbol \
-                names Unified Dev's own picker offers, such as \(Self.symbolExamples). Leave 'symbol' \
-                out for Unified Dev's default.
+                names UplinkDev's own picker offers, such as \(Self.symbolExamples). Leave 'symbol' \
+                out for UplinkDev's default.
                 """
 
         case let .unexplained(tool, message):
-            return "Unified Dev could not finish \(tool): \(message)"
+            return "UplinkDev could not finish \(tool): \(message)"
         }
     }
 

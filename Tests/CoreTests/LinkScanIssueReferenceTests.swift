@@ -49,7 +49,7 @@ struct LinkScanIssueReferenceTests {
 
     @Test("a path with an anchor, a lone hash or a missing part is not a reference", arguments: [
         "Sources/Core/Model.swift#L10", "a/b#", "a/b#L3", "a/#3", "/b#3", "a/b#0", "a/..#3", "#31",
-        "feature/branch-name", "a/b #3", "a/b#01", "a/.#3", "akira-io/unifieddev.git#3",
+        "feature/branch-name", "a/b #3", "a/b#01", "a/.#3", "akira-io/uplinkdev.git#3",
         "\(String(repeating: "o", count: 40))/b#3", "a/\(String(repeating: "r", count: 101))#3", "a/b#1234567890",
     ])
     func notReferences(fragment: String) {

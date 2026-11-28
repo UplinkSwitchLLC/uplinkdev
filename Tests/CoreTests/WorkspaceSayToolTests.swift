@@ -18,7 +18,7 @@ struct WorkspaceSayToolTests {
         await workspaceSay(text, to: workspace, as: identity, with: tool, store: store)
     }
 
-    @Test("all three roles see it, and Unified Dev answers its own permission question about it")
+    @Test("all three roles see it, and UplinkDev answers its own permission question about it")
     func roles() {
         let toolbox = BridgeToolbox(handlers: [WorkspaceSayTool { _ in .refused("") }])
 
@@ -80,15 +80,15 @@ struct WorkspaceSayToolTests {
         )
 
         let record = try #require(WorkspaceSayRecord(
-            toolName: "mcp__unifieddev-workspace-bridge__workspace_say", input: input, resultText: result.text
+            toolName: "mcp__uplinkdev-workspace-bridge__workspace_say", input: input, resultText: result.text
         ))
         #expect(record.messageID == window.sent.first?.id)
         #expect(record.text == "Release it.")
         #expect(record.target.workspace == "release")
         #expect(record.target.chat == "Release")
 
-        #expect(WorkspaceSayRecord(toolName: "mcp__unifieddev-workspace-bridge__agent_say", input: input, resultText: result.text) == nil)
-        #expect(WorkspaceSayRecord(toolName: "mcp__unifieddev-workspace-bridge__workspace_say", input: input, resultText: "Refused.") == nil)
+        #expect(WorkspaceSayRecord(toolName: "mcp__uplinkdev-workspace-bridge__agent_say", input: input, resultText: result.text) == nil)
+        #expect(WorkspaceSayRecord(toolName: "mcp__uplinkdev-workspace-bridge__workspace_say", input: input, resultText: "Refused.") == nil)
     }
 
     @Test("it refuses a blank message, its own workspace, an unknown one and an archived one")

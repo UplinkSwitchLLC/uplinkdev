@@ -8,7 +8,7 @@ struct DiffPresentationCacheTests {
     private let base = "main"
 
     private func file(
-        _ path: String = "Sources/UnifiedDev.swift",
+        _ path: String = "Sources/UplinkDev.swift",
         change: ChangedFile.Change = .modified
     ) -> ChangedFile {
         ChangedFile(path: path, change: change, additions: 1, deletions: 1)
@@ -31,7 +31,7 @@ struct DiffPresentationCacheTests {
     }
 
     private func presentation(maxColumns: Int = 80) -> DiffPresentation {
-        let diff = FileDiff(newPath: "Sources/UnifiedDev.swift", hunks: [])
+        let diff = FileDiff(newPath: "Sources/UplinkDev.swift", hunks: [])
         return DiffPresentation(
             source: diff,
             document: DiffDocument(
@@ -106,7 +106,7 @@ struct DiffPresentationCacheTests {
         cache.store(presentation(), for: key(ignoresWhitespace: true))
         cache.store(presentation(), for: key(file: file("Sources/Other.swift")))
 
-        cache.forget(file: "Sources/UnifiedDev.swift")
+        cache.forget(file: "Sources/UplinkDev.swift")
 
         #expect(cache.presentation(for: key()) == nil)
         #expect(cache.presentation(for: key(ignoresWhitespace: true)) == nil)

@@ -1,7 +1,7 @@
 import Foundation
 
 extension DocumentPreview {
-    public static let networkRuleListIdentifier = "unified-dev-preview-network"
+    public static let networkRuleListIdentifier = "uplinkdev-preview-network"
 
     static let blockedAddressPatterns = ["^https?:", "^wss?:"]
 

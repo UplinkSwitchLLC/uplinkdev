@@ -7,14 +7,14 @@ struct SoftwareUpdatePromptTests {
     private static let releaseJSON = """
     {
       "tag_name": "v1.5.0",
-      "html_url": "https://github.com/akira-foundation/unified-dev-swift/releases/tag/v1.5.0",
+      "html_url": "https://github.com/UplinkSwitchLLC/uplinkdev/releases/tag/v1.5.0",
       "body": "### Features\\n\\n- Something new",
       "prerelease": false,
       "draft": false,
       "assets": [
         {
-          "name": "unified_dev_1.5.0_aarch64.zip",
-          "browser_download_url": "https://github.com/akira-foundation/unified-dev-swift/releases/download/v1.5.0/unified_dev_1.5.0_aarch64.zip",
+          "name": "uplinkdev_1.5.0_aarch64.zip",
+          "browser_download_url": "https://github.com/UplinkSwitchLLC/uplinkdev/releases/download/v1.5.0/uplinkdev_1.5.0_aarch64.zip",
           "size": 4096,
           "digest": null
         }
@@ -37,7 +37,7 @@ struct SoftwareUpdatePromptTests {
             currentVersion: try current("1.4.0")
         )
 
-        #expect(prompt.title == "Unified Dev 1.5.0 is available")
+        #expect(prompt.title == "UplinkDev 1.5.0 is available")
         #expect(prompt.detail == "You have version 1.4.0. Nothing is downloaded or installed until you ask for it.")
         #expect(prompt.notes == "Features\n\n\u{2022} Something new")
     }
@@ -87,14 +87,14 @@ struct SoftwareUpdatePromptTests {
         let offer = SoftwareUpdate.offer(for: release, currentVersion: try current("1.4.0"), skippedVersion: "1.5.0")
         let installable = try #require(SoftwareUpdate.installable(offer))
 
-        #expect(installable.asset.name == "unified_dev_1.5.0_aarch64.zip")
+        #expect(installable.asset.name == "uplinkdev_1.5.0_aarch64.zip")
         #expect(SoftwareUpdate.installable(.upToDate) == nil)
         #expect(SoftwareUpdate.installable(.missingAsset(release)) == nil)
     }
 
     @Test("A release with no zip offers the release page and the skip, never an install")
     func missingAssetPrompt() throws {
-        let json = Self.releaseJSON.replacingOccurrences(of: "unified_dev_1.5.0_aarch64.zip", with: "unified_dev_1.5.0_x86_64.zip")
+        let json = Self.releaseJSON.replacingOccurrences(of: "uplinkdev_1.5.0_aarch64.zip", with: "uplinkdev_1.5.0_x86_64.zip")
         let prompt = SoftwareUpdate.prompt(
             for: SoftwareUpdate.offer(for: try release(json), currentVersion: try current("1.4.0"), skippedVersion: nil),
             currentVersion: try current("1.4.0")
@@ -148,7 +148,7 @@ struct SoftwareUpdatePromptTests {
     @Test("A skipped release with no zip for this Mac does not offer to install it")
     func skippedWithoutAnAssetCannotInstall() throws {
         let json = Self.releaseJSON.replacingOccurrences(
-            of: "unified_dev_1.5.0_aarch64.zip", with: "unified_dev_1.5.0_x86_64.zip"
+            of: "uplinkdev_1.5.0_aarch64.zip", with: "uplinkdev_1.5.0_x86_64.zip"
         )
         let release = try release(json)
         let offer = SoftwareUpdate.offer(for: release, currentVersion: try current("1.4.0"), skippedVersion: "1.5.0")
@@ -167,7 +167,7 @@ struct SoftwareUpdatePromptTests {
 
         #expect(offer.release == release)
         #expect(installable.release == release)
-        #expect(installable.asset.name == "unified_dev_1.5.0_aarch64.zip")
+        #expect(installable.asset.name == "uplinkdev_1.5.0_aarch64.zip")
     }
 
     @Test("Notes longer than the limit are cut, and say where the rest is")

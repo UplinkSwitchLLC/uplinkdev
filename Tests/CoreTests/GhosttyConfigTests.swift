@@ -340,14 +340,14 @@ struct GhosttyConfigTests {
 
     @Test("a fixture outside the scratch directory is refused rather than written")
     func fixturesCannotEscapeTheScratchDirectory() throws {
-        let outside = NSTemporaryDirectory() + "unifieddev-ghostty-never-written-\(UUID().uuidString)"
+        let outside = NSTemporaryDirectory() + "uplinkdev-ghostty-never-written-\(UUID().uuidString)"
         #expect(throws: FixtureOutsideScratch.self) {
             try Self.writeFixture("background = #000000\n", to: outside)
         }
         #expect(!FileManager.default.fileExists(atPath: outside))
     }
 
-    @Test("no config file anywhere means no opinion, so Unified Dev keeps its own colours")
+    @Test("no config file anywhere means no opinion, so UplinkDev keeps its own colours")
     func absentConfigLeavesDefaults() {
         let missing = "\(TestScratch.path("absent"))/ghostty/config"
         #expect(GhosttyConfigLoader.load(

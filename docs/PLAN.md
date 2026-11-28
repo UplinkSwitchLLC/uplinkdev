@@ -1,4 +1,4 @@
-# Unified Dev
+# UplinkDev
 
 A Swift/SwiftUI rebuild of Conductor: parallel Claude Code agents, one git worktree each.
 
@@ -14,7 +14,7 @@ backend, a chat picks its CLI, and `AgentKind.canRunWorkspaces` admits both.
 ## Status
 
 Every phase below is done and checked against its endgoal. The app builds with zero warnings,
-188 core tests pass, and the whole loop has been driven end to end: a `unifieddev://` deep link
+188 core tests pass, and the whole loop has been driven end to end: a `uplinkdev://` deep link
 created a worktree, ran the repo's setup script, started an agent, streamed its transcript,
 persisted every event, produced a real diff, and rendered that diff in the inspector. Four
 agents have been run in parallel in four worktrees without interfering with each other.
@@ -29,7 +29,7 @@ cancellation. They are opt-in because they spend tokens.
   on its way out after SIGTERM.
 - The UI wrote whole `Session` rows, clobbering the agent session id the runner had just saved,
   which silently broke resume. The UI now writes only the columns it owns.
-- A `unifieddev://` link opened a second window, because a `WindowGroup` makes one per URL.
+- A `uplinkdev://` link opened a second window, because a `WindowGroup` makes one per URL.
 - The bottom panel sat on a spinner forever when a workspace selected a terminal before its
   tabs had been read from the store.
 
@@ -71,7 +71,7 @@ Everything here runs locally against the `claude` CLI and `git`.
 - Persistence: SQLite via the system `SQLite3` module, thin hand-rolled layer (`Store`).
 - All git/gh/claude interaction is subprocess based. No libgit2.
 - Core logic (git engine, NDJSON decoding, diff parsing) lives in a `Core` target with
-  tests. SwiftUI views live in `Unified Dev` and are not unit tested.
+  tests. SwiftUI views live in `UplinkDev` and are not unit tested.
 
 ## Phases
 
@@ -79,7 +79,7 @@ Each phase has an endgoal that is checkable by running something.
 
 ### Phase 0: Foundation
 SPM package, app bundle build script, three-pane SwiftUI shell.
-**Endgoal:** `./Tools/build.sh && open .build/UnifiedDev.app` shows a window with sidebar, center and
+**Endgoal:** `./Tools/build.sh && open .build/UplinkDev.app` shows a window with sidebar, center and
 inspector.
 
 ### Phase 1: Data layer

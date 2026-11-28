@@ -16,7 +16,7 @@ public enum CanvasDiskReconcile {
             return .refused("The file on disk cannot be read: \(reason)")
         case .newerVersion(let version):
             return .refused(
-                "The file on disk was saved as version \(version), and this Unified Dev reads up to version \(CanvasDocument.currentVersion)."
+                "The file on disk was saved as version \(version), and this UplinkDev reads up to version \(CanvasDocument.currentVersion)."
             )
         case .document(let document):
             return .reload(document, keepBackup: !sameContent(document, held))

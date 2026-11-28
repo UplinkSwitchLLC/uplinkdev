@@ -318,8 +318,8 @@ struct MarkdownParserTests {
 
     @Test("a path is not an address")
     func pathIsNotAnAddress() {
-        #expect(MarkdownParser.parse("edited Sources/UnifiedDev/Views/Transcript/UserTurnRowView.swift") == [
-            .paragraph(inline: [.text("edited Sources/UnifiedDev/Views/Transcript/UserTurnRowView.swift")]),
+        #expect(MarkdownParser.parse("edited Sources/UplinkDev/Views/Transcript/UserTurnRowView.swift") == [
+            .paragraph(inline: [.text("edited Sources/UplinkDev/Views/Transcript/UserTurnRowView.swift")]),
         ])
     }
 

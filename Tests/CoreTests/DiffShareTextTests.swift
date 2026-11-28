@@ -4,7 +4,7 @@ import Testing
 @Suite("A diff worth sending someone")
 struct DiffShareTextTests {
     private func file(
-        path: String = "Sources/UnifiedDev/App.swift",
+        path: String = "Sources/UplinkDev/App.swift",
         oldPath: String? = nil,
         change: ChangedFile.Change = .modified,
         additions: Int = 0,
@@ -39,7 +39,7 @@ struct DiffShareTextTests {
         let text = DiffShareText.make(
             for: file(change: .added, additions: 12), diff: diff([hunk(newStart: 1, adding: 2)])
         )
-        #expect(text.hasPrefix("Sources/UnifiedDev/App.swift  new file  +12"))
+        #expect(text.hasPrefix("Sources/UplinkDev/App.swift  new file  +12"))
     }
 
     @Test("a rename names both ends, and a file renamed to itself names one")

@@ -21,14 +21,14 @@ public enum CaptureStage: String, CaseIterable, Sendable {
     public static func reading(_ raw: String?, asked: Bool = true) -> CaptureStageReading {
         guard asked else { return .stage(.window) }
         guard let raw else {
-            return .refused("--stage needs a name. Unified Dev stages \(names).")
+            return .refused("--stage needs a name. UplinkDev stages \(names).")
         }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            return .refused("--stage needs a name. Unified Dev stages \(names).")
+            return .refused("--stage needs a name. UplinkDev stages \(names).")
         }
         guard let stage = CaptureStage(rawValue: trimmed) else {
-            return .refused("Unified Dev has no capture stage called '\(trimmed)'. It stages \(names).")
+            return .refused("UplinkDev has no capture stage called '\(trimmed)'. It stages \(names).")
         }
         return .stage(stage)
     }

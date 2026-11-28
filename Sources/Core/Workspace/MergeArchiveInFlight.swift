@@ -15,7 +15,7 @@ public struct BranchInFlight: Sendable, Equatable {
 public enum MergeArchiveInFlight {
     public static let branchLimit = 30
 
-    public static let unreadable = "Unified Dev could not check this workspace's other branches for work "
+    public static let unreadable = "UplinkDev could not check this workspace's other branches for work "
         + "still in flight. Nothing was archived; try again shortly."
 
     public static let tooManyBranches = "This workspace has checked out more than \(branchLimit) branches, "

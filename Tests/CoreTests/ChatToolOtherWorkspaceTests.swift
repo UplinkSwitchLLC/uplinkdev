@@ -5,7 +5,7 @@ import Testing
 @Suite("Chat tools reaching another workspace", .tags(.persistence), .scratchDirectory)
 struct ChatToolOtherWorkspaceTests {
     private func seed(_ store: Store) async throws -> (Workspace, Session, BridgeIdentity) {
-        let repo = try await store.upsert(Repo(name: "unifieddev", path: TestScratch.unique("repo")))
+        let repo = try await store.upsert(Repo(name: "uplinkdev", path: TestScratch.unique("repo")))
         let workspace = try await store.upsert(Workspace(
             repoID: repo.id, name: "Test", branch: "test", path: TestScratch.unique("worktree"), baseBranch: "main"
         ))

@@ -1,16 +1,16 @@
 ---
 name: swift-concurrency-pro
-description: Write and review Unified Dev Swift concurrency code for actor isolation, task lifetime, cancellation and stream correctness.
+description: Write and review UplinkDev Swift concurrency code for actor isolation, task lifetime, cancellation and stream correctness.
 license: MIT
 metadata:
   author: Paul Hudson
-  version: "1.0-unifieddev.1"
-  adapted-for: Unified Dev
+  version: "1.0-uplinkdev.1"
+  adapted-for: UplinkDev
 ---
 
-# Swift concurrency in Unified Dev
+# Swift concurrency in UplinkDev
 
-Check `Package.swift` and the actual target's compiler flags before inferring isolation. Unified Dev
+Check `Package.swift` and the actual target's compiler flags before inferring isolation. UplinkDev
 uses Swift 6 language mode with a Swift 6.2 minimum toolchain; that alone does not enable default
 MainActor isolation or `NonisolatedNonsendingByDefault`.
 

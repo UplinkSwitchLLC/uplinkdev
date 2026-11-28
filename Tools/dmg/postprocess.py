@@ -3,7 +3,7 @@
 Run against the mount point of the writable image, before it is converted back
 to read only:
 
-    postprocess.py /Volumes/Unified Dev
+    postprocess.py /Volumes/UplinkDev
 
 Finder on a default Mac hides dot files, so .background.tiff at the volume
 root is invisible there. A Mac set to show hidden files draws it as a greyed

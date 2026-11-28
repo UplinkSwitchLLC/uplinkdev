@@ -64,7 +64,7 @@ struct HomeEmptyStateTests {
     func theStatesAreDistinct() {
         let states: [HomeEmptyState] = [
             .noProjects, .noWorkspaces, .noMatch(query: "blue", scope: .all),
-            .noneInChosenProjects(phrase: "Unified Dev"), .emptyScope(.archived),
+            .noneInChosenProjects(phrase: "UplinkDev"), .emptyScope(.archived),
         ]
         #expect(Set(states.map(\.title)).count == states.count)
         #expect(Set(states.map(\.message)).count == states.count)
@@ -99,7 +99,7 @@ struct HomeEmptyStateTests {
         #expect(HomeEmptyState.noProjects.actionTitle == "Start a project")
         let all: [HomeEmptyState] = [
             .noProjects, .noWorkspaces, .noMatch(query: "blue", scope: .all),
-            .noneInChosenProjects(phrase: "Unified Dev"), .emptyScope(.archived),
+            .noneInChosenProjects(phrase: "UplinkDev"), .emptyScope(.archived),
         ]
         for state in all {
             #expect(!state.actionTitle.isEmpty, "\(state)")

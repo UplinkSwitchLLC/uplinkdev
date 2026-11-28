@@ -13,7 +13,7 @@ struct PreviewScenarioAgentSettingsTests {
               {"label":"Provider","value":"Anthropic"},
               {"label":"Login method","value":"Max account"},
               {"label":"Organization","value":"Demo Studio"},
-              {"label":"Email","value":"demo@unifieddev.invalid"}]}]}}
+              {"label":"Email","value":"demo@uplinkdev.invalid"}]}]}}
         """#
 
     @Test("a scenario without agent settings leaves the real agents to be probed")
@@ -36,7 +36,7 @@ struct PreviewScenarioAgentSettingsTests {
                     .init(label: "Provider", value: "Anthropic"),
                     .init(label: "Login method", value: "Max account"),
                     .init(label: "Organization", value: "Demo Studio"),
-                    .init(label: "Email", value: "demo@unifieddev.invalid"),
+                    .init(label: "Email", value: "demo@uplinkdev.invalid"),
                 ]
             ),
         ])
@@ -51,7 +51,7 @@ struct PreviewScenarioAgentSettingsTests {
         let claude = try #require(statuses.first { $0.kind == .claudeCode })
         #expect(claude.connection == .connected)
         #expect(claude.version == "2.1.0")
-        #expect(claude.details.map(\.value) == ["Anthropic", "Max account", "Demo Studio", "demo@unifieddev.invalid"])
+        #expect(claude.details.map(\.value) == ["Anthropic", "Max account", "Demo Studio", "demo@uplinkdev.invalid"])
         #expect(claude.executablePath == nil)
 
         #expect(statuses.first { $0.kind == .codex }?.connection == .installed)

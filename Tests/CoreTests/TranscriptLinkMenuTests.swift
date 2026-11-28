@@ -46,7 +46,7 @@ struct TranscriptLinkMenuTests {
         }
     }
 
-    @Test("An address no browser of Unified Dev's own could show offers only the external browser",
+    @Test("An address no browser of UplinkDev's own could show offers only the external browser",
           arguments: ["mailto:owner@example.com", "ftp://example.com/file", "javascript:alert(1)"])
     func addressesNoPaneCanShow(address: String) throws {
         for placement in TranscriptLinkPlacement.allCases {

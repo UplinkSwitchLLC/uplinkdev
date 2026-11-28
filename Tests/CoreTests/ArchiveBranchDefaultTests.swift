@@ -47,15 +47,15 @@ struct ArchiveBranchDefaultTests {
 
     @Test("the global file turns deletion on for a project that says nothing")
     func globalFileTurnsItOn() throws {
-        let home = TestScratch.unique("unifieddev-home")
-        let global = "\(home)/.unifieddev/settings.toml"
+        let home = TestScratch.unique("uplinkdev-home")
+        let global = "\(home)/.uplinkdev/settings.toml"
         defer { try? FileManager.default.removeItem(atPath: home) }
 
         #expect(!GlobalWorkspaceSettings.deleteBranchOnArchive(paths: [global]))
         try GlobalWorkspaceSettings.setDeleteBranchOnArchive(true, in: global)
         #expect(GlobalWorkspaceSettings.deleteBranchOnArchive(paths: [global]))
 
-        let repo = TestScratch.unique("unifieddev-project")
+        let repo = TestScratch.unique("uplinkdev-project")
         defer { try? FileManager.default.removeItem(atPath: repo) }
         try FileManager.default.createDirectory(atPath: repo, withIntermediateDirectories: true)
         #expect(SettingsLoader.load(repo: repo, homePaths: [global]).deleteBranchOnArchive)
@@ -66,14 +66,14 @@ struct ArchiveBranchDefaultTests {
 
     @Test("a project that writes false overrides a global true")
     func projectOverridesGlobal() throws {
-        let home = TestScratch.unique("unifieddev-home")
-        let global = "\(home)/.unifieddev/settings.toml"
+        let home = TestScratch.unique("uplinkdev-home")
+        let global = "\(home)/.uplinkdev/settings.toml"
         defer { try? FileManager.default.removeItem(atPath: home) }
         try GlobalWorkspaceSettings.setDeleteBranchOnArchive(true, in: global)
 
-        let repo = TempRepo(existing: TestScratch.unique("unifieddev-project"))
+        let repo = TempRepo(existing: TestScratch.unique("uplinkdev-project"))
         defer { repo.cleanUp() }
-        try repo.write(".unifieddev/settings.toml", """
+        try repo.write(".uplinkdev/settings.toml", """
         [git]
         delete_branch_on_archive = false
         """)
@@ -83,8 +83,8 @@ struct ArchiveBranchDefaultTests {
 
     @Test("writing the global file keeps what else it holds")
     func globalWriteKeepsOtherKeys() throws {
-        let home = TestScratch.unique("unifieddev-home")
-        let global = "\(home)/.unifieddev/settings.toml"
+        let home = TestScratch.unique("uplinkdev-home")
+        let global = "\(home)/.uplinkdev/settings.toml"
         defer { try? FileManager.default.removeItem(atPath: home) }
         try FileManager.default.createDirectory(
             atPath: (global as NSString).deletingLastPathComponent, withIntermediateDirectories: true
@@ -106,12 +106,12 @@ struct ArchiveBranchDefaultTests {
 
     @Test("writing through a symlinked global file keeps the link and edits its target")
     func globalWriteFollowsSymlink() throws {
-        let home = TestScratch.unique("unifieddev-home")
+        let home = TestScratch.unique("uplinkdev-home")
         defer { try? FileManager.default.removeItem(atPath: home) }
         let dotfiles = "\(home)/dotfiles/settings.toml"
-        let global = "\(home)/.unifieddev/settings.toml"
+        let global = "\(home)/.uplinkdev/settings.toml"
         try FileManager.default.createDirectory(atPath: "\(home)/dotfiles", withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(atPath: "\(home)/.unifieddev", withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: "\(home)/.uplinkdev", withIntermediateDirectories: true)
         try "[git]\nbranch_prefix = \"kid/\"\n".write(toFile: dotfiles, atomically: true, encoding: .utf8)
         try FileManager.default.createSymbolicLink(atPath: global, withDestinationPath: dotfiles)
 
@@ -125,10 +125,10 @@ struct ArchiveBranchDefaultTests {
 
     @Test("a global file that cannot be read is left alone rather than replaced")
     func unreadableGlobalFileIsNotReplaced() throws {
-        let home = TestScratch.unique("unifieddev-home")
+        let home = TestScratch.unique("uplinkdev-home")
         defer { try? FileManager.default.removeItem(atPath: home) }
-        let global = "\(home)/.unifieddev/settings.toml"
-        try FileManager.default.createDirectory(atPath: "\(home)/.unifieddev", withIntermediateDirectories: true)
+        let global = "\(home)/.uplinkdev/settings.toml"
+        try FileManager.default.createDirectory(atPath: "\(home)/.uplinkdev", withIntermediateDirectories: true)
         let original = Data([0x5B, 0x67, 0x69, 0x74, 0x5D, 0x0A, 0xFF, 0xFE, 0x0A])
         try original.write(to: URL(fileURLWithPath: global))
 
@@ -142,7 +142,7 @@ struct ArchiveBranchDefaultTests {
     func defaultBranchSurvivesArchive() async throws {
         let upstream = try await TempRepo()
         defer { upstream.cleanUp() }
-        let clonePath = TestScratch.unique("unifieddev-git")
+        let clonePath = TestScratch.unique("uplinkdev-git")
         try await Shell.check("git", ["clone", "-q", upstream.path, clonePath], cwd: upstream.path)
         let clone = TempRepo(existing: clonePath)
         defer { clone.cleanUp() }

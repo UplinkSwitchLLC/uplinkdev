@@ -240,7 +240,7 @@ struct GrokRunnerTests {
         defer { runner.terminateNow() }
 
         try await runner.send("first")
-        box.process.emit(permissionRequestLine(id: 7, tool: "mcp__unifieddev-workspace-bridge__workspace_diff"))
+        box.process.emit(permissionRequestLine(id: 7, tool: "mcp__uplinkdev-workspace-bridge__workspace_diff"))
         box.process.emit(permissionRequestLine(id: 8))
         await eventually("both questions to wait") {
             ((try? await store.pendingPermissionAsks(sessionID: session.id)) ?? []).count == 2

@@ -229,7 +229,7 @@ struct SetupFixTests {
             == "gh auth login")
     }
 
-    @Test("only the interactive commands claim Unified Dev can run them")
+    @Test("only the interactive commands claim UplinkDev can run them")
     func interactivity() {
         #expect(SetupCheck(tool: .gitHub, outcome: .needsSignIn(detail: nil)).fix?.isInteractive == true)
         #expect(SetupCheck(tool: .claudeCode, outcome: .needsSignIn(detail: nil)).fix?.isInteractive == true)
@@ -247,7 +247,7 @@ struct SetupFixTests {
 
 @Suite("Setup tools")
 struct SetupToolTests {
-    @Test("the agent rows name agents Unified Dev can actually drive")
+    @Test("the agent rows name agents UplinkDev can actually drive")
     func agentsAreRunnable() {
         #expect(SetupTool.claudeCode.agentKind?.canRunWorkspaces == true)
         #expect(SetupTool.codex.agentKind?.canRunWorkspaces == true)
@@ -256,7 +256,7 @@ struct SetupToolTests {
         #expect(SetupTool.gitHub.agentKind == nil)
     }
 
-    @Test("every agent Unified Dev can drive has a row, so a new backend cannot be forgotten")
+    @Test("every agent UplinkDev can drive has a row, so a new backend cannot be forgotten")
     func everyRunnableAgentIsListed() {
         let listed = Set(SetupTool.displayOrder.compactMap(\.agentKind))
         #expect(listed == Set(AgentKind.runnable))

@@ -17,7 +17,7 @@ struct RepositoryCheckTests {
             targetIsRepository: true,
             nearestExistingAncestor: (path as NSString).deletingLastPathComponent,
             homeDirectory: "/Users/tester",
-            workspacesRoot: "/Users/tester/unifieddev/workspaces"
+            workspacesRoot: "/Users/tester/uplinkdev/workspaces"
         )
     }
 

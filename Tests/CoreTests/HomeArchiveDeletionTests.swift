@@ -5,7 +5,7 @@ import Testing
 @Suite("Deleting the archived workspaces Home shows")
 struct HomeArchiveDeletionTests {
     private let kriol = RepoID("kriol")
-    private let unified = RepoID("unified-dev")
+    private let unified = RepoID("uplinkdev")
 
     private func workspace(
         _ name: String, in repoID: RepoID, state: WorkspaceState = .archived, daysAgo: Double = 0
@@ -49,7 +49,7 @@ struct HomeArchiveDeletionTests {
     ) -> ArchiveDeletion? {
         HomeList.build(
             repos: [Repo(id: kriol, name: "kriol", path: "/tmp/kriol"),
-                    Repo(id: unified, name: "unified-dev", path: "/tmp/unified-dev")],
+                    Repo(id: unified, name: "uplinkdev", path: "/tmp/uplinkdev")],
             workspaces: [workspace("live", in: kriol, state: .active)],
             archived: archived,
             filter: filter,

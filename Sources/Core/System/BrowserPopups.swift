@@ -28,10 +28,10 @@ public struct BrowserPopups: Sendable, Equatable {
     private static func notice(for url: URL) -> Notice {
         let host = url.host() ?? "That page"
         return Notice(
-            title: "Unified Dev stopped \(host) opening more tabs",
+            title: "UplinkDev stopped \(host) opening more tabs",
             message: """
                 This page asked for several browser tabs at once, which is what a page in a loop \
-                does. Unified Dev opened the first few and refused the rest. Reload the page if you were \
+                does. UplinkDev opened the first few and refused the rest. Reload the page if you were \
                 expecting them.
                 """
         )

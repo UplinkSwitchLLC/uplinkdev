@@ -83,7 +83,7 @@ struct BrowserPopupsTests {
     func anUnshowableSchemeIsQuiet() {
         var popups = BrowserPopups()
         #expect(popups.request(URL(string: "mailto:someone@example.com"), at: Self.start) == .refuse)
-        #expect(popups.request(URL(string: "unifieddev://open/workspace"), at: Self.start) == .refuse)
+        #expect(popups.request(URL(string: "uplinkdev://open/workspace"), at: Self.start) == .refuse)
         #expect(popups.request(URL(string: "file:///etc/passwd"), at: Self.start) == .refuse)
     }
 

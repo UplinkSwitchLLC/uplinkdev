@@ -6,7 +6,7 @@ import Foundation
 struct RepoWriteIsolationTests {
     private func seed(_ store: Store) async throws -> Repo {
         try await store.upsert(Repo(
-            name: "unifieddev", path: TestScratch.unique("project"), defaultBranch: "main", accent: "4C8DF6"
+            name: "uplinkdev", path: TestScratch.unique("project"), defaultBranch: "main", accent: "4C8DF6"
         ))
     }
 
@@ -16,14 +16,14 @@ struct RepoWriteIsolationTests {
         let repo = try await seed(store)
 
         try await store.update(repoID: repo.id) {
-            $0.iconPath = "/projects/unifieddev/public/favicon.png"
+            $0.iconPath = "/projects/uplinkdev/public/favicon.png"
             $0.iconSource = .detected
         }
         try await store.update(repoID: repo.id) { $0.accent = "FF3B30" }
 
         let stored = try #require(try await store.repo(id: repo.id))
         #expect(stored.accent == "FF3B30")
-        #expect(stored.iconPath == "/projects/unifieddev/public/favicon.png")
+        #expect(stored.iconPath == "/projects/uplinkdev/public/favicon.png")
         #expect(stored.iconSource == .detected)
         #expect(stored.hasIcon)
     }
@@ -33,14 +33,14 @@ struct RepoWriteIsolationTests {
         let store = try makeTestStore("repo-isolation")
         let repo = try await seed(store)
 
-        try await store.update(repoID: repo.id) { $0.name = "Unified Dev" }
+        try await store.update(repoID: repo.id) { $0.name = "UplinkDev" }
         try await store.update(repoID: repo.id) {
             $0.iconPath = "/pictures/mark.svg"
             $0.iconSource = .chosen
         }
 
         let stored = try #require(try await store.repo(id: repo.id))
-        #expect(stored.name == "Unified Dev")
+        #expect(stored.name == "UplinkDev")
         #expect(stored.iconSource == .chosen)
     }
 

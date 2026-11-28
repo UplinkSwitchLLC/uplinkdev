@@ -36,7 +36,7 @@ public final class UnixSocketListener: Sendable {
 
         source = DispatchSource.makeReadSource(
             fileDescriptor: descriptor,
-            queue: DispatchQueue(label: "io.akira.unifieddev.bridge.accept")
+            queue: DispatchQueue(label: "com.uplinkswitch.uplinkdev.bridge.accept")
         )
         source.setEventHandler { [descriptor] in
             while true {

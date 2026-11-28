@@ -214,7 +214,7 @@ struct BranchRenameGitTests {
     func seesRemoteCounterpart() async throws {
         let origin = try await TempRepo()
         defer { origin.cleanUp() }
-        let clone = TestScratch.unique("unifieddev-clone")
+        let clone = TestScratch.unique("uplinkdev-clone")
         try await Shell.check("git", ["clone", "-q", origin.path, clone])
         defer { try? FileManager.default.removeItem(atPath: clone) }
 

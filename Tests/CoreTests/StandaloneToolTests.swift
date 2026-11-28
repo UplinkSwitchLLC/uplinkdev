@@ -5,17 +5,17 @@ import Testing
 @Suite("Finding a project by name")
 struct BridgeProjectLookupTests {
     private let ember = Repo(name: "ember", path: "/Users/me/dev/ember", defaultBranch: "main")
-    private let unifieddev = Repo(name: "unifieddev", path: "/Users/me/dev/unifieddev", defaultBranch: "main")
+    private let uplinkdev = Repo(name: "uplinkdev", path: "/Users/me/dev/uplinkdev", defaultBranch: "main")
 
     @Test("the name in the sidebar finds it, whatever case it is typed in")
     func byName() {
-        #expect(BridgeProjectLookup.find("EMBER", in: [ember, unifieddev]) == .found(ember))
+        #expect(BridgeProjectLookup.find("EMBER", in: [ember, uplinkdev]) == .found(ember))
     }
 
     @Test("the path finds it, tilde and trailing slash and all")
     func byPath() {
-        #expect(BridgeProjectLookup.find("/Users/me/dev/unifieddev/", in: [ember, unifieddev]) == .found(unifieddev))
-        #expect(BridgeProjectLookup.find("/Users/me/dev/./ember", in: [ember, unifieddev]) == .found(ember))
+        #expect(BridgeProjectLookup.find("/Users/me/dev/uplinkdev/", in: [ember, uplinkdev]) == .found(uplinkdev))
+        #expect(BridgeProjectLookup.find("/Users/me/dev/./ember", in: [ember, uplinkdev]) == .found(ember))
     }
 
     @Test("a path reached through a symlink is the same project", .scratchDirectory)
@@ -33,7 +33,7 @@ struct BridgeProjectLookupTests {
 
     @Test("the id finds it, which is what whoami and project_list both print")
     func byID() {
-        #expect(BridgeProjectLookup.find(ember.id.rawValue, in: [ember, unifieddev]) == .found(ember))
+        #expect(BridgeProjectLookup.find(ember.id.rawValue, in: [ember, uplinkdev]) == .found(ember))
     }
 
     @Test("two projects with one name are refused rather than guessed between")
@@ -48,10 +48,10 @@ struct BridgeProjectLookupTests {
         #expect(refusal?.contains("/Users/me/work/ember") == true)
     }
 
-    @Test("a miss names what Unified Dev does have and where to go next")
+    @Test("a miss names what UplinkDev does have and where to go next")
     func missNamesTheAlternatives() {
-        let outcome = BridgeProjectLookup.find("flair", in: [ember, unifieddev])
-        let refusal = BridgeProjectLookup.refusal(for: "flair", outcome: outcome, projects: [ember, unifieddev])
+        let outcome = BridgeProjectLookup.find("flair", in: [ember, uplinkdev])
+        let refusal = BridgeProjectLookup.refusal(for: "flair", outcome: outcome, projects: [ember, uplinkdev])
 
         #expect(refusal?.contains("'ember'") == true)
         #expect(refusal?.contains("project_add") == true)
@@ -59,7 +59,7 @@ struct BridgeProjectLookupTests {
     }
 
     @Test("with nothing registered it says so rather than listing nothing")
-    func emptyUnifiedDev() {
+    func emptyUplinkDev() {
         let outcome = BridgeProjectLookup.find("ember", in: [])
 
         #expect(BridgeProjectLookup.refusal(for: "ember", outcome: outcome, projects: [])?
@@ -81,7 +81,7 @@ struct ProjectAddToolTests {
         #expect(toolbox.tools(for: .owner).map(\.name) == ["project_add"])
     }
 
-    @Test("a repository is registered and turns up in Unified Dev's projects")
+    @Test("a repository is registered and turns up in UplinkDev's projects")
     func addsARepository() async throws {
         let store = try makeTestStore("add")
         let repo = try await TempRepo()
@@ -151,7 +151,7 @@ struct ProjectAddToolTests {
         #expect(relative.text.contains("not an absolute path"))
     }
 
-    @Test("one of Unified Dev's own workspaces is refused")
+    @Test("one of UplinkDev's own workspaces is refused")
     func refusesAWorktree() async throws {
         let repo = try await TempRepo()
         let root = TestScratch.unique("workspaces")
@@ -166,7 +166,7 @@ struct ProjectAddToolTests {
             Issue.record("expected the worktree to be refused, and got \(verdict)")
             return
         }
-        #expect(refusal.agentSentence.contains("one of Unified Dev's own workspaces"))
+        #expect(refusal.agentSentence.contains("one of UplinkDev's own workspaces"))
     }
 
     @Test("the home folder is refused even where it is a repository")
@@ -198,7 +198,7 @@ struct ProjectListToolTests {
         #expect(toolbox.tools(for: .owner).map(\.name) == ["project_list"])
     }
 
-    @Test("Unified Dev answers its permission question, and still asks about the project tools that change things")
+    @Test("UplinkDev answers its permission question, and still asks about the project tools that change things")
     func selfApproved() {
         #expect(BridgeToolApproval.isSelfApproved(toolName: BridgeToolApproval.toolPrefix + "project_list"))
         #expect(!BridgeToolApproval.selfApproved.contains("project_add"))
@@ -231,7 +231,7 @@ struct ProjectListToolTests {
         #expect(!result.text.contains("project_unhide"))
     }
 
-    @Test("an empty Unified Dev does not send a workspace agent to a tool only the owner has")
+    @Test("an empty UplinkDev does not send a workspace agent to a tool only the owner has")
     func emptyToAWorkspace() async throws {
         let store = try makeTestStore("list-empty-workspace")
 
@@ -245,7 +245,7 @@ struct ProjectListToolTests {
         #expect(!result.text.contains("project_add"))
     }
 
-    @Test("an empty Unified Dev says what to do rather than answering with nothing")
+    @Test("an empty UplinkDev says what to do rather than answering with nothing")
     func empty() async throws {
         let store = try makeTestStore("list-empty")
 
@@ -339,7 +339,7 @@ struct ProjectListToolTests {
     }
 }
 
-@Suite("workspace_start from outside Unified Dev", .tags(.persistence), .scratchDirectory)
+@Suite("workspace_start from outside UplinkDev", .tags(.persistence), .scratchDirectory)
 struct OwnerWorkspaceStartTests {
     private final class Recorder: @unchecked Sendable {
         var projects: [Repo] = []
@@ -351,8 +351,8 @@ struct OwnerWorkspaceStartTests {
                 origins.append(origin)
                 return StartedWorkspaceSummary(
                     workspaceID: WorkspaceID(rawValue: "w-new"),
-                    name: order.name ?? "Named by Unified Dev",
-                    branch: "claude/named-by-unifieddev",
+                    name: order.name ?? "Named by UplinkDev",
+                    branch: "claude/named-by-uplinkdev",
                     path: "/tmp/worktrees/w-new"
                 )
             }
@@ -397,7 +397,7 @@ struct OwnerWorkspaceStartTests {
         #expect(recorder.projects.isEmpty)
     }
 
-    @Test("a project Unified Dev does not have is refused, and nothing is registered on the way")
+    @Test("a project UplinkDev does not have is refused, and nothing is registered on the way")
     func onlyKnownProjects() async throws {
         let store = try makeTestStore("owner-unknown")
         _ = try await store.upsert(Repo(name: "ember", path: "/tmp/ember", defaultBranch: "main"))
@@ -464,8 +464,8 @@ struct OwnerStartRateTests {
                 origins.append(origin)
                 return StartedWorkspaceSummary(
                     workspaceID: WorkspaceID(rawValue: "w-\(origins.count)"),
-                    name: order.name ?? "Named by Unified Dev",
-                    branch: "claude/named-by-unifieddev",
+                    name: order.name ?? "Named by UplinkDev",
+                    branch: "claude/named-by-uplinkdev",
                     path: "/tmp/worktrees/w-new"
                 )
             }
@@ -563,7 +563,7 @@ struct OwnerStartRateTests {
         #expect(recorder.origins.count == 1)
     }
 
-    @Test("workspaces made in Unified Dev's own window do not count against the tool")
+    @Test("workspaces made in UplinkDev's own window do not count against the tool")
     func handMadeWorkspacesDoNotCount() async throws {
         let (store, repo) = try await fixture("owner-rate-sheet")
         for index in 0..<(WorkspaceStartAllowance.maximumOwnerStarts * 2) {
@@ -639,9 +639,9 @@ struct OwnerStartRateTests {
     }
 }
 
-@Suite("whoami from outside Unified Dev", .tags(.persistence), .scratchDirectory)
+@Suite("whoami from outside UplinkDev", .tags(.persistence), .scratchDirectory)
 struct OwnerWhoamiTests {
-    @Test("it names the copy of Unified Dev that answered and what it is holding")
+    @Test("it names the copy of UplinkDev that answered and what it is holding")
     func namesTheDatabase() async throws {
         let store = try makeTestStore("whoami-owner")
         _ = try await store.upsert(Repo(name: "ember", path: "/tmp/ember", defaultBranch: "main"))

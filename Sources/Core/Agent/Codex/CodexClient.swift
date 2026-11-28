@@ -16,7 +16,7 @@ public actor CodexClient {
             executable: String = CodexClient.executable,
             cwd: String,
             account: AgentAccountHome? = nil,
-            clientName: String = "Unified Dev",
+            clientName: String = "UplinkDev",
             clientVersion: String = "0.0.0",
             environment: [String: String] = Shell.environment(),
             bridge: BridgeAttachment? = nil,
@@ -443,7 +443,7 @@ public actor CodexClient {
                 write(CodexOutgoing.failure(
                     id: request.id,
                     code: -32601,
-                    message: "Unified Dev does not implement \(request.method)"
+                    message: "UplinkDev does not implement \(request.method)"
                 ))
             }
 

@@ -57,7 +57,7 @@ struct AgentTurnRestartTests {
 
     @Test func aFailedResolutionIsSaidWithItsReason() {
         #expect(sentence(decide(resolution: .failed("database is locked")))
-            == "Unified Dev could not work out which account this chat runs under: database is locked")
+            == "UplinkDev could not work out which account this chat runs under: database is locked")
     }
 
     @Test func anAgentWithNoAccountsIsRefusedByName() {

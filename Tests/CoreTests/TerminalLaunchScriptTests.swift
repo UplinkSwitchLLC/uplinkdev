@@ -39,7 +39,7 @@ struct TerminalLaunchScriptTests {
     @Test("The shell runs an absolute executable with spaces and quotes without interpreting its arguments")
     func executesQuotedCommand() async throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("unifieddev-terminal-launch-\(UUID().uuidString)")
+            .appendingPathComponent("uplinkdev-terminal-launch-\(UUID().uuidString)")
             .appendingPathComponent("space ' quote; dollar$")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root.deletingLastPathComponent()) }

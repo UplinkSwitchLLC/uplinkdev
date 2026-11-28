@@ -10,7 +10,7 @@
 #   1. No em dashes and no en dashes. Anywhere. They arrive by the hundred from
 #      anything that writes prose for you, and once one is in a file the next
 #      writer copies the house style it thinks it sees.
-#   2. The app is Unified Dev. It was called Baton until it was renamed, and the old
+#   2. The app is UplinkDev. It was called Baton until it was renamed, and the old
 #      name still turns up in new text written from stale memory.
 #   3. British spelling. The tree is already at 69 greys to 1 gray and 74
 #      cancelleds to 1 canceled, so this is about keeping it that way.
@@ -33,7 +33,7 @@
 #      its `custom_rules` need SourceKit, there is none on Linux, and the lint
 #      job skips them and stays green. See the rule itself.
 #  10. No subprocess is rooted at the home directory. Four were, three of them as
-#      a default argument nobody read, and macOS blames Unified Dev for whatever the
+#      a default argument nobody read, and macOS blames UplinkDev for whatever the
 #      child then touches; see the rule itself.
 #
 # Exit status is 1 if anything was found, and every finding is printed with the
@@ -83,7 +83,7 @@ if hits="$(git grep --untracked -n -I -e "$em_dash" -e "$en_dash" -- ':!.claude'
   report "A dash that should be a comma, a full stop or a pair of brackets."
 fi
 
-echo "==> the app is called Unified Dev"
+echo "==> the app is called UplinkDev"
 # This file is exempt from this rule and the spelling rule below, because it has
 # to spell out what it is looking for. The dash rule above does apply to it,
 # which is why those two characters are built from their bytes rather than typed.
@@ -124,9 +124,34 @@ for prefix in "${baton_allowed[@]}"; do
   fi
 done
 
+echo "==> the app is not called by upstream's name"
+# This tree is a fork, and Tools/rebrand.sh is what turned upstream's name into this one. A
+# merge taken from upstream without going through that script, or a paragraph written from
+# memory of the project this was forked from, puts the old name back one file at a time, and
+# some of those places are not prose: a bundle identifier decides which database the app
+# opens, and the URL scheme decides which copy a link wakes.
+#
+# The names are assembled here rather than typed, because rebrand.sh rewrites this file too
+# and would otherwise turn the search into one for the name the app does have. A link to
+# upstream's own repository is not a finding: it names the repository it points at.
+up="Unified"
+low="unified"
+upstream_slug="akira-foundation/${low}-dev-swift"
+upstream_names="${up} Dev|${up}Dev|${low}Dev|UNIFIED""DEV|${low}[-_ ]dev|${low}dev"
+if hits="$(git grep --untracked -n -I -E "$upstream_names" -- . ':!Tools/rebrand.sh' ':!CHANGELOG.md' \
+    ':!LICENSE' ':!NOTICE.md' ':!*fixtures/*' \
+    | UPSTREAM_SLUG="$upstream_slug" UPSTREAM_NAMES="$upstream_names" perl -ne '
+        my $line = $_;
+        (my $rest = $line) =~ s/\Q$ENV{UPSTREAM_SLUG}\E//g;
+        print $line if $rest =~ /$ENV{UPSTREAM_NAMES}/;
+      ' || true)" && [ -n "$hits" ]; then
+  echo "$hits" | show
+  report "The app is UplinkDev. Run ./Tools/rebrand.sh, which is how upstream's name is taken out."
+fi
+
 echo "==> only the app target imports a UI framework"
 # The split only means anything while it holds. Everything in Core is
-# reachable by the test target and everything in Sources/UnifiedDev is not, so a
+# reachable by the test target and everything in Sources/UplinkDev is not, so a
 # decision that drifts into a view is a decision nothing can test. One import is
 # how that starts. `bridge` is scanned for the same reason and one more: it
 # is a stdio relay a CLI launches as a child process, and it has no user
@@ -165,7 +190,7 @@ echo "==> only the app target imports a UI framework"
 ui_import='(^|[^A-Za-z0-9_])import[[:space:]]+([a-z]+[[:space:]]+)?(SwiftUI|AppKit|Cocoa|WebKit|Charts)([^A-Za-z0-9_]|$)'
 if hits="$(git grep --untracked -n -I -E "$ui_import" -- 'Sources/Core/*' 'Sources/bridge/*' 'Sources/preview/*' || true)" && [ -n "$hits" ]; then
   echo "$hits" | show
-  report "A target that is not Sources/UnifiedDev imports a UI framework. Move the view part into Sources/UnifiedDev and leave the decision behind, where the suite can reach it."
+  report "A target that is not Sources/UplinkDev imports a UI framework. Move the view part into Sources/UplinkDev and leave the decision behind, where the suite can reach it."
 fi
 
 echo "==> one way to start a workspace"
@@ -173,7 +198,7 @@ echo "==> one way to start a workspace"
 # not open the chat, write the model and effort onto it, run the setup script,
 # name the workspace or record who asked for it. All of that is
 # `WorkspaceManager.start`, and it is one method because it used to be four
-# half-copies: the create sheet had the lot, the `unifieddev://` link and the
+# half-copies: the create sheet had the lot, the `uplinkdev://` link and the
 # Services menu had none of it and were silently hardwired to the defaults, and
 # the Shortcuts intent could not reach any of it, so it fired a URL and then
 # read the database every 400ms for a minute hoping to recognise its own row.
@@ -229,7 +254,7 @@ echo "==> a state moves through its lifecycle"
 # `SetupLifecycle`, `SessionLifecycle`, `WorkspaceLifecycle`.
 #
 # The compiler holds most of this line. All three are `public internal(set)`, so
-# nothing in `Sources/UnifiedDev` can assign one at all, however it reaches the value:
+# nothing in `Sources/UplinkDev` can assign one at all, however it reaches the value:
 # through `Store.update`'s closure, through a copy of a row, anywhere. Nor can it
 # go round the property and fabricate the value instead: the initialisers that
 # name those columns are internal as well, so the one-line version of this (build
@@ -277,7 +302,7 @@ for path in "${state_move_allowed[@]}"; do
 done
 
 echo "==> an id has a type"
-# Every id in Unified Dev used to be a bare `String`, so `store.update(workspaceID:
+# Every id in UplinkDev used to be a bare `String`, so `store.update(workspaceID:
 # session.id)` compiled, ran, and updated no row at all. There is no crash and
 # no log line for that, just a workspace that did not archive. The typed ids in
 # Sources/Core/Model/Identifier.swift are what stopped it, eight of them as
@@ -297,14 +322,14 @@ echo "==> an id has a type"
 # in the lists below and do not need to be.
 #
 # Two vocabularies are exempt wholesale, and both for the same reason: they are
-# not Unified Dev's words. `AgentEvent` is Claude Code's stream-json and `CodexEvent`
+# not UplinkDev's words. `AgentEvent` is Claude Code's stream-json and `CodexEvent`
 # is the Codex app-server protocol, and every id in them (`uuid`, `toolUseID`,
-# `threadID`, the CLI's own `sessionID`) is an opaque token Unified Dev receives,
+# `threadID`, the CLI's own `sessionID`) is an opaque token UplinkDev receives,
 # stores and hands back without ever looking inside. Typing those would mean a
 # wrapper at every parse site and would buy nothing, because there is no second
 # kind of thread id to confuse one with.
 id_type_allowed_files=(
-  'Sources/Core/Agent/AgentQuestion.swift' # Codex's opaque question answer id, not a Unified Dev row
+  'Sources/Core/Agent/AgentQuestion.swift' # Codex's opaque question answer id, not a UplinkDev row
   'Sources/Core/Agent/AgentEvent.swift'   # Claude Code's stream-json, as measured
   'Sources/Core/Agent/Codex/CodexEvent.swift'   # the Codex app-server protocol
   'Sources/Core/Agent/Codex/CodexTurnHandle.swift' # turn ids assigned by that server
@@ -314,10 +339,10 @@ id_type_allowed_files=(
   'Sources/Core/Agent/ACP/ACPRunner.swift'      # ACP session ids assigned by that server
   'Sources/Core/Agent/AgentRetry.swift'   # the same stream-json, one line of it
 )
-# Names that are never a Unified Dev row, wherever they appear. This list should only
+# Names that are never a UplinkDev row, wherever they appear. This list should only
 # ever get shorter. A name not on it is a new mistake.
 id_type_allowed_names=(
-  agentSessionID    # the CLI's session, not Unified Dev's. Different value, different lifetime
+  agentSessionID    # the CLI's session, not UplinkDev's. Different value, different lifetime
   spawnToolUseID    # a tool_use id out of a payload
   toolUseID         # the same
   parentToolUseID   # the same
@@ -330,7 +355,7 @@ id_type_allowed_names=(
   itemID            # Codex's item
   clientID          # Codex's client
   processID         # a pid, as text
-  bundleID          # macOS, not Unified Dev
+  bundleID          # macOS, not UplinkDev
   ownerID           # a split pane, which is the layout's namespace and not a row
 )
 # The remaining stored `String` ids, each one a deliberate decision. This list
@@ -344,15 +369,15 @@ id_type_allowed_lines=(
   'Sources/Core/Agent/AgentModel.swift'                      # model and effort names the CLIs offer
   'Sources/Core/Presentation/ComposerEffort.swift'           # the same effort names, and the empty one that means none
   'Sources/Core/System/EditorCatalog.swift'             # an application, by bundle id
-  'Sources/UnifiedDev/Views/Center/Composer/ComposerOption.swift'   # a picker entry, "opus" and friends
-  'Sources/UnifiedDev/Views/Center/Panes/CenterTab.swift'       # a tab: a terminal row, a browser or the review pane
+  'Sources/UplinkDev/Views/Center/Composer/ComposerOption.swift'   # a picker entry, "opus" and friends
+  'Sources/UplinkDev/Views/Center/Panes/CenterTab.swift'       # a tab: a terminal row, a browser or the review pane
   'Sources/Core/System/TerminalPaneCensus.swift'        # the same tab id, read back off the same bytes
-  'Sources/UnifiedDev/Views/Center/Attachments/PromptAttachment.swift' # a draft key, which has no session yet
-  'Sources/UnifiedDev/State/TranscriptModel.swift'         # payload ids, read straight off an event
+  'Sources/UplinkDev/Views/Center/Attachments/PromptAttachment.swift' # a draft key, which has no session yet
+  'Sources/UplinkDev/State/TranscriptModel.swift'         # payload ids, read straight off an event
   'Sources/Core/GitHub/CheckFailureHandoff.swift'       # a GitHub Actions run and job, read out of a URL gh gave us
   'Sources/Core/Presentation/SearchPanelListing.swift'  # a section heading key, not a row
 )
-# External tokens carried beside typed Unified Dev ids. Limit each exemption to its
+# External tokens carried beside typed UplinkDev ids. Limit each exemption to its
 # property so adding another bare internal id in the same file still fails.
 id_type_allowed_properties=(
   'Sources/Core/Agent/Delivery.swift:providerTurnID'             # the provider's accepted turn, used for recovery
@@ -384,7 +409,7 @@ while IFS= read -r hit; do
   done
   if [ "$allowed" -eq 0 ]; then
     echo "$hit" | show
-    report "$file declares an id as a bare String. Give it a type from Sources/Core/Model/Identifier.swift, or add it to the list in $0 saying which id from outside Unified Dev it holds. A String id can be handed to any lookup that wants any other id, and the write that lands on no row says nothing at all."
+    report "$file declares an id as a bare String. Give it a type from Sources/Core/Model/Identifier.swift, or add it to the list in $0 saying which id from outside UplinkDev it holds. A String id can be handed to any lookup that wants any other id, and the write that lands on no row says nothing at all."
   fi
 done <<EOF
 $(git grep --untracked -n -I -E "$id_declaration" -- 'Sources/*' || true)
@@ -409,11 +434,11 @@ echo "==> Views do not run subprocesses"
 # are the allowed list; they are not views, they are what a view calls instead of
 # reaching for a process itself.
 subprocess_allowed_files=(
-  'Sources/UnifiedDev/Views/Inspector/FileRevert.swift'        # a helper type, not a view
-  'Sources/UnifiedDev/Views/Center/Panes/FileIndex.swift'      # a helper type, not a view
-  'Sources/UnifiedDev/Views/Terminal/TerminalPersistence.swift' # a helper type, not a view
-  'Sources/UnifiedDev/Views/Terminal/TerminalView.swift'       # the terminal that runs the process
-  'Sources/UnifiedDev/Views/Terminal/LoginTerminal.swift'      # the login session a view hands a parsed command
+  'Sources/UplinkDev/Views/Inspector/FileRevert.swift'        # a helper type, not a view
+  'Sources/UplinkDev/Views/Center/Panes/FileIndex.swift'      # a helper type, not a view
+  'Sources/UplinkDev/Views/Terminal/TerminalPersistence.swift' # a helper type, not a view
+  'Sources/UplinkDev/Views/Terminal/TerminalView.swift'       # the terminal that runs the process
+  'Sources/UplinkDev/Views/Terminal/LoginTerminal.swift'      # the login session a view hands a parsed command
 )
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
@@ -427,7 +452,7 @@ while IFS= read -r hit; do
     report "$file runs a subprocess from the view layer. Put it on a store, a model or a helper type beside the view (FileRevert and FileIndex are the shape), or add it to the list in $0. A decision taken inside a View is a decision nothing can test, and a body that shells out is a body that runs it again on every redraw."
   fi
 done <<EOF
-$(git grep --untracked -n -I -E 'await (Git|Shell)\.|TerminalLaunch\(|startProcess\(' -- 'Sources/UnifiedDev/Views/*' || true)
+$(git grep --untracked -n -I -E 'await (Git|Shell)\.|TerminalLaunch\(|startProcess\(' -- 'Sources/UplinkDev/Views/*' || true)
 EOF
 
 echo "==> a worktree is removed through the guard that protects an orchestrator"
@@ -474,7 +499,7 @@ echo "==> a link button goes through linkButton"
 while IFS= read -r hit; do
   [ -n "$hit" ] || continue
   file="${hit%%:*}"
-  if [ "$file" = 'Sources/UnifiedDev/Design/Theme.swift' ]; then
+  if [ "$file" = 'Sources/UplinkDev/Design/Theme.swift' ]; then
     case "$hit" in *'.foregroundStyle(Palette.link)'*) continue ;; esac
     echo "$hit" | show
     report "$file styles linkButton() without foregroundStyle(Palette.link); the link style ignores a tint."
@@ -483,7 +508,7 @@ while IFS= read -r hit; do
   echo "$hit" | show
   report "$file uses the link button style, which draws system blue however it is tinted. Use .linkButton()."
 done <<EOF
-$(git grep --untracked -n -I -E 'buttonStyle\( *(\.link|LinkButtonStyle\(\)) *\)' -- 'Sources/UnifiedDev/*' || true)
+$(git grep --untracked -n -I -E 'buttonStyle\( *(\.link|LinkButtonStyle\(\)) *\)' -- 'Sources/UplinkDev/*' || true)
 EOF
 
 echo "==> a catch says something"
@@ -529,9 +554,9 @@ EOF
 echo "==> no subprocess is rooted at the home directory"
 # A child process inherits a working directory, and both agent CLIs treat theirs
 # as the project they have been pointed at. macOS attributes what a child reads
-# to the responsible application, which is Unified Dev, so a CLI started in `~` asks
-# for the user's own folders in Unified Dev's name and the user is asked about it by a
-# system prompt naming Unified Dev.
+# to the responsible application, which is UplinkDev, so a CLI started in `~` asks
+# for the user's own folders in UplinkDev's name and the user is asked about it by a
+# system prompt naming UplinkDev.
 #
 # Four sites did it, and every one of them was reachable before a project had
 # been added: both quota readers and the Codex model catalogue took
@@ -548,7 +573,7 @@ echo "==> no subprocess is rooted at the home directory"
 # is left alone.
 if hits="$(git grep --untracked -n -I -E '(cwd|directory):[^)]*(NSHomeDirectory\(\)|homeDirectoryForCurrentUser)' -- 'Sources/*' || true)" && [ -n "$hits" ]; then
   echo "$hits" | show
-  report "A subprocess rooted at the home directory. Nothing Unified Dev starts stands in the user's home: use AgentScratchDirectory for an ask with no workspace, or the workspace's own path."
+  report "A subprocess rooted at the home directory. Nothing UplinkDev starts stands in the user's home: use AgentScratchDirectory for an ask with no workspace, or the workspace's own path."
 fi
 
 echo "==> an agent process is launched under the account that was chosen"
@@ -658,7 +683,7 @@ if [ -f "$subjects" ]; then
     esac
   done < <(
     awk '
-      /file: "Sources\/UnifiedDev/ { match($0, /"[^"]+"/); watched = substr($0, RSTART + 1, RLENGTH - 2) }
+      /file: "Sources\/UplinkDev/ { match($0, /"[^"]+"/); watched = substr($0, RSTART + 1, RLENGTH - 2) }
       watched != "" && /line: [0-9]+,/ { match($0, /[0-9]+/); print watched "|" substr($0, RSTART, RLENGTH); watched = "" }
     ' "$subjects"
   )
@@ -669,7 +694,7 @@ echo "==> the store feed a reload watches is the set the core declares"
 # picker still names another, and nothing in Tests/ reaches the app target. The
 # set belongs in the Core, where a test can hold it; this holds the one line that
 # passes it.
-observer=Sources/UnifiedDev/State/AppModel.swift
+observer=Sources/UplinkDev/State/AppModel.swift
 if [ -f "$observer" ] &&
    ! grep -q 'store.changes(of: StoreDomain.projectListFeed)' "$observer"; then
   grep -n 'store.changes(of:' "$observer" | show || true
@@ -680,23 +705,23 @@ echo "==> only the project's settings pane turns the orchestrator's switch"
 # A switch that lets an agent's commands run unseen is the one setting an agent
 # must not be able to reach. Saving it from anywhere else, or writing settings
 # from the bridge at all, would hand that to whoever calls the code.
-if hits="$(git grep --untracked -n -I -e 'OrchestratorUnaskedCommands\.save' -e 'OrchestratorUnaskedCommands\.key' -e 'orchestratorRunsCommandsUnasked' -- 'Sources' ':!Sources/Core/Agent/OrchestratorUnaskedCommands.swift' ':!Sources/UnifiedDev/Views/RepoSettings/RepoOrchestratorSection.swift' || true)" && [ -n "$hits" ]; then
+if hits="$(git grep --untracked -n -I -e 'OrchestratorUnaskedCommands\.save' -e 'OrchestratorUnaskedCommands\.key' -e 'orchestratorRunsCommandsUnasked' -- 'Sources' ':!Sources/Core/Agent/OrchestratorUnaskedCommands.swift' ':!Sources/UplinkDev/Views/RepoSettings/RepoOrchestratorSection.swift' || true)" && [ -n "$hits" ]; then
   echo "$hits" | show
   report "OrchestratorUnaskedCommands is saved from RepoOrchestratorSection and nowhere else."
 fi
 echo "==> only the project's settings pane turns the pull request auto fix switch"
 # Sending a request built from CI output with nobody looking is what this switch
 # allows, so an agent must not be able to reach it either.
-if hits="$(git grep --untracked -n -I -e 'PullRequestAutoFixSetting\.save' -e 'PullRequestAutoFixSetting\.key' -e 'pullRequestAutoFix"' -- 'Sources' ':!Sources/Core/GitHub/PullRequestAutoFixSetting.swift' ':!Sources/UnifiedDev/Views/RepoSettings/RepoPullRequestAutoFixSection.swift' || true)" && [ -n "$hits" ]; then
+if hits="$(git grep --untracked -n -I -e 'PullRequestAutoFixSetting\.save' -e 'PullRequestAutoFixSetting\.key' -e 'pullRequestAutoFix"' -- 'Sources' ':!Sources/Core/GitHub/PullRequestAutoFixSetting.swift' ':!Sources/UplinkDev/Views/RepoSettings/RepoPullRequestAutoFixSection.swift' || true)" && [ -n "$hits" ]; then
   echo "$hits" | show
   report "PullRequestAutoFixSetting is saved from RepoPullRequestAutoFixSection and nowhere else."
 fi
 bridge_files="$(git grep --untracked -l -I -e 'ForBridge(' -e ': BridgeToolHandling' -e 'BridgeToolbox(' -- 'Sources' || true)"
-if hits="$( { git grep --untracked -n -I 'setSetting(' -- 'Sources/Core/Bridge' 'Sources/UnifiedDev/State/AppModel*.swift'; [ -z "$bridge_files" ] || echo "$bridge_files" | xargs grep -n -H 'setSetting(' ; } || true)" && [ -n "$hits" ]; then
+if hits="$( { git grep --untracked -n -I 'setSetting(' -- 'Sources/Core/Bridge' 'Sources/UplinkDev/State/AppModel*.swift'; [ -z "$bridge_files" ] || echo "$bridge_files" | xargs grep -n -H 'setSetting(' ; } || true)" && [ -n "$hits" ]; then
   echo "$hits" | sort -u | show
   report "The bridge does not write settings: not in the core, not in AppModel, which serves the app's half of it, and not in a file that serves a tool. An agent calls it, and some of those settings decide what an agent may do."
 fi
-app_toolbox=Sources/UnifiedDev/State/AppModel+WorkspaceBridge.swift
+app_toolbox=Sources/UplinkDev/State/AppModel+WorkspaceBridge.swift
 if hits="$(git grep --untracked -n -I 'BridgeToolbox(handlers:' -- 'Sources' ':!Sources/Core/Bridge/BridgeToolbox.swift' ":!$app_toolbox" || true)" && [ -n "$hits" ]; then
   echo "$hits" | show
   report "Bridge tools are added in BridgeToolbox.standard or in $app_toolbox, where the reach suite's list is checked against them."
@@ -712,7 +737,7 @@ if [ -f "$app_toolbox" ]; then
 fi
 
 echo "==> only the profile's settings section turns a profile's bridge switch"
-if hits="$(git grep --untracked -n -I -e 'ProfileBridgeSwitch\.save' -e 'ProfileBridgeSwitch\.key' -e 'reachableFromOtherProfiles' -- 'Sources' ':!Sources/Core/Workspace/ProfileBridgeSwitch.swift' ':!Sources/UnifiedDev/Views/Chrome/Settings/ProfileBridgeSection.swift' ':!Sources/Core/Preview/PreviewScenarioSeeder+Profiles.swift' || true)" && [ -n "$hits" ]; then
+if hits="$(git grep --untracked -n -I -e 'ProfileBridgeSwitch\.save' -e 'ProfileBridgeSwitch\.key' -e 'reachableFromOtherProfiles' -- 'Sources' ':!Sources/Core/Workspace/ProfileBridgeSwitch.swift' ':!Sources/UplinkDev/Views/Chrome/Settings/ProfileBridgeSection.swift' ':!Sources/Core/Preview/PreviewScenarioSeeder+Profiles.swift' || true)" && [ -n "$hits" ]; then
   echo "$hits" | show
   report "ProfileBridgeSwitch is saved from ProfileBridgeSection and, in a seeded preview, by the scenario seeder, and nowhere else."
 fi

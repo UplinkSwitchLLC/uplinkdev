@@ -20,7 +20,7 @@ struct ScriptEnvironmentTests {
     }
 
     @Test("UD_ is the interface, and it is complete")
-    func unifieddevNamesAreTheInterface() throws {
+    func uplinkdevNamesAreTheInterface() throws {
         let env = try makeEnvironment()
 
         #expect(env["UD_WORKSPACE_NAME"] == "freek-fix-the-inbox")
@@ -41,13 +41,13 @@ struct ScriptEnvironmentTests {
         let login = try Store.inMemory().gitHubLogin(for: repo.profileID)
         let signedIn = login.everyVariable.merging(BitbucketCredentialHelper.variables(signedInAs: login)) { _, git in git }
 
-        let unifieddev = env.filter { $0.key.hasPrefix("UD_") }
+        let uplinkdev = env.filter { $0.key.hasPrefix("UD_") }
         let conductor = env.filter { $0.key.hasPrefix("CONDUCTOR_") }
         let rest = env.filter { !$0.key.hasPrefix("UD_") && !$0.key.hasPrefix("CONDUCTOR_") }
 
-        #expect(unifieddev.count == conductor.count)
+        #expect(uplinkdev.count == conductor.count)
         #expect(rest == signedIn)
-        for (key, value) in unifieddev {
+        for (key, value) in uplinkdev {
             let alias = key.replacingOccurrences(of: "UD_", with: "CONDUCTOR_")
             #expect(conductor[alias] == value, "\(alias) does not mirror \(key)")
         }

@@ -8,10 +8,10 @@ public struct ProjectListTool: BridgeToolHandling {
     public let tool = BridgeTool(
         name: "project_list",
         description: """
-            The projects Unified Dev knows about: the name and the path of each git repository \
+            The projects UplinkDev knows about: the name and the path of each git repository \
             registered in the sidebar, its default branch, how many workspaces it has, how many \
             of those have an agent working or stopped on a question, whether it is still where \
-            Unified Dev recorded it, and whether the owner has hidden it from the sidebar.
+            UplinkDev recorded it, and whether the owner has hidden it from the sidebar.
 
             Those are three different numbers and none of them stands in for another. \
             workspaces counts the worktrees the project has that nobody has archived, whether or \
@@ -26,10 +26,10 @@ public struct ProjectListTool: BridgeToolHandling {
             the project and its agents_running is how many of them it marks agent_running.
 
             Call it before naming a project in any other tool, workspace_start included, because \
-            Unified Dev will only act on repositories it already has and this is the list of them. Every project here can be \
+            UplinkDev will only act on repositories it already has and this is the list of them. Every project here can be \
             worked in, hidden or not: hidden is a view preference of the owner's sidebar and \
             says nothing about whether the project is finished with. Reads \
-            nothing but Unified Dev's own database, changes nothing and costs nothing.
+            nothing but UplinkDev's own database, changes nothing and costs nothing.
 
             Only the projects in the caller's profile are listed, unless profile names another \
             this connection can reach.
@@ -80,12 +80,12 @@ public struct ProjectListTool: BridgeToolHandling {
                 "hidden_projects": .integer(hidden),
                 "note": .string(
                     "\(hidden == 1 ? "One project is" : "\(hidden) projects are") hidden from "
-                        + "Unified Dev's sidebar. That is a view preference and nothing else: they are "
+                        + "UplinkDev's sidebar. That is a view preference and nothing else: they are "
                         + "still projects, their workspaces still run, " + wayBack
                 ),
             ]))
         } catch {
-            return .failure("Unified Dev could not read its projects: \(error.readableMessage)")
+            return .failure("UplinkDev could not read its projects: \(error.readableMessage)")
         }
     }
 

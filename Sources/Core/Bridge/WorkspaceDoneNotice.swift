@@ -9,7 +9,7 @@ public enum WorkspaceDoneNotice {
         let name = WorkspaceMessage.oneLine(watch.target.workspace)
         return CrewMessage(
             event: .workspaceDone,
-            sender: .unifieddev,
+            sender: .uplinkdev,
             from: name,
             text: summary(for: ending, workspace: name, neverRead: watch.wasNeverRead),
             sent: sentence(for: ending, watch: watch),
@@ -36,7 +36,7 @@ public enum WorkspaceDoneNotice {
         case .message: "the turn your workspace_say message started"
         case .start: "the task it was started with"
         }
-        let once = "This is the one notice Unified Dev sends for that call; it will not report later turns."
+        let once = "This is the one notice UplinkDev sends for that call; it will not report later turns."
         let blocked = " Nothing more will arrive from it until the owner answers, so if you need it, "
             + "tell the owner it is waiting."
 
