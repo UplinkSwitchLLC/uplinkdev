@@ -14,7 +14,7 @@ private func makeKiloSession(
     return try await store.upsert(Session(
         workspaceID: workspace.id,
         agentSessionID: agentSessionID,
-        model: "easycli/gpt-6-sol",
+        model: "local/gpt-6-sol",
         agentKind: .kilo,
         permissionMode: permissionMode
     ))
@@ -24,8 +24,8 @@ private func kiloBox() -> ProcessBox {
     let box = ProcessBox()
     box.reply(to: "initialize", with: KiloWire.result(KiloWire.initialize))
     box.reply(to: "session/new", with: KiloWire.result(KiloWire.sessionNew))
-    box.reply(to: "session/resume", with: KiloWire.configOptions(model: "easycli/gpt-6-astra", mode: "code"))
-    box.reply(to: "session/set_config_option", with: KiloWire.configOptions(model: "easycli/gpt-6-sol", mode: "code"))
+    box.reply(to: "session/resume", with: KiloWire.configOptions(model: "local/gpt-6-astra", mode: "code"))
+    box.reply(to: "session/set_config_option", with: KiloWire.configOptions(model: "local/gpt-6-sol", mode: "code"))
     box.ignore("session/prompt")
     return box
 }
@@ -110,7 +110,7 @@ struct KiloRunnerTests {
         let inline = seen.value.withLock { $0["KILO_CONFIG_CONTENT"] }.flatMap(GatewayJSON.parse)
         #expect(inline?["permission"]?["bash"]?["*"]?.string == "ask")
         #expect(configValues(box).map(\.0) == ["model", "mode"])
-        #expect(configValues(box).map(\.1) == [.string("easycli/gpt-6-sol"), .string("code")])
+        #expect(configValues(box).map(\.1) == [.string("local/gpt-6-sol"), .string("code")])
 
         box.process.emit(KiloWire.availableCommands)
         await waitUntil("the commands kept", within: .seconds(2)) { await !runner.availableCommands().isEmpty }
@@ -230,7 +230,7 @@ struct KiloRunnerTests {
         let resumeIndex = try #require(methods.firstIndex(of: "session/resume"))
         let promptIndex = try #require(methods.firstIndex(of: "session/prompt"))
         #expect(methods[resumeIndex..<promptIndex].filter { $0 == "session/set_config_option" }.count == 2)
-        #expect(configValues(box).map(\.1) == [.string("easycli/gpt-6-sol"), .string("plan")])
+        #expect(configValues(box).map(\.1) == [.string("local/gpt-6-sol"), .string("plan")])
         #expect(try await store.session(id: session.id)?.agentSessionID == "ses_old")
     }
 

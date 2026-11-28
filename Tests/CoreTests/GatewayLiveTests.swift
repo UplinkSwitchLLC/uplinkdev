@@ -19,7 +19,7 @@ struct GatewayLiveTests {
 
     private func live() async throws -> Live {
         let environment = ProcessInfo.processInfo.environment
-        let base = environment["UD_GATEWAY_LIVE_BASE"] ?? "http://127.0.0.1:14420/v1"
+        let base = try #require(environment["UD_GATEWAY_LIVE_BASE"], "name the provider's base URL")
         let model = environment["UD_GATEWAY_LIVE_MODEL"] ?? "gpt-6.1-sol"
         let keyFile = try #require(environment["UD_GATEWAY_LIVE_KEY_FILE"], "name a file holding the provider's key")
         let key = try String(contentsOfFile: keyFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)

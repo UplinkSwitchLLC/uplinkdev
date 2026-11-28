@@ -6,8 +6,8 @@ import Foundation
 struct PiModelCatalogTests {
     private let listing = JSONValue.parse(#"""
     {"models":[
-      {"id":"gpt-6-astra","name":"gpt-6-astra","api":"openai-completions","provider":"easycli","baseUrl":"http://127.0.0.1:14420/v1","reasoning":true,"input":["text","image"],"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0},"contextWindow":200000,"maxTokens":32000},
-      {"id":"gpt-6-astra","name":"gpt-6-astra","reasoning":true,"input":["text"],"contextWindow":272000,"maxTokens":16384,"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max","ultra":"ultra"},"api":"cliproxyapi-codex-responses","provider":"cliproxyapi","baseUrl":"http://127.0.0.1:14420/backend-api/"},
+      {"id":"gpt-6-astra","name":"gpt-6-astra","api":"openai-completions","provider":"local","baseUrl":"http://127.0.0.1:4000/v1","reasoning":true,"input":["text","image"],"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0},"contextWindow":200000,"maxTokens":32000},
+      {"id":"gpt-6-astra","name":"gpt-6-astra","reasoning":true,"input":["text"],"contextWindow":272000,"maxTokens":16384,"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max","ultra":"ultra"},"api":"proxy-codex-responses","provider":"proxy","baseUrl":"http://127.0.0.1:4000/backend-api/"},
       {"id":"probe-claude","name":"Probe Claude","api":"anthropic-messages","provider":"probe-anth","reasoning":false,"input":["text"]},
       {"id":"probe-claude","name":"Probe Claude","api":"anthropic-messages","provider":"probe-anth","reasoning":false,"input":["text"]},
       {"name":"no id"}
@@ -17,8 +17,8 @@ struct PiModelCatalogTests {
     @Test("each model is named provider slash id, once")
     func names() {
         let models = PiModelCatalog.models(from: listing)
-        #expect(models.map(\.id) == ["easycli/gpt-6-astra", "cliproxyapi/gpt-6-astra", "probe-anth/probe-claude"])
-        #expect(models[0].displayName == "gpt-6-astra (easycli)")
+        #expect(models.map(\.id) == ["local/gpt-6-astra", "proxy/gpt-6-astra", "probe-anth/probe-claude"])
+        #expect(models[0].displayName == "gpt-6-astra (local)")
     }
 
     @Test("a reasoning model without a level map offers Pi's base levels, defaulting to medium")

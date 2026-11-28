@@ -40,9 +40,9 @@ with `session/resume`; `close` is advertised, so an evicted runner closes its se
 ```json
 {"sessionId":"ses_ddf572c29ffehbNZtDSUgOnY35",
  "configOptions":[
-  {"id":"model","name":"Model","category":"model","type":"select","currentValue":"easycli/gpt-6-astra",
-   "options":[{"value":"7api/claude-opus-5-5-max","name":"7api/claude-opus-5-5-max"},
-              {"value":"easycli/gpt-6-astra","name":"AIUsage (CLIProxyAPI)/gpt-6-astra"}, ...]},
+  {"id":"model","name":"Model","category":"model","type":"select","currentValue":"local/gpt-6-astra",
+   "options":[{"value":"relay/claude-opus-5-5-max","name":"relay/claude-opus-5-5-max"},
+              {"value":"local/gpt-6-astra","name":"Local proxy/gpt-6-astra"}, ...]},
   {"id":"mode","name":"Session Mode","category":"mode","type":"select","currentValue":"code",
    "options":[{"value":"code",...},{"value":"ask",...},{"value":"debug",...},
               {"value":"orchestrator",...},{"value":"plan",...}]}]}

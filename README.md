@@ -2,11 +2,24 @@
   <img src="assets/banner.svg" alt="UplinkDev" />
 </p>
 
-UplinkDev is Uplink Switch LLC's fork of [akira-foundation/unified-dev-swift](https://github.com/akira-foundation/unified-dev-swift)
-by Akira Foundation, under the same AGPL-3.0 licence. See [NOTICE.md](NOTICE.md) for what the fork
-changes and how upstream's work is taken in.
+<p align="center">
+  <a href="https://github.com/UplinkSwitchLLC/uplinkdev/releases/latest"><b>Download for macOS</b></a> ·
+  <a href="https://github.com/UplinkSwitchLLC/uplinkdev/discussions">Discussions</a> ·
+  <a href="https://github.com/UplinkSwitchLLC/uplinkdev/issues/new/choose">Report a bug</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 A native macOS app for running coding agents in git worktrees, with its own model gateway inside.
+
+UplinkDev is Uplink Switch LLC's fork of [akira-foundation/unified-dev-swift](https://github.com/akira-foundation/unified-dev-swift)
+by Akira Foundation, under the same AGPL-3.0 licence. Upstream built the app this
+stands on; [NOTICE.md](NOTICE.md) says what the fork changes and how upstream's work is taken in.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/window-dark.png">
+  <img src="docs/readme/window-light.png" alt="The UplinkDev window: projects and their workspaces in the sidebar, an agent's transcript in the centre, the changed files in the inspector">
+</picture>
 
 Every piece of work gets a workspace, and a workspace is a real worktree on disk with its own
 branch. One agent runs in it, with its own terminal and its own diff, and nothing it does reaches
@@ -18,6 +31,25 @@ or merge request, the gateway's traffic and the visual checks.
 
 It is all Swift, SwiftUI and AppKit. There is no web view in the app's own chrome and no second
 process to install or keep running.
+
+## Install
+
+Download `uplinkdev_<version>_aarch64.zip` from the
+[latest release](https://github.com/UplinkSwitchLLC/uplinkdev/releases/latest), unzip it and move
+`UplinkDev.app` to Applications.
+
+- Needs macOS 26 and an Apple silicon Mac.
+- Signed with a Developer ID and notarised by Apple. The first time it opens, macOS names the
+  developer as **Kendra Holdings LLC**, the company that holds Uplink Switch's Apple developer
+  account.
+- The app checks this repository's releases once a day and offers the new version; Settings turns
+  that off.
+- The agent CLIs are not bundled: install the ones you want (Claude Code, Codex and the others
+  below) and the app finds them.
+
+To check a download by hand, compare `shasum -a 256` of the zip with the checksum in the release
+notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
+`source=Notarized Developer ID`.
 
 ## What is in it
 
@@ -49,6 +81,20 @@ process to install or keep running.
   indicator shows while it is on, and `⌘⎋` stops it everywhere. Before and after pictures of a page
   or a window sit beside the diff and go into the request's description.
 
+<table>
+  <tr>
+    <td width="62%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/gateway-dark.png"><img src="docs/readme/gateway-light.png" alt="Settings, Providers and Gateway: the loopback listener, two providers with keys in the Keychain, model aliases with fallbacks"></picture></td>
+    <td width="38%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/wire-dark.png"><img src="docs/readme/wire-light.png" alt="The Wire tab: each request through the gateway with its route, first-token time, tokens, cache and cost"></picture></td>
+  </tr>
+  <tr>
+    <td>The gateway's settings: providers, aliases and fallbacks, daily budgets.</td>
+    <td>The Wire tab: every request a workspace made, what it cost and where it went.</td>
+  </tr>
+</table>
+
+<sub>Every picture here is the app drawing its own window offscreen, from the fixtures in
+<code>Tools/scenarios</code> and the gateway probe; nothing is mocked up.</sub>
+
 ## Building it
 
 macOS 26 and an Apple silicon Mac, Xcode 26 for the toolchain, Swift 6.2, SwiftPM, language mode 6.
@@ -56,16 +102,15 @@ There is no Xcode project and that is deliberate, for reasons written out in [CL
 Open `Package.swift` in Xcode and it builds, runs, debugs and previews.
 
 ```sh
-git clone https://gitlab.com/uplinkswitch/uplinkdev.git
+git clone https://github.com/UplinkSwitchLLC/uplinkdev.git
 cd uplinkdev
 make build
 make app
 ```
 
-`make app` prints where it left `UplinkDev.app`, under `.build`. Everything real is a script in `Tools/`, and `make`
-with no target lists them. The fork publishes no releases, so the daily update check is off unless
-it is switched on in Settings. The agent CLIs are not bundled: install the ones you want and the
-app finds them.
+`make app` prints where it left `UplinkDev.app`, under `.build`. Everything real is a script in
+`Tools/`, and `make` with no target lists them. A build of your own reports itself as a local build
+and never offers an update.
 
 To begin with every project already in place, grouped by profile:
 
@@ -128,14 +173,19 @@ into a package with no app target; pass a suite name to run one, as in
 `./Tools/test-core.sh DiffParser`. A green suite does not prove the app compiles, and neither
 suite compiles the other, which is why `make build` and `make test-browser` are in the line too.
 
-## Changelog
+## Changelog and roadmap
 
-Please see [CHANGELOG.md](CHANGELOG.md) for what has changed recently. The changelog is generated
-from conventional commits via [git-cliff](https://git-cliff.org) on every release tag.
+What each UplinkDev release changes is written in its
+[release notes](https://github.com/UplinkSwitchLLC/uplinkdev/releases). [CHANGELOG.md](CHANGELOG.md)
+is upstream's history up to the fork, kept as it was written. What is being worked on next is in
+[ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 
 Please see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+
+Questions and ideas go to [Discussions](https://github.com/UplinkSwitchLLC/uplinkdev/discussions),
+and everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Security Vulnerabilities
 
@@ -143,8 +193,11 @@ Please review [our security policy](SECURITY.md) on how to report security vulne
 
 ## Credits
 
-- [Kidiatoliny](https://github.com/kidiatoliny)
-- [All Contributors](https://github.com/akira-foundation/unified-dev-swift/graphs/contributors)
+UplinkDev exists because of the app Akira Foundation built:
+
+- [Kidiatoliny](https://github.com/kidiatoliny) and Akira Foundation, who wrote it
+- [Everyone who contributed upstream](https://github.com/akira-foundation/unified-dev-swift/graphs/contributors)
+- [Everyone who contributed to UplinkDev](https://github.com/UplinkSwitchLLC/uplinkdev/graphs/contributors)
 
 ## Licence
 

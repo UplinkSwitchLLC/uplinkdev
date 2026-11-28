@@ -18,7 +18,7 @@ struct ProjectSeedTests {
         let seed = try ProjectSeed.read(Data("""
             {"groups": [
               {"profile": "Uplink Switch LLC", "symbol": "bolt", "projects": ["\(first.path)", "\(missing)"]},
-              {"profile": "Levraq LLC", "projects": ["\(second.path)", "\(first.path)"]}
+              {"profile": "Northwind LLC", "projects": ["\(second.path)", "\(first.path)"]}
             ]}
             """.utf8))
 
@@ -26,18 +26,18 @@ struct ProjectSeedTests {
 
         let profiles = try await manager.store.profiles()
         let uplink = try #require(profiles.first { $0.name == "Uplink Switch LLC" })
-        let levraq = try #require(profiles.first { $0.name == "Levraq LLC" })
-        #expect(report.profilesCreated == ["Uplink Switch LLC", "Levraq LLC"])
+        let northwind = try #require(profiles.first { $0.name == "Northwind LLC" })
+        #expect(report.profilesCreated == ["Uplink Switch LLC", "Northwind LLC"])
         #expect(uplink.symbol == "bolt")
-        #expect(levraq.symbol == ProjectSeeder.defaultSymbol)
-        #expect(uplink.colour != levraq.colour)
+        #expect(northwind.symbol == ProjectSeeder.defaultSymbol)
+        #expect(uplink.colour != northwind.colour)
         #expect(report.added.count == 2)
         #expect(report.elsewhere.count == 1)
         #expect(report.refused.map(\.path) == [missing])
         let repos = try await manager.store.repos()
         #expect(repos.count == 2)
         #expect(repos.contains { $0.profileID == uplink.id })
-        #expect(repos.contains { $0.profileID == levraq.id })
+        #expect(repos.contains { $0.profileID == northwind.id })
 
         let again = try await ProjectSeeder.apply(seed, manager: manager)
         #expect(again.profilesCreated.isEmpty)

@@ -141,8 +141,7 @@ profile its turn is pinned to. The app sets `GH_CONFIG_DIR` for the profile's lo
 for the refused values of a profile nobody has signed in to.
 Agents get them when their process starts, and terminals when their shell or tmux session starts, so a
 running one keeps the login it started with. Creating a repository from Add Project runs under the active
-profile's login. Filing feedback about UplinkDev itself does not use `gh` at all: it goes through `glab`,
-which every profile shares.
+profile's login, and filing feedback about UplinkDev itself runs under this Mac's.
 
 The `git` commands UplinkDev runs against a remote get the same variables: push, fetch, clone,
 `ls-remote`, `remote prune` and submodule updates. A sign in is refused when UplinkDev cannot tell which
