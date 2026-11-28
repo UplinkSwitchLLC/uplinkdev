@@ -42,7 +42,11 @@ struct SessionTabView: View {
             onMoveLeft: onMoveLeft,
             onMoveRight: onMoveRight,
             onEditRename: onEditRename,
-            namespace: namespace
+            namespace: namespace,
+            onHandOff: {
+                onSelect()
+                HandoffSheetCenter.shared.open(chat: session.id)
+            }
         )
     }
 }

@@ -371,6 +371,12 @@ struct AppCommands: Commands {
                 (composerTranscript ?? subjectModel?.activeTranscript)?.stop()
             }
             .disabled((composerTranscript ?? subjectModel?.activeTranscript)?.isRunning != true)
+
+            MenuCommand(.handOffChat) {
+                guard let chat = handOffChat else { return }
+                HandoffSheetCenter.shared.open(chat: chat)
+            }
+            .disabled(handOffChat == nil)
         }
 
         Group {
@@ -692,5 +698,11 @@ struct AppCommands: Commands {
 
     private func archive(_ workspace: Workspace) {
         Task { await model.archive(workspace) }
+    }
+
+    private var handOffChat: SessionID? {
+        guard let transcript = composerTranscript ?? subjectModel?.activeTranscript,
+              transcript.home.workspaceID != nil, !transcript.rows.isEmpty else { return nil }
+        return transcript.session.id
     }
 }

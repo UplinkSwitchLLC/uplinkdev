@@ -1491,7 +1491,7 @@ final class TranscriptModel {
         ))
     }
 
-    func switchAgent(to controls: ComposerControls) -> Task<Void, Never>? {
+    func switchAgent(to controls: ComposerControls, delivering form: HandoffDelivery.Form? = nil) -> Task<Void, Never>? {
         if let refusal = agentSwitchRefusal {
             app.notice = Notice(message: refusal, tone: .error)
             return nil
@@ -1503,12 +1503,14 @@ final class TranscriptModel {
         session.effort = controls.effort
         session.permissionMode = controls.permissionMode
         session.interactionMode = controls.interactionMode
-        return Task { await carryOutAgentSwitch(to: controls, account: nil, from: source, resume: .providerSwitch) }
+        return Task {
+            await carryOutAgentSwitch(to: controls, account: nil, from: source, resume: .providerSwitch, delivering: form)
+        }
     }
 
     private func carryOutAgentSwitch(
         to controls: ComposerControls, account given: AgentAccountHome?, from source: Session,
-        resume origin: InterruptedTurnResume.Origin
+        resume origin: InterruptedTurnResume.Origin, delivering form: HandoffDelivery.Form? = nil
     ) async {
         defer { agentSwitchStage = .idle }
         guard let store else { return }
@@ -1550,7 +1552,9 @@ final class TranscriptModel {
                 dying?.terminateNow()
                 detachRunner()
                 exit = holdRunnerBuilds(untilExitOf: dying)
-                outcome = await moveChat(to: controls, from: source, dying: dying, account: account, in: store)
+                outcome = await moveChat(
+                    to: controls, from: source, dying: dying, account: account, delivering: form, in: store
+                )
                 agentSwitchStage = .flushing
                 await appendLatestMessages()
             case .endSubagents:
@@ -1604,7 +1608,7 @@ final class TranscriptModel {
 
     private func moveChat(
         to controls: ComposerControls, from source: Session, dying: (any SessionRunner)?,
-        account: AgentAccountHome?, in store: Store
+        account: AgentAccountHome?, delivering form: HandoffDelivery.Form?, in store: Store
     ) async -> AgentSwitch.Outcome {
         let queue = (try? await store.pendingDeliveries(sessionID: session.id)) ?? []
         let workMode = AgentSwitchWorkMode.decide(
@@ -1615,7 +1619,7 @@ final class TranscriptModel {
             session = try await AgentSwitch.retireAndSwitch(
                 runner: dying, store: store, sessionID: session.id,
                 controls: workMode.applied(to: controls), account: account,
-                standings: app.agentAccounts.standings
+                standings: app.agentAccounts.standings, delivering: form
             )
         } catch {
             noteAgentSwitchFailed(to: controls.agentKind, error)

@@ -1,4 +1,5 @@
 import SwiftUI
+import Core
 
 struct TabItemView: View {
     var title: String
@@ -22,6 +23,7 @@ struct TabItemView: View {
     var onMoveRight: (@MainActor () -> Void)?
     var onEditRename: (@MainActor (String) -> Void)?
     var namespace: Namespace.ID
+    var onHandOff: (@MainActor () -> Void)?
 
     @Environment(\.tabItemWidth) private var stripWidth: CGFloat?
 
@@ -112,6 +114,10 @@ struct TabItemView: View {
             }
             Button("Close", systemImage: PaneSymbol.closeTab, action: onClose)
                 .disabled(!canClose)
+            if let onHandOff {
+                Divider()
+                Button(MenuBarCatalogue[.handOffChat].title, systemImage: "arrow.triangle.swap", action: onHandOff)
+            }
         }
         .task(id: isRenaming) { await startEditing() }
     }

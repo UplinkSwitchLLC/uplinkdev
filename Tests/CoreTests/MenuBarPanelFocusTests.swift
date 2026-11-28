@@ -74,12 +74,13 @@ struct MenuBarPanelFocusTests {
         #expect(order == [
             .keepAwake, .keepAwakeOptions,
             .fold(.claudeCode), .account(.claudeCode, work.id), .account(.claudeCode, personal.id),
+            .handOff(.claudeCode),
             .retry(.codex),
             .spend, .settings, .quit,
         ])
     }
 
-    @Test("a sign-out with no other account adds nothing to walk to")
+    @Test("a sign-out with no other account adds only the hand-off to walk to")
     func offerWithoutChoices() {
         let offer = QuotaAccountOffer(
             headline: "", choices: [], notes: []
@@ -88,7 +89,7 @@ struct MenuBarPanelFocusTests {
             content: content(providers: [.init(kind: .claudeCode, reading: .measured, offer: offer)]),
             showsKeepAwakeOptions: false
         )
-        #expect(order == [.keepAwake, .keepAwakeOptions, .spend, .settings, .quit])
+        #expect(order == [.keepAwake, .keepAwakeOptions, .handOff(.claudeCode), .spend, .settings, .quit])
     }
 
     @Test("open Keep Awake options join the walk, and a missing provider brings the setup link")

@@ -166,7 +166,8 @@ struct TranscriptRowView: View, Equatable {
             AgentErrorRowView(
                 exit: AgentExit.read(json),
                 isExpanded: isExpanded,
-                onToggle: onToggle
+                onToggle: onToggle,
+                onHandOff: handOff
             )
 
         case .notice:
@@ -232,6 +233,11 @@ struct TranscriptRowView: View, Equatable {
     private var assistantText: String? {
         guard case .assistantText(let block)? = event else { return nil }
         return block.text
+    }
+
+    private var handOff: (@MainActor () -> Void)? {
+        guard let workspace = home.workspaceID else { return nil }
+        return { HandoffSheetCenter.shared.openActiveChat(of: workspace) }
     }
 
     private var thinkingText: String? {

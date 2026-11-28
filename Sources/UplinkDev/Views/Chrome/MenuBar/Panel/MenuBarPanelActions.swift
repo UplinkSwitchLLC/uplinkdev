@@ -7,5 +7,6 @@ struct MenuBarPanelActions {
     let openSettings: (SettingsTab?) -> Void
     let retryUsage: () -> Void
     let useAccount: (AgentAccountHome) -> Void
+    let handOff: () -> Void
     let quit: () -> Void
 }

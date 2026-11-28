@@ -19,6 +19,7 @@ struct UplinkDevApp: App {
         if SpendScreenProbe.isRequested { SpendScreenProbe.runAndExit() }
         if AgentAccountProbe.isRequested { AgentAccountProbe.runAndExit() }
         if MergeConfirmationProbe.isRequested { MergeConfirmationProbe.runAndExit() }
+        if HandoffProbe.isRequested { HandoffProbe.runAndExit() }
         if OrchestratorSidebarProbe.isRequested { OrchestratorSidebarProbe.runAndExit() }
         if RepoOrchestratorProbe.isRequested { RepoOrchestratorProbe.runAndExit() }
         if UpdateAlertProbe.isRequested { UpdateAlertProbe.runAndExit() }

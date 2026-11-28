@@ -6,8 +6,8 @@ struct ComposerSessionEditor {
     var transcript: TranscriptModel
     var model: WorkspaceModel?
 
-    func switchAgent(to controls: ComposerControls) {
-        guard let switching = transcript.switchAgent(to: controls) else { return }
+    func switchAgent(to controls: ComposerControls, delivering form: HandoffDelivery.Form? = nil) {
+        guard let switching = transcript.switchAgent(to: controls, delivering: form) else { return }
         mirror(transcript.session)
         Task {
             await switching.value

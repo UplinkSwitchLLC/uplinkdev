@@ -321,6 +321,78 @@ is lost (a failed resume, a forgotten account) sets the record back to NULL alon
 a source that has been deleted is simply no longer told. When the chat has rows of its own to be told
 as well, the two share the budget, half to the chat's own record and the rest to the source.
 
+## Handing a chat to another harness, verbatim
+
+The switch above carries a digest, which is right for a routine change of agent. When an agent has hit a
+refusal or a limit and the owner wants another harness to pick the work up exactly where it stopped, the
+digest is too lossy. "Hand Off to Another Harness…" is the second, explicit path. It is offered in the
+composer's agent settings panel (the Hand off row), in a chat tab's context menu, in the Workspace menu and
+so in Quick Search (no shortcut), under the Details of an agent error row, and under the quota offer in the
+menu bar panel. It opens a sheet: the target harness (every installed agent that can run workspaces, except
+the current one), its model (gateway models included), three figures (the conversation, the uncommitted
+diff, the target's window) and a mode.
+
+Confirming runs the same switch as the picker: the running turn stops, `AgentSwitch.retireAndSwitch` calls
+`Store.switchSegment`, the chat stays the same chat on the same worktree with a new segment and a divider.
+The only difference is that `retireAndSwitch` is handed a `HandoffDelivery.Form` and records it under the
+setting `chat.handoffDelivery.<chat id>`, with the new segment's id and its cursor. `Store.handoffPrompt`,
+which every runner calls for the first send of a segment, checks that record before building the digest:
+while the active segment is the one recorded and its cursor has not moved, the record's form is sent
+instead. The cursor and `HandoffAcknowledgement` work exactly as for the digest: nothing moves until the
+agent produces a real reply, so a failed first attempt sends the same record again, and once the cursor
+has moved the record no longer applies. The prompt goes with the next send, which is the owner's next
+message or, after a usage limit, the queued resume.
+
+### What it carries that the digest does not
+
+`ConversationHandoff.verbatim` is a pure function over the persisted rows, so the same rows always give the
+same bytes. It renders every row in order: each owner message and crew message in full, the requests
+UplinkDev sent on the owner's behalf (labelled as such), every assistant text block of every turn,
+every tool call with its full input as fenced JSON, every tool result in full (no 2,000 character
+reading, it reads `messages` directly), the end of each turn, agent error rows, and the reasoning blocks,
+marked as the previous agent's reasoning. A heading opens each stretch with the agent, the model and the
+account from the dividers. Attachments are named by their paths. A forked chat's source conversation comes
+first, rendered the same way.
+
+`HandoffWorktree.readVerbatim(path:base:)` adds the worktree: the branch, `git status --porcelain`, the
+full `git diff HEAD` (staged and unstaged), every untracked file (from `git ls-files --others
+--exclude-standard`) rendered as an addition, and `git diff <base>...HEAD` as its own section. Binary files
+are named with their size, never dumped. It reads only: `GIT_OPTIONAL_LOCKS=0` keeps `git status` from
+refreshing the index, and nothing is staged or written. The whole record is wrapped in the same untrusted
+content markers as the digest.
+
+### The size rule
+
+Nothing is cut silently. The record has no budget of its own; it is measured against the target's context
+window, taken from the gateway's model definition (`GatewayModelDefinition.contextWindow`) for a gateway
+model, as 1,000,000 for a model named with `[1m]`, and otherwise the stated default of 128,000 tokens,
+which the sheet says it is. No harness's model list advertises a window today. Tokens are estimated as
+bytes over four, and the record fits when it takes at most 80 per cent of the window, leaving the rest for
+the agent's own instructions and its reply. When it does not fit, the sheet says so with the numbers
+before anything is sent, and offers Send Anyway, Write to a File Instead, or Cancel (`HandoffPlan`, tested
+as a table).
+
+### The file form
+
+"Verbatim, in a file the agent reads" (chosen outright or from the overflow) writes the full record to
+`.uplinkdev/scratch/handoff/<UTC timestamp>.md` in the worktree, the scratch folder every generated
+instruction file already uses, which `WorktreeScratch.shield` keeps out of git with its own `.gitignore`.
+The first prompt is a sentence naming that path, then the ordinary digest. The file is written when the
+owner confirms, before the running turn stops, so the tail of that turn is only in the digest.
+
+### What is still not carried
+
+Thinking signatures (they mean nothing to another provider), the bytes of attachments and of images in
+messages or tool results, rows of kinds the conversation does not show (system rows, notices,
+suggestions, permission asks), and anything past the 100,000 rows `Store.messages` reads.
+
+### For other callers
+
+`HandoffPlan.request(store:sessionID:workspacePath:target:model:mode:contextWindow:)` measures a chat,
+`HandoffPlan.make(_:)` decides, `HandoffPlan.delivery(_:store:sessionID:workspacePath:at:)` writes the
+file when the mode asks for one, and `AgentSwitch.retireAndSwitch(..., delivering:)` performs it. None of
+them needs a view. `Store.verbatimHandoff` and `HandoffWorktree.readVerbatim` are the two readers.
+
 ## Spend and counters
 
 The spend screen attributes by provider and account from the CLIs' own files and is not touched.

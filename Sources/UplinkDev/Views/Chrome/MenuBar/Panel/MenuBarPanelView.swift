@@ -74,7 +74,8 @@ struct MenuBarPanelView: View {
                 focus: $focus,
                 retry: actions.retryUsage,
                 toggleFold: { model.update { $0.toggleExpanded(provider.kind) } },
-                useAccount: actions.useAccount
+                useAccount: actions.useAccount,
+                handOff: actions.handOff
             )
         }
         MenuBarSpendModule(

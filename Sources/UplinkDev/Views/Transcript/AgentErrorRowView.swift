@@ -5,6 +5,7 @@ struct AgentErrorRowView: View {
     var exit: AgentExit
     var isExpanded: Bool
     var onToggle: () -> Void
+    var onHandOff: (@MainActor () -> Void)?
 
     @State private var isHovered = false
     @State private var showsAll = false
@@ -67,6 +68,12 @@ struct AgentErrorRowView: View {
 
             if exit.hasDetail {
                 detail
+            }
+
+            if let onHandOff {
+                Button(HandoffSheet.shortTitle) { onHandOff() }
+                    .linkButton()
+                    .font(Typo.caption)
             }
         }
         .padding(.leading, TranscriptLayout.block)

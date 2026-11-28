@@ -133,7 +133,7 @@ public extension UnboundedHeightSubject {
         UnboundedHeightSubject(
             key: "menu-bar-provider-note",
             file: "Sources/UplinkDev/Views/Chrome/MenuBar/Panel/MenuBarProviderModule.swift",
-            line: 115,
+            line: 116,
             host: .menuBarPanel,
             path: "Sign out of an agent that reports usage, then open the menu bar panel: the reason "
                 + "it gives for drawing no limits wraps beside Try again."

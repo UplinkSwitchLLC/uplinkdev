@@ -21,6 +21,9 @@ struct ComposerSettingsPanel: View {
     var onChangeAccount: @MainActor () -> Void = {}
     var onSavePreset: @MainActor (String) -> Void
 
+    @Environment(\.handoffChat) private var handoffChat
+    @Environment(\.dismiss) private var dismiss
+
     private static let width: CGFloat = 300
 
     var body: some View {
@@ -30,6 +33,9 @@ struct ComposerSettingsPanel: View {
                 ModelListFailureNote()
                 if let onOpenInNewChat, !newChatProviders.isEmpty {
                     settingRow("New chat") { newChatMenu(onOpenInNewChat) }
+                }
+                if let handoffChat, onOpenInNewChat != nil, !newChatProviders.isEmpty {
+                    settingRow("Hand off") { handOffButton(handoffChat) }
                 }
                 settingRow("Reasoning") {
                     optionPicker("Reasoning", selection: controls.effort, options: efforts, onSelect: onEffort)
@@ -147,6 +153,15 @@ struct ComposerSettingsPanel: View {
 
     private var newChatProviders: [AgentKind] {
         BackendChange.newChatProviders(from: controls.agentKind, offered: models.map(\.kind))
+    }
+
+    private func handOffButton(_ chat: SessionID) -> some View {
+        Button(MenuBarCatalogue[.handOffChat].title) {
+            dismiss()
+            DispatchQueue.main.async { HandoffSheetCenter.shared.open(chat: chat) }
+        }
+        .controlSize(.small)
+        .fixedSize()
     }
 
     private func newChatMenu(_ open: @escaping @MainActor (AgentKind) -> Void) -> some View {

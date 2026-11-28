@@ -59,6 +59,12 @@ final class MenuBarPanelPresenter {
                 guard let app else { return }
                 Task { await app.restartTurn(on: account) }
             },
+            handOff: { [weak self, weak app] in
+                guard let workspace = app?.selectedWorkspace?.id else { return }
+                self?.close()
+                MainWindow.raise()
+                HandoffSheetCenter.shared.openActiveChat(of: workspace)
+            },
             quit: { NSApp.terminate(nil) }
         )
     }

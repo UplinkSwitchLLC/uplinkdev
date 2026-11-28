@@ -87,7 +87,8 @@ public enum AgentSwitch {
     @discardableResult
     public static func retireAndSwitch(
         runner: (any SessionRunner)?, store: Store, sessionID: SessionID,
-        controls: ComposerControls, account: AgentAccountHome?, standings: [AgentAccountStanding]
+        controls: ComposerControls, account: AgentAccountHome?, standings: [AgentAccountStanding],
+        delivering form: HandoffDelivery.Form? = nil
     ) async throws -> Session {
         runner?.terminateNow()
         try await AgentAccountAssignment.remember(account, in: store)
@@ -95,6 +96,7 @@ public enum AgentSwitch {
             agentKind: controls.agentKind, accountID: account?.id, model: controls.model, effort: controls.effort,
             accountName: account.map { AgentAccountNames.spoken(of: $0, among: standings) }
         ))
+        try await store.recordHandoffDelivery(form, sessionID: sessionID)
         runner?.terminateNow()
         try await store.updateSessionPreferences(
             id: sessionID, permissionMode: controls.permissionMode, interactionMode: controls.interactionMode

@@ -10,6 +10,7 @@ struct MenuBarProviderModule: View {
     let retry: () -> Void
     let toggleFold: () -> Void
     var useAccount: (AgentAccountHome) -> Void = { _ in }
+    var handOff: (() -> Void)?
 
     private var section: UsageLayout.Section? { provider.section }
 
@@ -132,6 +133,12 @@ struct MenuBarProviderModule: View {
                     .font(UsageScale.supporting)
                     .multilineTextAlignment(.leading)
                     .panelFocus(focus, .account(provider.kind, choice.id))
+            }
+            if let handOff {
+                Button(HandoffSheet.shortTitle, action: handOff)
+                    .linkButton()
+                    .font(UsageScale.supporting)
+                    .panelFocus(focus, .handOff(provider.kind))
             }
             ForEach(offer.notes, id: \.self) { note in
                 Text(note)

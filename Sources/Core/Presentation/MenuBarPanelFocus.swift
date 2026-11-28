@@ -9,6 +9,7 @@ public enum MenuBarPanelFocus: Hashable, Sendable {
     case retry(AgentKind)
     case fold(AgentKind)
     case account(AgentKind, AgentAccountID)
+    case handOff(AgentKind)
     case spend
     case agent(WorkspaceID)
     case moreAgents
@@ -32,6 +33,7 @@ public enum MenuBarPanelFocus: Hashable, Sendable {
             case .measured: break
             }
             order += (provider.offer?.choices ?? []).map { .account(provider.kind, $0.id) }
+            if provider.offer != nil { order.append(.handOff(provider.kind)) }
         }
         order.append(.spend)
         order += content.agents.map { .agent($0.id) }

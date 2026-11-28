@@ -79,7 +79,11 @@ struct ChatPaneView: View {
             room.height = $0
         }
         .environment(\.fontScale, textSize.scale)
+        .environment(\.handoffChat, transcript.session.id)
         .environment(\.chatFont, ChatFont(rawValue: chatFontID))
         .environment(\.chatLineHeight, lineHeight)
+        .sheet(item: HandoffSheetCenter.shared.binding(for: transcript, in: model)) { _ in
+            HandoffSheetHost(transcript: transcript, workspace: model)
+        }
     }
 }

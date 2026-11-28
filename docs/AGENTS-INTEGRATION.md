@@ -287,6 +287,8 @@ the one place that decides which backends a chat can be started on. Cursor and O
 detected and configurable and neither has a runner, so neither is offered anywhere a chat is
 started. The UI must say so plainly rather than implying a connected CLI is a usable backend.
 
+Any of them can take over a chat another one was running, on the same worktree, either with the routine digest or verbatim (every row of the conversation plus the uncommitted diff): "Handing a chat to another harness, verbatim" in `CHAT-SEGMENTS.md`. Every runner gets the verbatim record through the same `Store.handoffPrompt` call it already makes for the digest, so a new runner needs nothing extra.
+
 ## Routing a harness through the embedded gateway
 
 Any chat can run on a model the gateway serves instead of the harness's own provider. The switch is

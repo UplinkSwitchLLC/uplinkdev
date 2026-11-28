@@ -17,6 +17,19 @@ extension Store {
         _ text: String, session: Session, deliveredSeq: Int?, workspacePath: String, contextWindow: Int?
     ) async throws -> String {
         guard try handoffIsDue(sessionID: session.id, deliveredSeq: deliveredSeq) else { return text }
+        if let owed = try await owedHandoffPrompt(
+            text, session: session, deliveredSeq: deliveredSeq, workspacePath: workspacePath, contextWindow: contextWindow
+        ) {
+            return owed
+        }
+        return try await handoffDigest(
+            text, session: session, deliveredSeq: deliveredSeq, workspacePath: workspacePath, contextWindow: contextWindow
+        )
+    }
+
+    func handoffDigest(
+        _ text: String, session: Session, deliveredSeq: Int?, workspacePath: String, contextWindow: Int?
+    ) async throws -> String {
         var worktree: ConversationHandoff.Worktree?
         if let workspaceID = session.workspaceID, let workspace = try workspace(id: workspaceID) {
             worktree = await HandoffWorktree.read(path: workspacePath, base: workspace.baseBranch)
