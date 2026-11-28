@@ -61,6 +61,13 @@ final class GatewayModel {
                 await refreshSpend()
             }
         })
+        if let store {
+            watching.append(Task {
+                for await _ in store.changes(of: [.workspaces]) {
+                    await service.tokens.revokeArchived(in: store)
+                }
+            })
+        }
     }
 
     func stop() async {

@@ -72,6 +72,11 @@ public final class GatewayTokens: Sendable {
         }
     }
 
+    public func revokeArchived(in store: Store) async {
+        let every = (try? await store.workspaces(includeArchived: true)) ?? []
+        for workspace in every where workspace.state == .archived { revoke(workspace.id) }
+    }
+
     public func caller(for token: String?) -> GatewayCaller? {
         guard let token, !token.isEmpty else { return nil }
         return state.withLock { state in

@@ -421,6 +421,23 @@ struct GatewayServiceTests {
         #expect(service.tokens.caller(for: environment.token) == nil)
     }
 
+    @Test("archiving a workspace ends its token, and a live one keeps its own")
+    func archivedWorkspaceLosesItsToken() async throws {
+        let store = try makeTestStore("gateway-archived")
+        let repo = try await store.upsert(Repo(name: "r", path: "/tmp/r"))
+        let gone = try await store.upsert(Workspace(repoID: repo.id, name: "gone", branch: "a", path: "/tmp/r/a", baseBranch: "main"))
+        let live = try await store.upsert(Workspace(repoID: repo.id, name: "live", branch: "b", path: "/tmp/r/b", baseBranch: "main"))
+        let tokens = GatewayTokens()
+        let goneToken = tokens.token(for: gone.id)
+        let liveToken = tokens.token(for: live.id)
+
+        try await store.update(workspaceID: gone.id) { $0.state = .archived }
+        await tokens.revokeArchived(in: store)
+
+        #expect(tokens.caller(for: goneToken) == nil)
+        #expect(tokens.caller(for: liveToken) == .workspace(live.id))
+    }
+
     @Test("counting tokens for a model that is not Anthropic's is answered with an estimate, not an error")
     func countTokensEstimate() async throws {
         let provider = GatewayFixtures.provider("lab", wire: .openAIChat, base: "http://127.0.0.1:9/v1")

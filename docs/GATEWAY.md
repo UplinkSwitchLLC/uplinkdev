@@ -36,7 +36,7 @@ Every endpoint but `/health` needs a token, sent as `Authorization: Bearer`, `x-
 
 - **A workspace token** is minted per workspace by `GatewayTokens.token(for:)` and handed to the
   agent the app launches there. It lives in memory, names exactly one workspace, and is gone when
-  the app quits. It is what lets a request be counted against the workspace that made it.
+  the workspace is archived or the app quits. It is what lets a request be counted against the workspace that made it.
 - **The owner token** is for a client the owner starts themselves. It is kept in the Keychain,
   shown in Settings behind a Show button, and can be regenerated there. Requests made with it are
   counted under the owner, and only the global budget applies to them.

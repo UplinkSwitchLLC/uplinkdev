@@ -62,7 +62,7 @@ make build
 make app
 ```
 
-`make app` leaves `UplinkDev.app` in `.build`. Everything real is a script in `Tools/`, and `make`
+`make app` prints where it left `UplinkDev.app`, under `.build`. Everything real is a script in `Tools/`, and `make`
 with no target lists them. The fork publishes no releases, so the daily update check is off unless
 it is switched on in Settings. The agent CLIs are not bundled: install the ones you want and the
 app finds them.
@@ -70,7 +70,7 @@ app finds them.
 To begin with every project already in place, grouped by profile:
 
 ```sh
-.build/UplinkDev.app/Contents/MacOS/UplinkDev --seed-projects projects.json
+.build/out/Products/Debug/UplinkDev.app/Contents/MacOS/UplinkDev --seed-projects projects.json
 ```
 
 [docs/PROFILES.md](docs/PROFILES.md) has the file's format.
