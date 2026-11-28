@@ -10,7 +10,8 @@ worktree on disk, which is why so much of what follows is about not destroying o
 Longer documents, pointed at rather than repeated here: `README.md` for what the app is,
 `RELEASING.md` for signing and notarising, `docs/CODEX.md` for the Codex app-server
 protocol as measured, `docs/GROK.md` for Grok's ACP over stdio, `docs/ANTIGRAVITY.md` for Antigravity's, and why it is not Gemini CLI, `docs/BITBUCKET.md` for the Bitbucket CLI and how a pull request there is read, `docs/PROTOCOL.md` for Claude Code's stream-json,
-`docs/AGENTS-INTEGRATION.md` for how the six CLIs are detected, `docs/PREVIEW-APPS.md` for the
+`docs/AGENTS-INTEGRATION.md` for how the six CLIs are detected, `docs/GATEWAY.md` for the model gateway built into the app and how every
+harness is routed through it, `docs/PREVIEW-APPS.md` for the
 preview app every worktree can build and the scenario it is seeded with, `docs/CHAT-SEGMENTS.md` for how one chat
 is run by several agents in turn and what the agent that comes in is told, `docs/BRIDGE.md` for the MCP
 bridge an agent calls back in through and which callers may call what, `docs/PROFILES.md` for the groups of projects the window shows one at a time, `docs/PLAN.md` for what was
@@ -183,33 +184,24 @@ not a thing to sit and repeat.** The owner is working at this Mac while you run,
 build at once, and a day of that took the load average to 205. A sweep of everything on every edit
 is how his machine stalls, and the machine stalling costs more than the answer is worth.
 
-**The green that counts is CI on a pushed branch.** `.github/upstream-workflows/test.yml` builds the app
-target with `-warnings-as-errors`, runs the house rules, parses every script and runs the whole
-core suite and then the browser scripts on a macOS 26 runner, on hardware that is not his. Push,
-wait for it, and read what it says before calling anything done. `gh run watch` and `gh run list --branch <name>` are how you
-wait without polling the browser.
+**The green that counts is the whole gate, run here.** This fork is hosted on GitLab, which has no
+macOS runner, so nothing builds a pushed branch for you. Upstream's GitHub workflows are kept in
+`.github/upstream-workflows` as a record of how upstream gates a merge; GitHub does not run them from
+there, which is the point, because the fork is mirrored to a private GitHub repository where they would
+hold macOS runners on every push and every night. So before a branch is merged: `make build`,
+`make test`, `make test-browser` when a browser or bridge script changed, `make lint` and
+`make swiftlint`, all green, with the output read rather than assumed. A change another model wrote is
+read by a second one from a different lab before it lands on `main`.
 
-**Work is based on `develop`.** A branch is cut from it and its pull request targets it, and
-`main` receives a `release/*` merge and nothing else. `.github/upstream-workflows/branch-policy.yml` is
-what holds that, and it is worth reading rather than guessing at: which base a branch may target
-depends on its prefix, a `feat/*` or `fix/*` may also target a `milestone/*` or a `release/*`
-branch, and a prefix the file does not recognise, `ci/*` among them, may target `develop` alone.
+**Work is based on `main`.** A branch is cut from it and merged back into it. `develop` is upstream's
+branch, kept as it arrives. Upstream's work comes in through `vendor/upstream`: its tree passed through
+`Tools/rebrand.sh`, then merged, as the head of that script says.
 
-`.github/upstream-workflows/test.yml` runs on **push to `develop` and to `main`, on pull request, and from
-the Actions tab**, and `release.yml` calls it on every tagged commit and publishes nothing until it
-is green there. A pull request run builds the head already merged into its base rather than the
-head, because the `ref:` its checkout steps name is empty unless `release.yml` passed one. So the
-merge a pull request would produce is tested, and where the branch protection's up to date rule was respected the merge that lands has
-that same tree. Where it was not, and `enforce_admins` is off on `develop` so it binds nobody,
-the tree that lands was built by nothing: that was a third of the merges over thirty days, and
-the push on `develop` is there to catch them. `main` was on that list throughout and `develop` was
-not, which is the whole of what this fixed. A branch pushed with no pull request open is built
-only by asking for it in the Actions tab, so opening the pull request is part of asking for the
-answer rather than a step after it.
-
-The nightly workflow is separate and gates nothing: Thread Sanitizer, coverage and dead code, on a
-schedule, because they are too slow to put in front of a push. Read it when you want those
-questions answered, and do not wait on it.
+**The build needs the full Xcode, named for the command.** On a Mac whose active developer directory
+is the Command Line Tools, `swift build` fails on the SwiftUI macro plugin. Export
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for every build and test command, and
+`TOOLCHAIN_DIR=$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain` as well for SwiftLint, which
+otherwise cannot find SourceKit. Do not change the machine's setting with `xcode-select`.
 
 ## Persistence goes through `Store`
 
@@ -291,6 +283,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
 
     Agent/          running one, its events, its quotas, its turns; Codex/ is its own protocol
     Bridge/         the unix socket, the MCP tools an agent calls back in with
+    Gateway/        the loopback model gateway: providers, routing, the wire codecs, budgets, telemetry
     Git/            git itself, and everything read out of a diff
     GitHub/         gh, pull requests, checks
     Forge/          which host a repository is on, and Bitbucket through bkt
