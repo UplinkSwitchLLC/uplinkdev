@@ -65,7 +65,7 @@ extension GitHub {
     private static func filed(
         slug: String, title: String, bodyFile: String, labels: [String], images: [String]
     ) async -> Result<FiledIssue, IssueFailure> {
-        var arguments = ["issue", "create", "--repo", slug, "--title", title, "--body-file", bodyFile]
+        var arguments = ["issue", "create", "--repo", "\(host)/\(slug)", "--title", title, "--body-file", bodyFile]
         for label in labels { arguments += ["--label", label] }
         for image in images { arguments += ["--attach", image] }
 
@@ -97,10 +97,12 @@ extension GitHub {
         return uploaded ? .attached(count) : .partly(count)
     }
 
+    static let host = "github.com"
+
     static func issue(in output: String, of slug: String) -> (number: Int, url: URL)? {
         for line in output.components(separatedBy: .newlines).reversed() {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard let url = URL(string: trimmed), url.scheme == "https",
+            guard let url = URL(string: trimmed), url.scheme == "https", url.host() == host,
                   url.pathComponents.dropLast().last == "issues",
                   url.path.hasPrefix("/\(slug)/"),
                   let number = Int(url.lastPathComponent), number > 0

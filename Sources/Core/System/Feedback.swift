@@ -238,14 +238,16 @@ public enum Feedback {
         public static let promptSent = "Your prompt is in"
 
         public static let environmentNote =
-            "This opens an issue on \(AppRepository.slug), under the GitHub account gh is "
+            "This opens a public issue on \(AppRepository.slug), under the GitHub account gh is "
                 + "signed in as, with your message, the app version, your macOS version and how "
                 + "UplinkDev is set up here, and with the recent logs if the box above is "
-                + "ticked. No file paths and no project names."
+                + "ticked. Anyone can read it. The app adds no file paths and no project names, "
+                + "so leave them out of your message and screenshots too."
 
         public static let promptEnvironmentNote =
-            "This opens an issue on \(AppRepository.slug), under the GitHub account gh is "
+            "This opens a public issue on \(AppRepository.slug), under the GitHub account gh is "
                 + "signed in as, with your prompt, the app version, your macOS version and how "
-                + "UplinkDev is set up here. No file paths and no project names."
+                + "UplinkDev is set up here. Anyone can read it. The app adds no file paths and "
+                + "no project names, so leave them out of your prompt too."
     }
 }

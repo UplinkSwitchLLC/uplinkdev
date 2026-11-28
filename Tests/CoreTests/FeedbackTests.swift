@@ -188,12 +188,12 @@ struct FeedbackTests {
         #expect(Feedback.Copy.logsDetail.contains("half hour"))
         #expect(Feedback.Copy.logsDetail.contains("credential"))
         #expect(Feedback.Copy.logsDetail.contains("branch names"))
-        #expect(Feedback.Copy.environmentNote.contains("No file"))
+        #expect(Feedback.Copy.environmentNote.contains("no file paths"))
     }
 
     @Test("the sheet says it publishes, and where, before anybody presses send")
     func theSheetSaysItIsPublic() {
-        #expect(Feedback.Copy.environmentNote.contains("opens an issue"))
+        #expect(Feedback.Copy.environmentNote.contains("opens a public issue"))
         #expect(Feedback.Copy.environmentNote.contains(AppRepository.slug))
         #expect(Feedback.Copy.environmentNote.contains("recent logs"))
     }

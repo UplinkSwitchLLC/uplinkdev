@@ -60,7 +60,8 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
   Wire tab. It forwards what it was given: no prompt is added and nothing is shortened.
 - **Ten harnesses behind one transcript.** Claude Code, Codex, Grok, Antigravity, Cursor, OpenCode,
   Pi and Kilo are driven through their own protocols; the UplinkDev Agent is built in and needs no
-  CLI; any other ACP agent can be registered. Each can run on its own login or through the gateway.
+  CLI; any other ACP agent can be registered. Claude Code, Codex, OpenCode, Pi and Kilo can each run on
+  their own login or through the gateway, and the UplinkDev Agent always runs through it.
   Several Claude accounts form a pool that picks the least used and moves on when one is limited.
 - **One place for MCP servers, skills and plugins.** Servers are defined once, switched per
   workspace, and handed to every harness in the form it reads. Skills and Claude plugins are
