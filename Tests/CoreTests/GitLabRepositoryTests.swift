@@ -7,11 +7,11 @@ struct GitLabRepositoryTests {
     @Test(
         "every form of a gitlab.com remote is GitLab, owner and name included",
         arguments: [
-            "https://gitlab.com/uplinkswitch/levraq.git",
-            "https://gitlab.com/uplinkswitch/levraq",
-            "git@gitlab.com:uplinkswitch/levraq.git",
-            "ssh://git@gitlab.com/uplinkswitch/levraq.git",
-            "ssh://git@gitlab.com:22/uplinkswitch/levraq",
+            "https://gitlab.com/uplinkswitch/uplinkdev.git",
+            "https://gitlab.com/uplinkswitch/uplinkdev",
+            "git@gitlab.com:uplinkswitch/uplinkdev.git",
+            "ssh://git@gitlab.com/uplinkswitch/uplinkdev.git",
+            "ssh://git@gitlab.com:22/uplinkswitch/uplinkdev",
         ]
     )
     func cloudRemote(_ remote: String) throws {
@@ -19,8 +19,8 @@ struct GitLabRepositoryTests {
         #expect(repository.kind == .gitLab)
         #expect(repository.host == "gitlab.com")
         #expect(repository.owner == "uplinkswitch")
-        #expect(repository.name == "levraq")
-        #expect(repository.fullName == "uplinkswitch/levraq")
+        #expect(repository.name == "uplinkdev")
+        #expect(repository.fullName == "uplinkswitch/uplinkdev")
     }
 
     @Test("a project in nested subgroups keeps every group in its owner")

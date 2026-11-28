@@ -19,7 +19,7 @@ struct KiloDialectTests {
     func launchShape() {
         let configuration = ACPClient.Configuration(
             dialect: .kilo, executable: "kilo", cwd: "/tmp/w", environment: ["PATH": "/usr/bin"],
-            model: "easycli/gpt-6-sol", alwaysApprove: true
+            model: "local/gpt-6-sol", alwaysApprove: true
         )
         #expect(ACPClient.launch(configuration).arguments == ["acp"])
         #expect(ACPDialect.kilo.modelSelection == .configOption)

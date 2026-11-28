@@ -5,7 +5,7 @@ import Foundation
 enum KiloWire {
     static let initialize = #"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"mcpCapabilities":{"http":true,"sse":true},"promptCapabilities":{"embeddedContext":true,"image":true},"sessionCapabilities":{"close":{},"fork":{},"list":{},"resume":{}}},"authMethods":[{"description":"Run `kilo auth login` in the terminal","name":"Login with Kilo","id":"kilo-login"}],"agentInfo":{"name":"Kilo","version":"7.8.32"}}}"#
 
-    static let sessionNew = #"{"jsonrpc":"2.0","id":2,"result":{"sessionId":"ses_ddf572c29ffehbNZtDSUgOnY35","configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"easycli/gpt-6-astra","options":[{"value":"7api/claude-opus-5-5-max","name":"7api/claude-opus-5-5-max"},{"value":"easycli/gpt-6-astra","name":"AIUsage (CLIProxyAPI)/gpt-6-astra"},{"value":"easycli/gpt-6-sol","name":"AIUsage (CLIProxyAPI)/gpt-6-sol"}]},{"id":"mode","name":"Session Mode","category":"mode","type":"select","currentValue":"code","options":[{"value":"code","name":"code","description":"The default agent. Executes tools based on configured permissions."},{"value":"ask","name":"ask","description":"Get answers and explanations without making changes to the codebase."},{"value":"debug","name":"debug","description":"Diagnose and fix software issues with systematic debugging methodology."},{"value":"orchestrator","name":"orchestrator","description":"Coordinate complex tasks by delegating to specialized agents in parallel."},{"value":"plan","name":"plan","description":"Plan mode. Can only edit plan files; all other filesystem mutations are denied."}]}]}}"#
+    static let sessionNew = #"{"jsonrpc":"2.0","id":2,"result":{"sessionId":"ses_ddf572c29ffehbNZtDSUgOnY35","configOptions":[{"id":"model","name":"Model","category":"model","type":"select","currentValue":"local/gpt-6-astra","options":[{"value":"relay/claude-opus-5-5-max","name":"relay/claude-opus-5-5-max"},{"value":"local/gpt-6-astra","name":"Local proxy/gpt-6-astra"},{"value":"local/gpt-6-sol","name":"Local proxy/gpt-6-sol"}]},{"id":"mode","name":"Session Mode","category":"mode","type":"select","currentValue":"code","options":[{"value":"code","name":"code","description":"The default agent. Executes tools based on configured permissions."},{"value":"ask","name":"ask","description":"Get answers and explanations without making changes to the codebase."},{"value":"debug","name":"debug","description":"Diagnose and fix software issues with systematic debugging methodology."},{"value":"orchestrator","name":"orchestrator","description":"Coordinate complex tasks by delegating to specialized agents in parallel."},{"value":"plan","name":"plan","description":"Plan mode. Can only edit plan files; all other filesystem mutations are denied."}]}]}}"#
 
     static let availableCommands = #"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"ses_ddf572c29ffehbNZtDSUgOnY35","update":{"sessionUpdate":"available_commands_update","availableCommands":[{"name":"21st-ui","description":"Find, install, and generate UI with 21st.dev. Use when the user asks for a UI component (pricing table, hero, navbar, dashboard, form, etc.), wants design inspiration, needs a brand logo as an SVG component, or wants to generate new UI from a prompt."},{"name":"accessibility-review","description":"Run a WCAG 2.1 AA accessibility audit on a design or page. Trigger with \"audit accessibility\", \"check a11y\", \"is this accessible?\", or when reviewing a design for color contrast, keyboard navigation, touch target size, or screen reader behavior before handoff."}]}}}"#
 
@@ -61,10 +61,10 @@ struct KiloWireTests {
     func sessionFromConfigOptions() throws {
         let session = try #require(ACPSession.decode(KiloWire.result(KiloWire.sessionNew)))
         #expect(session.id == KiloWire.sessionID)
-        #expect(session.models.map(\.id) == ["7api/claude-opus-5-5-max", "easycli/gpt-6-astra", "easycli/gpt-6-sol"])
-        #expect(session.models[1].displayName == "AIUsage (CLIProxyAPI)/gpt-6-astra")
-        #expect(session.models.filter(\.isDefault).map(\.id) == ["easycli/gpt-6-astra"])
-        #expect(session.currentModelID == "easycli/gpt-6-astra")
+        #expect(session.models.map(\.id) == ["relay/claude-opus-5-5-max", "local/gpt-6-astra", "local/gpt-6-sol"])
+        #expect(session.models[1].displayName == "Local proxy/gpt-6-astra")
+        #expect(session.models.filter(\.isDefault).map(\.id) == ["local/gpt-6-astra"])
+        #expect(session.currentModelID == "local/gpt-6-astra")
         #expect(session.modes.map(\.value) == ["code", "ask", "debug", "orchestrator", "plan"])
         #expect(session.currentModeID == "code")
     }
@@ -99,7 +99,7 @@ struct KiloClientTests {
         let box = ProcessBox()
         box.reply(to: "initialize", with: KiloWire.result(KiloWire.initialize))
         box.reply(to: "session/new", with: KiloWire.result(KiloWire.sessionNew))
-        box.reply(to: "session/set_config_option", with: KiloWire.configOptions(model: "easycli/gpt-6-sol", mode: "plan"))
+        box.reply(to: "session/set_config_option", with: KiloWire.configOptions(model: "local/gpt-6-sol", mode: "plan"))
         return box
     }
 
@@ -128,15 +128,15 @@ struct KiloClientTests {
         let client = client(box)
         try await client.start()
         let session = try await client.newSession(cwd: "/tmp/w")
-        #expect(await client.currentModel == "easycli/gpt-6-astra")
+        #expect(await client.currentModel == "local/gpt-6-astra")
         #expect(await client.currentMode == "code")
-        let echoed = try await client.setConfigOption(sessionID: session.id, configID: "model", value: "easycli/gpt-6-sol")
-        #expect(echoed.modelOption?.currentValue == "easycli/gpt-6-sol")
-        #expect(await client.currentModel == "easycli/gpt-6-sol")
+        let echoed = try await client.setConfigOption(sessionID: session.id, configID: "model", value: "local/gpt-6-sol")
+        #expect(echoed.modelOption?.currentValue == "local/gpt-6-sol")
+        #expect(await client.currentModel == "local/gpt-6-sol")
         #expect(await client.currentMode == "plan")
         let sent = box.process.sentFrame { $0["method"]?.stringValue == "session/set_config_option" }
         #expect(sent?["params"]?["configId"]?.stringValue == "model")
-        #expect(sent?["params"]?["value"] == .string("easycli/gpt-6-sol"))
+        #expect(sent?["params"]?["value"] == .string("local/gpt-6-sol"))
         #expect(sent?["params"]?["sessionId"]?.stringValue == KiloWire.sessionID)
         await client.stop()
     }
@@ -151,7 +151,7 @@ struct KiloClientTests {
         await #expect(throws: (any Error).self) {
             try await client.setConfigOption(sessionID: session.id, configID: "model", value: "nope/none")
         }
-        #expect(await client.currentModel == "easycli/gpt-6-astra")
+        #expect(await client.currentModel == "local/gpt-6-astra")
         await client.stop()
     }
 
