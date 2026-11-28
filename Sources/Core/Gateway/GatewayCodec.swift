@@ -22,6 +22,7 @@ public protocol GatewayClientCodec: GatewayUpstreamCodec {
     static func decodeRequest(_ body: GatewayJSON) throws -> GatewayCanonicalRequest
     static func encodeResponse(_ response: GatewayCanonicalResponse, request: GatewayCanonicalRequest) -> GatewayJSON
     static func makeStreamEncoder(request: GatewayCanonicalRequest) -> any GatewayStreamEncoder
+    static func makeStreamEncoder(request: GatewayCanonicalRequest, origin: GatewayWireProtocol) -> any GatewayStreamEncoder
     static func encodeError(_ error: GatewayUpstreamError) -> GatewayJSON
 }
 

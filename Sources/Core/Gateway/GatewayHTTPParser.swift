@@ -87,6 +87,12 @@ public struct GatewayHTTPParser: Sendable {
         }
         let chunked = headers.contains("transfer-encoding", token: "chunked")
         var length: Int?
+        if headers["transfer-encoding"] != nil {
+            guard chunked, headers["content-length"] == nil else { throw GatewayHTTPParseError.malformed }
+        }
+        if headers.fields.count(where: { $0.name.lowercased() == "content-length" }) > 1 {
+            throw GatewayHTTPParseError.malformed
+        }
         if let raw = headers["content-length"] {
             guard let parsed = Int(raw), parsed >= 0 else { throw GatewayHTTPParseError.malformed }
             guard parsed <= maximumBodyBytes else { throw GatewayHTTPParseError.bodyTooLarge }

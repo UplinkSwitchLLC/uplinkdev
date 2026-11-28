@@ -1,0 +1,138 @@
+import Foundation
+import Synchronization
+
+public struct GatewayUpstreamRequest: Sendable {
+    public var url: URL
+    public var method: String
+    public var headers: GatewayHTTPHeaders
+    public var body: Data
+    public var timeout: TimeInterval
+
+    public init(url: URL, method: String = "POST", headers: GatewayHTTPHeaders, body: Data = Data(), timeout: TimeInterval = 600) {
+        self.url = url
+        self.method = method
+        self.headers = headers
+        self.body = body
+        self.timeout = timeout
+    }
+}
+
+public struct GatewayUpstreamResponse: Sendable {
+    public var status: Int
+    public var headers: GatewayHTTPHeaders
+    public var body: AsyncThrowingStream<Data, Error>
+
+    public init(status: Int, headers: GatewayHTTPHeaders, body: AsyncThrowingStream<Data, Error>) {
+        self.status = status
+        self.headers = headers
+        self.body = body
+    }
+
+    public func collected(limit: Int = 64 * 1024 * 1024) async throws -> Data {
+        var out = Data()
+        for try await chunk in body {
+            out.append(chunk)
+            if out.count > limit { break }
+        }
+        return out
+    }
+}
+
+public protocol GatewayUpstream: Sendable {
+    func send(_ request: GatewayUpstreamRequest) async throws -> GatewayUpstreamResponse
+}
+
+public final class URLSessionUpstream: NSObject, GatewayUpstream, URLSessionDataDelegate {
+    private struct Pending {
+        var head: CheckedContinuation<GatewayUpstreamResponse, Error>?
+        var body: AsyncThrowingStream<Data, Error>.Continuation
+        var stream: AsyncThrowingStream<Data, Error>
+    }
+
+    private let pending = Mutex<[Int: Pending]>([:])
+    private let session = Mutex<URLSession?>(nil)
+
+    public override init() {
+        super.init()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        configuration.timeoutIntervalForRequest = 600
+        configuration.timeoutIntervalForResource = 6 * 3_600
+        configuration.httpMaximumConnectionsPerHost = 32
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        session.withLock { $0 = URLSession(configuration: configuration, delegate: self, delegateQueue: queue) }
+    }
+
+    public func invalidate() {
+        session.withLock { held in
+            held?.invalidateAndCancel()
+            held = nil
+        }
+    }
+
+    public func send(_ request: GatewayUpstreamRequest) async throws -> GatewayUpstreamResponse {
+        var urlRequest = URLRequest(url: request.url)
+        urlRequest.httpMethod = request.method
+        urlRequest.timeoutInterval = request.timeout
+        for field in request.headers.fields {
+            urlRequest.setValue(field.value, forHTTPHeaderField: field.name)
+        }
+        if !request.body.isEmpty { urlRequest.httpBody = request.body }
+        guard let task = session.withLock({ $0?.dataTask(with: urlRequest) }) else { throw URLError(.cancelled) }
+        let identifier = task.taskIdentifier
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let (stream, body) = AsyncThrowingStream<Data, Error>.makeStream()
+                body.onTermination = { reason in
+                    if case .cancelled = reason { task.cancel() }
+                }
+                pending.withLock { $0[identifier] = Pending(head: continuation, body: body, stream: stream) }
+                task.resume()
+            }
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    public func urlSession(
+        _ session: URLSession,
+        dataTask: URLSessionDataTask,
+        didReceive response: URLResponse,
+        completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
+    ) {
+        let waiting = pending.withLock { held -> (CheckedContinuation<GatewayUpstreamResponse, Error>, AsyncThrowingStream<Data, Error>)? in
+            guard var entry = held[dataTask.taskIdentifier], let head = entry.head else { return nil }
+            entry.head = nil
+            held[dataTask.taskIdentifier] = entry
+            return (head, entry.stream)
+        }
+        if let (head, stream) = waiting {
+            let http = response as? HTTPURLResponse
+            var headers = GatewayHTTPHeaders()
+            for (name, value) in http?.allHeaderFields ?? [:] {
+                headers.fields.append(.init(String(describing: name), String(describing: value)))
+            }
+            head.resume(returning: GatewayUpstreamResponse(status: http?.statusCode ?? 502, headers: headers, body: stream))
+        }
+        completionHandler(.allow)
+    }
+
+    public func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        pending.withLock { $0[dataTask.taskIdentifier]?.body }?.yield(data)
+    }
+
+    public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let entry = pending.withLock({ $0.removeValue(forKey: task.taskIdentifier) }) else { return }
+        if let head = entry.head {
+            head.resume(throwing: error ?? URLError(.badServerResponse))
+            entry.body.finish()
+        } else if let error {
+            entry.body.finish(throwing: error)
+        } else {
+            entry.body.finish()
+        }
+    }
+}

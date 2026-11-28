@@ -8,7 +8,12 @@ final class GatewayConnection: Sendable {
     private let connection: NWConnection
     private let inbound: AsyncStream<Data>
     private let feed: AsyncStream<Data>.Continuation
-    private let running = Mutex<Task<Void, Never>?>(nil)
+    private struct Running {
+        var task: Task<Void, Never>?
+        var peerClosed = false
+    }
+
+    private let running = Mutex(Running())
 
     init(_ connection: NWConnection) {
         self.connection = connection
@@ -17,7 +22,7 @@ final class GatewayConnection: Sendable {
 
     func close() {
         feed.finish()
-        running.withLock { $0?.cancel() }
+        peerClosed()
         connection.cancel()
     }
 
@@ -49,9 +54,13 @@ final class GatewayConnection: Sendable {
             }
             let responder = GatewayResponder(connection: self, keepAlive: !request.wantsClose)
             let task = Task { await handler(request, responder) }
-            running.withLock { $0 = task }
+            let alreadyClosed = running.withLock { running in
+                running.task = task
+                return running.peerClosed
+            }
+            if alreadyClosed { task.cancel() }
             await task.value
-            running.withLock { $0 = nil }
+            running.withLock { $0.task = nil }
             guard await responder.settle() else { return }
         }
     }
@@ -62,10 +71,17 @@ final class GatewayConnection: Sendable {
             if let data, !data.isEmpty { feed.yield(data) }
             if error != nil || isComplete {
                 feed.finish()
-                running.withLock { $0?.cancel() }
+                peerClosed()
                 return
             }
             pump()
+        }
+    }
+
+    private func peerClosed() {
+        running.withLock { running in
+            running.peerClosed = true
+            running.task?.cancel()
         }
     }
 

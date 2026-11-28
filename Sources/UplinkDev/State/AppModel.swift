@@ -270,6 +270,8 @@ final class AppModel {
             activeProfileID = try await store.activeProfileID()
             bridge = makeBridge(on: store)
             Log.launchStep("bridge bound")
+            await GatewayModel.shared.start(on: store)
+            Log.launchStep("gateway listening")
             await reload()
             Log.launchStep("reloaded")
             await loadDrafts()
@@ -369,6 +371,7 @@ final class AppModel {
         archiveRetentionTask = nil
         bridge?.stop()
         bridge = nil
+        GatewayModel.shared.stop()
 
         let models = Array(workspaceModels.values)
         for model in models { model.stopEverything() }

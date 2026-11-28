@@ -76,7 +76,7 @@ public struct GatewayModelDefinition: Codable, Sendable, Hashable, Identifiable 
         cachedInputPrice: Double? = nil,
         outputPrice: Double? = nil,
         supportsTools: Bool = true,
-        supportsReasoning: Bool = false
+        supportsReasoning: Bool = true
     ) {
         self.model = model
         self.displayName = displayName
@@ -99,7 +99,7 @@ public struct GatewayModelDefinition: Codable, Sendable, Hashable, Identifiable 
         cachedInputPrice = try container.decodeIfPresent(Double.self, forKey: .cachedInputPrice)
         outputPrice = try container.decodeIfPresent(Double.self, forKey: .outputPrice)
         supportsTools = try container.decodeIfPresent(Bool.self, forKey: .supportsTools) ?? true
-        supportsReasoning = try container.decodeIfPresent(Bool.self, forKey: .supportsReasoning) ?? false
+        supportsReasoning = try container.decodeIfPresent(Bool.self, forKey: .supportsReasoning) ?? true
     }
 
     public var isPriced: Bool { inputPrice != nil || outputPrice != nil }

@@ -1,0 +1,214 @@
+# The embedded gateway
+
+UplinkDev runs its own model gateway inside the app. It listens on `127.0.0.1` only, starts when
+the app starts and stops when it quits, and there is no second process to install or keep alive.
+Any agent the app launches can be pointed at it, and so can a client the owner starts by hand.
+
+What it is for: one place that holds provider keys, names models, routes a request to a provider
+and falls back to another, translates between the three request formats agents speak, counts what
+each workspace spent, and shows the traffic. Everything is in `Sources/Core/Gateway`, which imports
+no UI framework, so every decision here has a test in `Tests/CoreTests/Gateway*Tests.swift`.
+
+## Endpoints
+
+| Method and path | Speaks |
+| --- | --- |
+| `POST /v1/chat/completions` | OpenAI Chat Completions |
+| `POST /v1/responses` | OpenAI Responses |
+| `POST /v1/messages` | Anthropic Messages |
+| `POST /v1/messages/count_tokens` | Anthropic token counting |
+| `GET /v1/models` | the OpenAI list, or Anthropic's when `anthropic-version` is sent |
+| `GET /health` | `{"status":"ok"}`, with no token |
+
+The `/v1` prefix is optional, because some clients are given a base URL that already ends in it.
+So the OpenAI base URL is `http://127.0.0.1:<port>/v1` and the Anthropic base URL is
+`http://127.0.0.1:<port>`. Settings, Providers & Gateway shows both with a copy button.
+
+The port is `41414` unless Settings says otherwise. If it is taken the gateway tries the next
+twenty and then any free port, and the status line says which one it got and that the first was
+taken. `GatewayListener` binds with `requiredLocalEndpoint` set to the IPv4 loopback address, so
+nothing off this Mac can connect.
+
+## Who is calling
+
+Every endpoint but `/health` needs a token, sent as `Authorization: Bearer`, `x-api-key` or
+`x-goog-api-key`, which between them cover what every client sends.
+
+- **A workspace token** is minted per workspace by `GatewayTokens.token(for:)` and handed to the
+  agent the app launches there. It lives in memory, names exactly one workspace, and is gone when
+  the app quits. It is what lets a request be counted against the workspace that made it.
+- **The owner token** is for a client the owner starts themselves. It is kept in the Keychain,
+  shown in Settings behind a Show button, and can be regenerated there. Requests made with it are
+  counted under the owner, and only the global budget applies to them.
+
+A request with no token or a wrong one gets `401` in the error shape of the protocol it spoke.
+
+## Providers
+
+A provider is a base URL, a protocol, and optionally a key, extra headers and model definitions.
+`GatewayProvider` is the value, stored with the app's settings under `gateway.configuration`.
+
+| Protocol | Base URL example | Request goes to |
+| --- | --- | --- |
+| `openai_chat` | `https://api.openai.com/v1` | `<base>/chat/completions` |
+| `openai_responses` | `https://api.openai.com/v1` | `<base>/responses` |
+| `anthropic_messages` | `https://api.anthropic.com` | `<base>/v1/messages` |
+| `gemini` | `https://generativelanguage.googleapis.com/v1beta` | `<base>/models/<model>:generateContent` |
+
+**The key is in the Keychain and nowhere else.** `GatewaySecrets` reads and writes a generic
+password under the service `UplinkDev Gateway`, named by the provider's `apiKeyRef`. The settings
+row holds the reference, never the key. A debug build is signed ad hoc, so each new build is a new
+program as far as the Keychain is concerned and it asks once before handing the key over; Always
+Allow answers it for that build.
+
+How the key is sent follows the protocol (`Authorization: Bearer` for both OpenAI formats,
+`x-api-key` for Anthropic, `x-goog-api-key` for Gemini) unless the provider says otherwise:
+`bearer`, `x_api_key`, or `none` when the extra headers carry it. Extra headers are sent on every
+request and win over anything the gateway would have set.
+
+**Test & Fetch Models** asks the provider's `/models` and keeps the names. A model can also be
+defined by hand, with a context window, a maximum output, a price per million tokens for fresh
+input, cached input and output, and whether it takes tool calls and reasoning. A model with no
+price is still usable; it is shown as unpriced and is not counted against a budget. A known Claude
+or OpenAI model with no price of its own is priced from the app's own table in
+`Sources/Core/Spend/ModelPrices.swift`.
+
+macOS refuses plain `http` to a named host from an app. The gateway's `Info.plist` allows local
+networking, so `http://127.0.0.1:…`, `http://localhost:…`, an IP address or a `.local` name work
+for a model server on this Mac or this network. A provider anywhere else needs `https`.
+
+## Naming a model
+
+A client's `model` is resolved by `GatewayRouter.resolve`, in this order:
+
+1. **An alias.** A name with no slash, mapped to a provider's model.
+2. **`provider/model`.** The provider's id, a slash, and whatever model id that provider expects,
+   slashes included.
+3. **A bare model name** that some enabled provider lists.
+
+Anything else is `404`, and the message lists what does resolve.
+
+### Aliases, fallbacks and sticky routing
+
+An alias has a primary route and an ordered list of fallbacks. Each route is a provider, a model
+and optionally a reasoning effort, which then replaces whatever the client asked for.
+
+- **Failover.** A `429`, a `408`, any `5xx` or a provider that cannot be reached moves the request
+  to the next route. A refusal that is the request's own fault (`400`, `401`, `403`, `404`) is
+  returned as it is. Failover only ever happens before the first byte has gone to the client: a
+  stream that breaks half way ends there, and is never replayed elsewhere.
+- **Sticky.** With "Keep a conversation on the provider that answered it" on, the gateway hashes
+  the workspace, the alias, the system prompt and the first user message, and remembers which
+  route answered. Later turns of that conversation try that route first, so the provider's prompt
+  cache is reused instead of being rebuilt on another machine. `cache_control` markers are left
+  out of the hash, because clients move them from turn to turn. A new conversation starts on the
+  primary again.
+- **The cost guard.** "Most a fallback may cost per request" skips a fallback whose worst case is
+  over it: the request's size in bytes over four as input tokens, plus the output ceiling, at that
+  model's price. The primary is never skipped, and a skipped fallback is named in the request's
+  notes. A fallback with no price cannot be estimated and is not skipped.
+
+## Translation
+
+When the client's protocol is the provider's protocol, **the body is forwarded as it was written**.
+Only the `model` field changes, plus the effort when the alias sets one. Keys keep their order,
+numbers keep their spelling, and the answer comes back byte for byte. `GatewayJSON` exists for this:
+it is a JSON value that keeps object keys in order, which the standard decoders do not.
+
+When the two differ, the request goes through a canonical form (`GatewayCanonicalRequest`) and one
+codec per protocol:
+
+| Codec | From a client | To a provider |
+| --- | --- | --- |
+| `AnthropicMessagesCodec` | yes | yes |
+| `OpenAIChatCodec` | yes | yes |
+| `OpenAIResponsesCodec` | yes | yes |
+| `GeminiCodec` | no | yes |
+
+What is carried across, for requests, answers and streams alike:
+
+- **Tool definitions**, with the JSON schema untouched and in the order it was written.
+- **Tool calls and results**, including several in parallel. A streamed tool call is reassembled
+  from its argument fragments by index, whichever way the provider chunks them.
+- **Thinking.** Anthropic `thinking` blocks, OpenAI `reasoning_content` and Responses `reasoning`
+  items map onto one another. A signature only means something to the protocol that issued it, so
+  when one crosses to another protocol's client it is tagged with where it came from
+  (`GatewaySignature`), and on the way back it is sent only to that protocol. A signed block is
+  never sent to a provider that could not verify it.
+- **`cache_control`**, kept exactly on system blocks, message blocks, tool calls, tool results and
+  tools.
+- **Usage**, normalised to fresh input, cached input, cache writes and output. OpenAI's prompt
+  total includes the cached tokens and Anthropic's does not; `GatewayUsage` holds them apart.
+- **Codex's free-form tools.** A Responses `custom` tool such as `apply_patch` is a function tool
+  with one `input` string on the other side, and comes back as a `custom_tool_call`.
+
+**Nothing is added, cut or summarised.** The gateway never inserts a system prompt and never
+shortens a conversation. What one protocol cannot say in another (a provider-hosted tool, a
+response format, a field the target has no name for) is left out and **named in the request's
+notes**, which the Wire tab shows. Two fields are added because the protocol requires them:
+`max_tokens` on an Anthropic request that had none (the model's own ceiling when known, else
+8192), and `stream_options.include_usage` on a streamed Chat Completions request, without which
+the provider reports no usage.
+
+Anthropic's `anthropic-version` and `anthropic-beta` headers and OpenAI's `openai-beta` are passed
+through to a provider of the same protocol. On a same-protocol route the provider's response
+headers come back too, rate limit headers included, since Claude Code reads them.
+
+## Budgets
+
+Two optional daily limits in dollars: one for every workspace together, one for each workspace.
+When a limit is spent the gateway answers `402` **before the provider is called**, with a sentence
+saying what was spent and where to raise the limit. Spend is the request's usage at the model's
+price, added when the request finishes, a failed or cancelled stream included, since those tokens
+were used. It is kept per day and per workspace under the setting `gateway.spend` for 35 days, so
+a restart does not reset the day. The day is this Mac's calendar day.
+
+A limit is checked when a request arrives, so several requests already in flight can together go
+past it by what they cost. It is a breaker, not a meter.
+
+## The wire inspector
+
+`GatewayTelemetry` keeps the last 200 requests in memory (the number is a setting). For each: the
+workspace, the alias and the route taken, the provider's host, every provider tried first and what
+it answered, time to first token, total time, tokens per second, usage, cache hit rate, cost, and
+the notes. A workspace whose agents have called the gateway gets a **Wire** tab in the inspector
+that lists them live.
+
+Request and response bodies are kept only when "Keep request and response bodies" is on, in memory
+only, cut at 2 MB each. That is the switch to turn on when a tool call arrives broken or a
+provider returns an error nobody can read. Keys and tokens travel in headers and are never
+recorded.
+
+## Environment handed to an agent
+
+`GatewayService.environment(for:)` gives a workspace its address and token:
+
+| Variable | Value | Read by |
+| --- | --- | --- |
+| `ANTHROPIC_BASE_URL` | `http://127.0.0.1:<port>` | Claude Code |
+| `ANTHROPIC_AUTH_TOKEN` | the workspace token | Claude Code |
+| `OPENAI_BASE_URL` | `http://127.0.0.1:<port>/v1` | OpenAI-compatible clients |
+| `OPENAI_API_KEY` | the workspace token | the same |
+
+`docs/AGENTS-INTEGRATION.md` says which harness is given which.
+
+## Settings keys
+
+| Key | Holds |
+| --- | --- |
+| `gateway.configuration` | providers, aliases, port, budgets, inspector switches, as JSON |
+| `gateway.spend` | dollars spent per day and workspace |
+
+The gateway adds no table and no migration, on purpose: this is a fork, and a migration of its own
+would take the number upstream's next migration is going to use.
+
+## Verifying it
+
+```shell
+./Tools/test-core.sh Gateway ServerSentEvent
+```
+
+`GatewayServiceTests` starts the real listener on a free port and a second one as a stand-in
+provider, and drives them over loopback with `URLSession`: pass-through fidelity, translation in
+both directions, a translated stream, sticky failover on `429`, the cost guard, both budgets, port
+fallback, and that a stopped gateway refuses connections.

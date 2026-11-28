@@ -201,7 +201,7 @@ struct GatewayProviderTests {
         let value = try JSONDecoder().decode(GatewayModelDefinition.self, from: Data("{\"model\":\"m\"}".utf8))
         #expect(value == GatewayModelDefinition(model: "m"))
         #expect(value.supportsTools)
-        #expect(!value.supportsReasoning)
+        #expect(value.supportsReasoning)
         #expect(value.contextWindow == nil)
     }
 

@@ -85,6 +85,7 @@ struct SettingsView: View {
         case .terminal: TerminalSettingsView()
         case .commandLine: CommandLineSettingsView()
         case .gitHosting: GitHostingSettingsView()
+        case .gateway: GatewaySettingsView()
         }
     }
 }

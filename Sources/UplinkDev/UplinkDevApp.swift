@@ -28,6 +28,7 @@ struct UplinkDevApp: App {
         if ProfileToolbarProbe.isRequested { ProfileToolbarProbe.runAndExit() }
         if SearchPanelProbe.isRequested { SearchPanelProbe.runAndExit() }
         if CanvasEditorProbe.isRequested { CanvasEditorProbe.runAndExit() }
+        if GatewayProbe.isRequested { GatewayProbe.runAndExit() }
         #endif
         if BrowserViewportDemo.isRequested { BrowserViewportDemo.schedule() }
         CrashReportingService.shared.start()

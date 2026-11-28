@@ -113,6 +113,8 @@ struct InspectorView: View {
             }
         case .tasks:
             BackgroundTasksView(model: model)
+        case .wire:
+            WireInspectorView(workspaceID: model.workspace.id)
         case .checks:
             ChecksView(model: model)
         }

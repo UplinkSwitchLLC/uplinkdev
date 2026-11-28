@@ -54,7 +54,9 @@ struct InspectorTabTests {
     @Test("a selection that is still on offer is left alone", arguments: InspectorTab.allCases)
     func selectionSurvives(_ tab: InspectorTab) {
         let open = pullRequest(checks: .failing, summary: "1 required check failed")
-        #expect(InspectorTab.resolve(tab, available: InspectorTab.available(for: open, hasTasks: true, hasSideConversation: true)) == tab)
+        #expect(InspectorTab.resolve(tab, available: InspectorTab.available(
+            for: open, hasTasks: true, hasSideConversation: true, hasGatewayTraffic: true
+        )) == tab)
     }
 
     @Test("a chat with background tasks adds Tasks, before Checks")
@@ -109,5 +111,14 @@ struct InspectorTabTests {
     @Test("the fallback is one of the tabs that is always there")
     func fallbackIsAlwaysAvailable() {
         #expect(InspectorTab.available(for: nil).contains(InspectorTab.fallback))
+    }
+
+    @Test("a workspace whose agents have called the gateway gets the Wire tab, between Tasks and Checks")
+    func wireTab() {
+        let open = pullRequest(checks: .passing, summary: "1 check passed")
+        #expect(InspectorTab.available(for: nil).contains(.wire) == false)
+        #expect(InspectorTab.available(for: open, hasTasks: true, hasGatewayTraffic: true)
+            == [.allFiles, .changes, .tasks, .wire, .checks])
+        #expect(InspectorTab.resolve(.wire, available: InspectorTab.available(for: nil)) == .changes)
     }
 }

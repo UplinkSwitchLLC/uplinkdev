@@ -376,4 +376,15 @@ struct GatewayHTTPParserTests {
         #expect(GatewayHTTPResponse.reason(for: 529) == "Overloaded")
         #expect(GatewayHTTPResponse.reason(for: 418) == "Error")
     }
+
+    @Test("a request that gives two framings is refused, because two readers would disagree about where it ends", arguments: [
+        "POST / HTTP/1.1\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+        "POST / HTTP/1.1\r\nContent-Length: 4\r\nContent-Length: 9\r\n\r\nabcd",
+        "POST / HTTP/1.1\r\nTransfer-Encoding: gzip\r\n\r\nabcd",
+    ])
+    func ambiguousFramingIsRefused(raw: String) {
+        var parser = GatewayHTTPParser()
+        parser.append(Data(raw.utf8))
+        #expect(throws: GatewayHTTPParseError.malformed) { _ = try parser.next() }
+    }
 }

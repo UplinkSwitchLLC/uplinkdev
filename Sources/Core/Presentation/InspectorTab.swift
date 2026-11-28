@@ -5,6 +5,7 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
     case changes = "Changes"
     case side = "Side"
     case tasks = "Tasks"
+    case wire = "Wire"
     case checks = "Checks"
 
     public var symbol: String {
@@ -13,6 +14,7 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
         case .changes: "plus.forwardslash.minus"
         case .side: "arrow.turn.down.right"
         case .tasks: "checklist"
+        case .wire: "arrow.left.arrow.right"
         case .checks: "checkmark.circle"
         }
     }
@@ -20,13 +22,17 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
     public static let fallback: InspectorTab = .changes
 
     public static func available(
-        for pullRequest: PullRequest?, hasTasks: Bool = false, hasSideConversation: Bool = false
+        for pullRequest: PullRequest?,
+        hasTasks: Bool = false,
+        hasSideConversation: Bool = false,
+        hasGatewayTraffic: Bool = false
     ) -> [InspectorTab] {
         allCases.filter { tab in
             switch tab {
             case .allFiles, .changes: true
             case .side: hasSideConversation
             case .tasks: hasTasks
+            case .wire: hasGatewayTraffic
             case .checks: hasChecks(pullRequest)
             }
         }

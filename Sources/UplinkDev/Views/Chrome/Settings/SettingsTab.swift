@@ -14,6 +14,7 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
     case terminal
     case commandLine
     case gitHosting
+    case gateway
 
     var title: String {
         switch self {
@@ -30,6 +31,7 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
         case .terminal: "Terminal"
         case .commandLine: "Command Line"
         case .gitHosting: GitHostingWording.paneTitle
+        case .gateway: "Providers & Gateway"
         }
     }
 
@@ -48,6 +50,7 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
         case .terminal: "terminal"
         case .commandLine: "link"
         case .gitHosting: "server.rack"
+        case .gateway: "point.3.connected.trianglepath.dotted"
         }
     }
 
@@ -66,6 +69,7 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
         case .terminal: Color(nsColor: .darkGray)
         case .commandLine: .green
         case .gitHosting: .cyan
+        case .gateway: .brown
         }
     }
 
@@ -73,7 +77,7 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
 
     static let sections = [
         SettingsSidebarSection("UplinkDev", pages: [SettingsTab.general, .workspaces, .appearance, .menuBar, .notifications]),
-        SettingsSidebarSection("Agents", pages: [SettingsTab.agents, .sessions, .presets, .permissions, .prompts]),
+        SettingsSidebarSection("Agents", pages: [SettingsTab.agents, .gateway, .sessions, .presets, .permissions, .prompts]),
         SettingsSidebarSection("Terminal & connections", pages: [SettingsTab.terminal, .commandLine, .gitHosting]),
     ]
 }
