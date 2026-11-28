@@ -387,4 +387,32 @@ struct GatewayHTTPParserTests {
         parser.append(Data(raw.utf8))
         #expect(throws: GatewayHTTPParseError.malformed) { _ = try parser.next() }
     }
+
+    @Test("trailers after the last chunk are bounded like a head, so a client cannot feed them for ever")
+    func trailersAreBounded() throws {
+        var parser = GatewayHTTPParser()
+        parser.append(Data("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n".utf8))
+        #expect(try parser.next() == nil)
+        let line = Data(("X-Pad: " + String(repeating: "a", count: 1_000) + "\r\n").utf8)
+        var refused = false
+        for _ in 0 ..< 200 {
+            parser.append(line)
+            do {
+                _ = try parser.next()
+            } catch {
+                #expect(error as? GatewayHTTPParseError == .headTooLarge)
+                refused = true
+                break
+            }
+        }
+        #expect(refused)
+    }
+
+    @Test("a chunk size line that never ends is refused instead of buffered")
+    func endlessChunkSizeLine() {
+        var parser = GatewayHTTPParser()
+        parser.append(Data("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n".utf8))
+        parser.append(Data(repeating: 0x31, count: GatewayHTTPParser.maximumChunkLineBytes + 1))
+        #expect(throws: GatewayHTTPParseError.malformed) { _ = try parser.next() }
+    }
 }

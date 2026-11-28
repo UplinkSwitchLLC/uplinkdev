@@ -59,6 +59,7 @@ struct GatewayStreamMeter: Sendable {
 
 public actor GatewaySpend {
     private var ledger: GatewayBudgetLedger
+    private var held: [GatewayRequestID: (key: String, day: String, amount: Double)] = [:]
     private let persist: @Sendable (GatewayBudgetLedger) async -> Void
 
     public static let forgets: @Sendable (GatewayBudgetLedger) async -> Void = { _ in }
@@ -81,6 +82,27 @@ public actor GatewaySpend {
     public func verdict(for caller: GatewayCaller, limits: GatewayBudgetLimits, day: String) -> GatewayBudgetVerdict {
         GatewayBudget.verdict(for: caller, limits: limits, ledger: ledger, day: day)
     }
+
+    public func admit(
+        _ request: GatewayRequestID,
+        for caller: GatewayCaller,
+        limits: GatewayBudgetLimits,
+        day: String,
+        holding amount: Double
+    ) -> GatewayBudgetVerdict {
+        var counted = ledger
+        for hold in held.values { counted.add(hold.amount, to: hold.key, on: hold.day) }
+        let verdict = GatewayBudget.verdict(for: caller, limits: limits, ledger: counted, day: day)
+        if verdict.isAllowed { held[request] = (caller.ledgerKey, day, max(amount, 0)) }
+        return verdict
+    }
+
+    public func settle(_ request: GatewayRequestID, cost: Double, to caller: GatewayCaller, day: String) async {
+        held[request] = nil
+        await charge(cost, to: caller, day: day)
+    }
+
+    public var heldRequests: Int { held.count }
 
     public func charge(_ cost: Double, to caller: GatewayCaller, day: String) async {
         guard cost > 0 else { return }

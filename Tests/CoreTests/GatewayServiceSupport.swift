@@ -156,3 +156,11 @@ enum GatewayFixtures {
         return service
     }
 }
+
+final class CancelFlag: Sendable {
+    private let flag = Mutex(false)
+
+    func set() { flag.withLock { $0 = true } }
+
+    var isSet: Bool { flag.withLock { $0 } }
+}

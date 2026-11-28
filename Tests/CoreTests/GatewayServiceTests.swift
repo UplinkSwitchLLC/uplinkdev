@@ -431,4 +431,80 @@ struct GatewayServiceTests {
         #expect(reply.status == 200)
         #expect((reply.json?["input_tokens"]?.int ?? 0) > 0)
     }
+
+    @Test("health is open to GET only: any other method there needs the token like every endpoint")
+    func healthIsOpenToGetOnly() async throws {
+        let service = await GatewayFixtures.service(GatewayConfiguration())
+        defer { service.stop() }
+        let posted = try await GatewayTestClient.send(service, "POST", "/health", token: nil, body: "{}")
+        #expect(posted.status == 401)
+        let root = try await GatewayTestClient.send(service, "POST", "/", token: nil, body: "{}")
+        #expect(root.status == 401)
+    }
+
+    @Test("requests in flight are counted against the budget, so a burst cannot all pass on the same balance")
+    func holdsCloseTheBurstGap() async {
+        let spend = GatewaySpend()
+        let workspace = GatewayCaller.workspace(WorkspaceID("w1"))
+        let limits = GatewayBudgetLimits(workspaceDaily: 1)
+        let first = GatewayRequestID("r1")
+        let second = GatewayRequestID("r2")
+        #expect(await spend.admit(first, for: workspace, limits: limits, day: "d", holding: 0.6) == .allowed)
+        #expect(await spend.admit(second, for: workspace, limits: limits, day: "d", holding: 0.6) == .allowed)
+        let third = await spend.admit(GatewayRequestID("r3"), for: workspace, limits: limits, day: "d", holding: 0.6)
+        #expect(third == .workspaceExhausted(spent: 1.2, limit: 1))
+        #expect(await spend.heldRequests == 2)
+
+        await spend.settle(first, cost: 0.1, to: workspace, day: "d")
+        await spend.settle(second, cost: 0.1, to: workspace, day: "d")
+        #expect(await spend.heldRequests == 0)
+        #expect(await spend.snapshot().spent(by: "w1", on: "d") == 0.2)
+        #expect(await spend.admit(GatewayRequestID("r4"), for: workspace, limits: limits, day: "d", holding: 0.6) == .allowed)
+        #expect(await spend.admit(GatewayRequestID("r5"), for: .workspace(WorkspaceID("w2")), limits: limits, day: "d", holding: 5) == .allowed)
+    }
+
+    @Test("a request that ends in any way lets go of what it was holding")
+    func holdsAreReleasedOnFailure() async throws {
+        let upstream = try await MockUpstreamServer.start { _, _ in .json(500, #"{"error":{"message":"down"}}"#) }
+        defer { upstream.stop() }
+        let provider = GatewayFixtures.provider("lab", wire: .openAIChat, base: upstream.baseURL + "/v1", models: [cheap])
+        let service = await GatewayFixtures.service(GatewayConfiguration(providers: [provider]))
+        defer { service.stop() }
+        let body = GatewayFixtures.chat(model: "lab/local-27b", user: "hi")
+        _ = try await GatewayTestClient.send(service, "POST", "/v1/chat/completions", token: "udgw-owner", body: body)
+        _ = try await GatewayTestClient.send(service, "POST", "/v1/chat/completions", token: "udgw-owner", body: "not json")
+        _ = try await GatewayTestClient.send(
+            service, "POST", "/v1/chat/completions", token: "udgw-owner", body: GatewayFixtures.chat(model: "nope", user: "hi")
+        )
+        #expect(await service.spend.heldRequests == 0)
+    }
+
+    @Test("starting twice at once binds one listener, not two")
+    func concurrentStartsBindOnce() async throws {
+        let service = GatewayService(configuration: GatewayConfiguration(port: 0), secrets: .inMemory())
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0 ..< 6 { group.addTask { await service.start() } }
+        }
+        let port = try #require(service.status.port)
+        let reply = try await GatewayTestClient.send(service, "GET", "/health", token: nil)
+        #expect(reply.status == 200)
+        service.stop()
+        await #expect(throws: (any Error).self) {
+            var request = URLRequest(url: try #require(URL(string: "http://127.0.0.1:\(port)/health")))
+            request.timeoutInterval = 3
+            _ = try await URLSession.shared.data(for: request)
+        }
+    }
+
+    @Test("an answer read up to a limit stops the provider from sending the rest")
+    func collectingToALimitCancels() async throws {
+        let cancelled = CancelFlag()
+        let (stream, feed) = AsyncThrowingStream<Data, Error>.makeStream()
+        for _ in 0 ..< 4 { feed.yield(Data(repeating: 0x61, count: 600)) }
+        feed.finish()
+        let response = GatewayUpstreamResponse(status: 500, headers: .init(), body: stream, cancel: { cancelled.set() })
+        let kept = try await response.collected(limit: 1_000)
+        #expect(kept.count == 1_200)
+        #expect(cancelled.isSet)
+    }
 }

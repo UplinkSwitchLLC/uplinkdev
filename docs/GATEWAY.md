@@ -163,8 +163,9 @@ price, added when the request finishes, a failed or cancelled stream included, s
 were used. It is kept per day and per workspace under the setting `gateway.spend` for 35 days, so
 a restart does not reset the day. The day is this Mac's calendar day.
 
-A limit is checked when a request arrives, so several requests already in flight can together go
-past it by what they cost. It is a breaker, not a meter.
+A request in flight is counted too, at the price of its input alone (its size in bytes over four),
+which is known when it arrives. So a burst cannot all pass on the same balance, and what a burst can
+still go over by is the output of the requests already admitted. It is a breaker, not a meter.
 
 ## The wire inspector
 

@@ -16,6 +16,7 @@ public enum GatewayHTTPParseError: Error, Equatable, Sendable {
 
 public struct GatewayHTTPParser: Sendable {
     public static let maximumHeadBytes = 64 * 1024
+    public static let maximumChunkLineBytes = 4 * 1024
     public static let defaultMaximumBodyBytes = 512 * 1024 * 1024
 
     private var buffer: [UInt8] = []
@@ -105,13 +106,20 @@ public struct GatewayHTTPParser: Sendable {
         var cursor = 0
         var body: [UInt8] = []
         while true {
-            guard let lineEnd = Self.find([13, 10], in: buffer, from: cursor) else { return nil }
+            guard let lineEnd = Self.find([13, 10], in: buffer, from: cursor) else {
+                if buffer.count - cursor > Self.maximumChunkLineBytes { throw GatewayHTTPParseError.malformed }
+                return nil
+            }
             let sizeText = String(decoding: buffer[cursor ..< lineEnd], as: UTF8.self)
                 .split(separator: ";", maxSplits: 1).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
             guard let size = Int(sizeText, radix: 16), size >= 0 else { throw GatewayHTTPParseError.malformed }
             cursor = lineEnd + 2
             if size == 0 {
+                let trailersStart = cursor
                 while true {
+                    guard buffer.count - trailersStart <= Self.maximumHeadBytes else {
+                        throw GatewayHTTPParseError.headTooLarge
+                    }
                     guard let trailerEnd = Self.find([13, 10], in: buffer, from: cursor) else { return nil }
                     let empty = trailerEnd == cursor
                     cursor = trailerEnd + 2

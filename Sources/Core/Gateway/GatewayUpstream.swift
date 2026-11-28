@@ -18,21 +18,33 @@ public struct GatewayUpstreamRequest: Sendable {
 }
 
 public struct GatewayUpstreamResponse: Sendable {
+    public static let nothingToCancel: @Sendable () -> Void = {}
+
     public var status: Int
     public var headers: GatewayHTTPHeaders
     public var body: AsyncThrowingStream<Data, Error>
+    public var cancel: @Sendable () -> Void
 
-    public init(status: Int, headers: GatewayHTTPHeaders, body: AsyncThrowingStream<Data, Error>) {
+    public init(
+        status: Int,
+        headers: GatewayHTTPHeaders,
+        body: AsyncThrowingStream<Data, Error>,
+        cancel: @escaping @Sendable () -> Void = GatewayUpstreamResponse.nothingToCancel
+    ) {
         self.status = status
         self.headers = headers
         self.body = body
+        self.cancel = cancel
     }
 
     public func collected(limit: Int = 64 * 1024 * 1024) async throws -> Data {
         var out = Data()
         for try await chunk in body {
             out.append(chunk)
-            if out.count > limit { break }
+            if out.count > limit {
+                cancel()
+                break
+            }
         }
         return out
     }
@@ -115,7 +127,9 @@ public final class URLSessionUpstream: NSObject, GatewayUpstream, URLSessionData
             for (name, value) in http?.allHeaderFields ?? [:] {
                 headers.fields.append(.init(String(describing: name), String(describing: value)))
             }
-            head.resume(returning: GatewayUpstreamResponse(status: http?.statusCode ?? 502, headers: headers, body: stream))
+            head.resume(returning: GatewayUpstreamResponse(
+                status: http?.statusCode ?? 502, headers: headers, body: stream, cancel: { dataTask.cancel() }
+            ))
         }
         completionHandler(.allow)
     }

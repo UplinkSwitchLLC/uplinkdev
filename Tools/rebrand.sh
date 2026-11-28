@@ -11,7 +11,7 @@
 #
 #   git switch -C vendor/upstream upstream/develop
 #   ./Tools/rebrand.sh && git add -A && git commit -m "chore: rebrand upstream"
-#   git switch develop && git merge vendor/upstream
+#   git switch main && git merge vendor/upstream
 #
 # and the only conflicts left are in files this fork really changed.
 #

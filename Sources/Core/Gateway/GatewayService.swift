@@ -73,6 +73,7 @@ public final class GatewayService: Sendable {
 
     private let state: Mutex<State>
     private let statusChanges = EventFanout<GatewayStatus>()
+    private let lifecycle = Mutex<Task<Void, Never>?>(nil)
 
     public init(
         configuration: GatewayConfiguration = .init(),
@@ -127,7 +128,24 @@ public final class GatewayService: Sendable {
         statusChanges.yield(status)
     }
 
+    private func inTurn(_ work: @escaping @Sendable () async -> Void) async {
+        let task = lifecycle.withLock { tail -> Task<Void, Never> in
+            let previous = tail
+            let next = Task {
+                await previous?.value
+                await work()
+            }
+            tail = next
+            return next
+        }
+        await task.value
+    }
+
     public func start() async {
+        await inTurn { [weak self] in await self?.bind() }
+    }
+
+    private func bind() async {
         let configuration = configuration
         guard configuration.isEnabled else {
             stop(leaving: .disabled)
@@ -160,9 +178,12 @@ public final class GatewayService: Sendable {
     }
 
     public func apply(_ configuration: GatewayConfiguration) async {
-        state.withLock { $0.configuration = configuration }
-        await telemetry.configure(limit: configuration.captureLimit, capturesBodies: configuration.capturesBodies)
-        await start()
+        await inTurn { [weak self] in
+            guard let self else { return }
+            state.withLock { $0.configuration = configuration }
+            await telemetry.configure(limit: configuration.captureLimit, capturesBodies: configuration.capturesBodies)
+            await bind()
+        }
     }
 
     public func environment(for workspace: WorkspaceID) -> GatewayEnvironment? {

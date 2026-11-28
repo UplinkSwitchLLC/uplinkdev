@@ -56,7 +56,12 @@ extension GatewayService {
                     + (known.isEmpty ? " No provider is configured yet." : " Known here: \(known)."))
             return
         }
-        let verdict = await spend.verdict(for: caller, limits: configuration.budget, day: exchange.day)
+        let floor = route.targets.first?.price.map { price in
+            price.cost(of: TokenUsage(freshInput: GatewayRouter.estimatedInputTokens(bodyBytes: request.body.count))).total
+        } ?? 0
+        let verdict = await spend.admit(
+            record.id, for: caller, limits: configuration.budget, day: exchange.day, holding: floor
+        )
         guard verdict.isAllowed else {
             await fail(exchange, responder, status: 402, kind: "billing_error", message: verdict.sentence)
             return
@@ -236,7 +241,7 @@ extension GatewayService {
         let cost: Double? = usage.flatMap { usage in
             usage.isEmpty ? nil : target?.price.map { $0.cost(of: usage.tokenUsage).total }
         }
-        if let cost { await spend.charge(cost, to: exchange.caller, day: exchange.day) }
+        await spend.settle(exchange.record, cost: cost ?? 0, to: exchange.caller, day: exchange.day)
         if failure == nil, status < 400, let key = exchange.pinKey, let target {
             pins.set(GatewayRouteTarget(provider: target.provider.id, model: target.model), for: key)
         }
@@ -374,6 +379,7 @@ extension GatewayService {
                 if captures, captured.count < GatewayTelemetry.bodyLimit { captured.append(out) }
             }
         } catch {
+            response.cancel()
             broke = Task.isCancelled || error is GatewayResponderError
                 ? "The client went away while the answer was streaming."
                 : "\(target.provider.title) stopped mid-answer: \(error.readableMessage)"
