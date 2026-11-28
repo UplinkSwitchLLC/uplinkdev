@@ -13,7 +13,7 @@
 A native macOS app for running coding agents in git worktrees, with its own model gateway inside.
 
 UplinkDev is Uplink Switch LLC's fork of [akira-foundation/unified-dev-swift](https://github.com/akira-foundation/unified-dev-swift)
-(Unified Dev) by Akira Foundation, under the same AGPL-3.0 licence. Upstream built the app this
+by Akira Foundation, under the same AGPL-3.0 licence. Upstream built the app this
 stands on; [NOTICE.md](NOTICE.md) says what the fork changes and how upstream's work is taken in.
 
 <picture>
@@ -193,10 +193,10 @@ Please review [our security policy](SECURITY.md) on how to report security vulne
 
 ## Credits
 
-UplinkDev exists because of Unified Dev:
+UplinkDev exists because of the app Akira Foundation built:
 
 - [Kidiatoliny](https://github.com/kidiatoliny) and Akira Foundation, who wrote it
-- [Everyone who contributed to Unified Dev](https://github.com/akira-foundation/unified-dev-swift/graphs/contributors)
+- [Everyone who contributed upstream](https://github.com/akira-foundation/unified-dev-swift/graphs/contributors)
 - [Everyone who contributed to UplinkDev](https://github.com/UplinkSwitchLLC/uplinkdev/graphs/contributors)
 
 ## Licence

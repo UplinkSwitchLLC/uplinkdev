@@ -17,7 +17,7 @@ should not.
 We will confirm receipt within 72 hours and send a fuller answer, with the next steps, within
 7 days.
 
-A vulnerability that is also in upstream's Unified Dev is passed on to Akira Foundation through
+A vulnerability that is also in upstream's app is passed on to Akira Foundation through
 their own policy once you agree.
 
 ## Disclosure policy

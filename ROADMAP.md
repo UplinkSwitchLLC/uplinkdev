@@ -29,5 +29,5 @@ it meets real use.
 
 ## Always
 
-- Taking in upstream's work as Unified Dev moves, through `Tools/rebrand.sh`, as
+- Taking in upstream's work as it moves, through `Tools/rebrand.sh`, as
   [NOTICE.md](NOTICE.md) describes.

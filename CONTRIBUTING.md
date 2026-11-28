@@ -20,7 +20,7 @@ Use Send Feedback in the app's Help menu, which opens an issue on this repositor
 
 A security problem is not an issue: see [SECURITY.md](SECURITY.md).
 
-A problem that is also in upstream's Unified Dev is still reported here first; the maintainers
+A problem that is also in upstream's app is still reported here first; the maintainers
 pass it on to upstream when the fix belongs there.
 
 ## Working on a pull request
