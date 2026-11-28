@@ -16,8 +16,8 @@ it meets real use.
 - **Computer use against a real window**: the two permission prompts, the indicator and `⌘⎋`, with
   the manual checks at the end of [docs/COMPUTER-USE.md](docs/COMPUTER-USE.md).
 - **An OpenCode turn end to end.** Its runner is tested against a scripted process only.
-- **Real `glab mr create`, `glab issue create` and a plugin import from a link.** Their arguments
-  and parsing are tested against faked processes.
+- **A real `glab mr create`, a real `gh issue create` from Send Feedback, and a plugin import from
+  a link.** Their arguments and parsing are tested against faked processes.
 - **Drawing cost under load.** The load audit in [docs/PERFORMANCE.md](docs/PERFORMANCE.md) ran the
   models with no window; the window's own cost with eight streaming workspaces is not measured yet.
 

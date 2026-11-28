@@ -67,7 +67,7 @@ struct GitHubIssueTests {
         let seen = await call.arguments
         #expect(seen.prefix(2) == ["issue", "create"])
         #expect(seen.contains("--repo"))
-        #expect(seen.contains("UplinkSwitchLLC/uplinkdev"))
+        #expect(seen.contains("github.com/UplinkSwitchLLC/uplinkdev"))
         #expect(seen.contains("--title"))
         #expect(seen.contains("Feedback: the sidebar loses its selection"))
         #expect(seen.contains("--label"))
@@ -202,6 +202,7 @@ struct GitHubIssueTests {
         #expect(GitHub.issue(in: "https://github.com/a/b/issues/0", of: "a/b")?.number == nil)
         #expect(GitHub.issue(in: "http://github.com/a/b/issues/412", of: "a/b")?.number == nil)
         #expect(GitHub.issue(in: "https://github.com/c/d/issues/412", of: "a/b")?.number == nil)
+        #expect(GitHub.issue(in: "https://github.example.com/a/b/issues/412", of: "a/b")?.number == nil)
         #expect(GitHub.issue(in: "https://github.com/a/b/issues/412", of: "a/b")?.number == 412)
     }
 
