@@ -326,6 +326,9 @@ public actor ACPRunner: SessionRunner {
                 )
             }
         }
+        if dialect.kind == .openCode, !opened.models.isEmpty {
+            await AgentModelMemory.save(opened.models.map(\.agentModel), for: dialect.kind, in: store)
+        }
         if SegmentResume.lostHistory(requested: stored, received: opened.id) {
             try await segment.restartHistory()
         }

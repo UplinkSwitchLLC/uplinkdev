@@ -87,6 +87,7 @@ struct AgentsSettingsView: View {
                     }
                 }
                 if selection == .custom { CustomAgentsSection() }
+                if AgentModelMemory.listedOnRequest.contains(selection) { AgentModelFetchSection(kind: selection) }
 
                 AgentAccountsSection(
                     panel: accountPanel,

@@ -55,6 +55,14 @@ public struct AgentModelSource: Sendable {
     ) -> [AgentKind: AgentModelSource] {
         let offered: @Sendable () -> [AgentModel] = { gateway?.agentModels() ?? [] }
         var sources = cliSources(store: store, accounts: accounts, gatewayModels: offered)
+        for kind in AgentModelMemory.listedOnRequest {
+            guard let probing = sources[kind] else { continue }
+            sources[kind] = AgentModelSource(
+                models: { await AgentModelMemory.load(kind, from: store) },
+                invalidate: {},
+                isInstalled: probing.isInstalled
+            )
+        }
         for kind in gatewayKinds {
             let own = sources[kind] ?? gatewayOnly(kind, store: store)
             sources[kind] = own.adding(offered)
@@ -80,7 +88,8 @@ public struct AgentModelSource: Sendable {
         let codex = CodexModelCatalog.live(account: accounts[.codex])
         let grok = GrokModelCatalog.live(store: store, account: accounts[.grok])
         let antigravity = AntigravityModelCatalog.live(store: store)
-        let kilo = KiloModelCatalog.live(store: store, account: accounts[.kilo])
+        let kilo = AgentModelCache<AgentModel>(fetch: { try await KiloModelList.fetch(store: store) })
+        let pi = PiModelCatalog.live(store: store)
         let openCode = OpenCodeModelCatalog.live(store: store, account: accounts[.openCode])
         let custom = CustomAgentModelCatalog.live(store: store, gatewayModels: gatewayModels)
         return [
@@ -104,9 +113,14 @@ public struct AgentModelSource: Sendable {
                 isInstalled: { await isInstalled(.antigravity, store: store) }
             ),
             .kilo: AgentModelSource(
-                models: { try await kilo.models().map(\.agentModel) },
+                models: { try await kilo.models() },
                 invalidate: { await kilo.invalidate() },
                 isInstalled: { await isInstalled(.kilo, store: store) }
+            ),
+            .pi: AgentModelSource(
+                models: { try await pi.models() },
+                invalidate: { await pi.invalidate() },
+                isInstalled: { await isInstalled(.pi, store: store) }
             ),
             .openCode: AgentModelSource(
                 models: { try await openCode.models().map(\.agentModel) },
@@ -121,15 +135,30 @@ public struct AgentModelSource: Sendable {
         ]
     }
 
+    public static func fetchNow(
+        _ kind: AgentKind,
+        store: Store?,
+        accounts: [AgentKind: AgentAccountHome] = [:],
+        gateway: GatewayService? = nil
+    ) async throws -> [AgentModel] {
+        let offered: @Sendable () -> [AgentModel] = { gateway?.agentModels() ?? [] }
+        guard let probing = cliSources(store: store, accounts: accounts, gatewayModels: offered)[kind] else { return [] }
+        await probing.invalidate()
+        let models = try await probing.models()
+        await AgentModelMemory.save(models, for: kind, in: store)
+        return models
+    }
+
     public static func followsExecutablePath(_ kind: AgentKind) -> Bool {
         switch kind {
-        case .grok, .antigravity, .kilo, .openCode: true
-        case .claudeCode, .codex, .cursor, .pi, .native, .custom: false
+        case .grok, .antigravity, .kilo, .openCode, .pi: true
+        case .claudeCode, .codex, .cursor, .native, .custom: false
         }
     }
 
     private static func isInstalled(_ kind: AgentKind, store: Store?) async -> Bool {
         let overrides = await AgentCatalog.executablePathOverrides(in: store)
-        return await AgentCatalog.installedKinds(overrides: overrides).contains(kind)
+        let custom = kind == .custom ? await CustomAgentList.anyInstalled(in: store) : false
+        return await AgentCatalog.installedKinds(overrides: overrides, customInstalled: custom).contains(kind)
     }
 }

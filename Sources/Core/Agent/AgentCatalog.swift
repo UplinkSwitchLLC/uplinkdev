@@ -171,10 +171,14 @@ public actor AgentCatalog {
         return trimmed.isEmpty ? kind.executableName : expandingTilde(trimmed)
     }
 
-    public static func installedKinds(overrides: [AgentKind: String] = [:]) async -> [AgentKind] {
+    public static func installedKinds(
+        overrides: [AgentKind: String] = [:],
+        customInstalled: Bool = false
+    ) async -> [AgentKind] {
         await LoginShellPath.ready()
         return AgentKind.allCases.filter { kind in
             if kind.isBuiltIn { return true }
+            if kind == .custom { return customInstalled }
             let override = overrides[kind]?.trimmingCharacters(in: .whitespaces)
             if let override, !override.isEmpty {
                 return Shell.which(expandingTilde(override)) != nil

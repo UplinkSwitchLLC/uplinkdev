@@ -24,6 +24,7 @@ struct GatewaySettingsView: View {
                 aliasesSection
                 budgetSection
                 inspectorSection
+                NativeAgentSettingsSection()
             }
             .settingsForm()
             .disabled(!gateway.isLoaded)
