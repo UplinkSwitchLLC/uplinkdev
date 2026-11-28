@@ -328,6 +328,13 @@ ACP agent, a generated extension for Pi and a direct connection for the UplinkDe
 the keychain until launch and then travel in the child's environment only. Which transports each
 harness takes, and what it leaves out, is in `docs/MCP-HUB.md`.
 
+## Skills and slash commands for every harness
+
+The composer offers each chat only the slash commands its own harness can run: the skills and commands
+discovered on disk are marked with the harnesses that read their directory, an ACP agent's advertised
+commands are merged in, and a skill chosen for the UplinkDev Agent becomes a visible first line naming the
+skill's file. The directories, the per-harness table and the GitHub plugin import are in `docs/SKILLS.md`.
+
 ## The agents UplinkDev adds
 
 | Agent | Executable | Protocol | Runner |

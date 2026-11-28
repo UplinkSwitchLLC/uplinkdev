@@ -301,6 +301,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     System/         this Mac: the shell, notifications, updates, other applications
     Support/        small things with no subject of their own
     MCP/            the owner's MCP servers: the hub, its import, and what each harness is handed
+    Skills/         the skills, commands and plugins library, and importing a Claude plugin from GitHub
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,
