@@ -82,7 +82,7 @@ private struct AboutView: View {
                 .foregroundStyle(Palette.textSecondary)
                 .padding(.top, Metrics.spacing)
 
-            Link(AppRepository.path, destination: AppRepository.page)
+            Link(AppRepository.slug, destination: AppRepository.page)
                 .font(Typo.codeSmall)
                 .foregroundStyle(Palette.link)
                 .underline()
@@ -103,7 +103,7 @@ private struct AboutView: View {
 
     private var credit: some View {
         VStack(spacing: Metrics.spacingSmall) {
-            Link(AppRepository.path, destination: AppRepository.page)
+            Link(AppRepository.slug, destination: AppRepository.page)
                 .foregroundStyle(Palette.link)
                 .underline()
                 .font(Typo.codeSmall)

@@ -1,8 +1,38 @@
 import Foundation
 
-public extension GitLab {
-    static func createIssue(
-        project: String,
+public struct FiledIssue: Sendable, Equatable {
+    public let number: Int
+    public let url: URL
+    public let attachments: IssueAttachments
+
+    public init(number: Int, url: URL, attachments: IssueAttachments) {
+        self.number = number
+        self.url = url
+        self.attachments = attachments
+    }
+}
+
+public enum IssueAttachments: Sendable, Equatable {
+    case none
+    case attached(Int)
+    case partly(Int)
+    case notAttached(Int)
+}
+
+public enum IssueFailure: Error, Sendable, Equatable {
+    case refused(String)
+    case unanswered(String)
+
+    public var message: String {
+        switch self {
+        case .refused(let said), .unanswered(let said): said
+        }
+    }
+}
+
+extension GitHub {
+    public static func createIssue(
+        slug: String,
         title: String,
         body: String,
         labels: [String],
@@ -19,51 +49,38 @@ public extension GitLab {
         }
 
         let outcome = await filed(
-            project: project, title: title, bodyFile: file.path, labels: labels, images: images
+            slug: slug, title: title, bodyFile: file.path, labels: labels, images: images
         )
         guard case .failure(.refused(let said)) = outcome, !images.isEmpty, cannotAttach(said) else {
             return outcome
         }
 
         return await filed(
-            project: project, title: title, bodyFile: file.path, labels: labels, images: []
+            slug: slug, title: title, bodyFile: file.path, labels: labels, images: []
         ).map {
             FiledIssue(number: $0.number, url: $0.url, attachments: .notAttached(images.count))
         }
     }
 
-    internal static func issueArguments(
-        project: String, title: String, bodyFile: String, labels: [String], images: [String]
-    ) -> [String] {
-        var arguments = [
-            "issue", "create", "--repo", "https://\(GitLabHosts.cloud)/\(project)", "--title", title,
-            "--description-file", bodyFile, "--yes",
-        ]
+    private static func filed(
+        slug: String, title: String, bodyFile: String, labels: [String], images: [String]
+    ) async -> Result<FiledIssue, IssueFailure> {
+        var arguments = ["issue", "create", "--repo", slug, "--title", title, "--body-file", bodyFile]
         for label in labels { arguments += ["--label", label] }
         for image in images { arguments += ["--attach", image] }
-        return arguments
-    }
 
-    private static func filed(
-        project: String, title: String, bodyFile: String, labels: [String], images: [String]
-    ) async -> Result<FiledIssue, IssueFailure> {
-        let arguments = issueArguments(
-            project: project, title: title, bodyFile: bodyFile, labels: labels, images: images
-        )
-        guard let result = try? await run(
-            arguments, directory: AgentScratchDirectory.current(), timeout: .seconds(180)
-        ) else {
+        guard let result = try? await run("gh", arguments, timeout: .seconds(180)) else {
             return .failure(
                 .unanswered(
-                    "glab did not answer in time. Check \(project) on GitLab before sending again, "
-                        + "in case the issue was opened after all."
+                    "gh did not answer in time. Check \(slug) before sending again, in case the "
+                        + "issue was opened after all."
                 )
             )
         }
 
         let said = result.stderr.isEmpty ? result.stdout : result.stderr
-        guard let filed = issue(in: result.stdout, of: project) else {
-            return .failure(.refused(said.isEmpty ? "glab said nothing at all." : said))
+        guard let filed = issue(in: result.stdout, of: slug) else {
+            return .failure(.refused(said.isEmpty ? "gh said nothing at all." : said))
         }
 
         return .success(
@@ -80,20 +97,20 @@ public extension GitLab {
         return uploaded ? .attached(count) : .partly(count)
     }
 
-    internal static func issue(in output: String, of project: String) -> (number: Int, url: URL)? {
+    static func issue(in output: String, of slug: String) -> (number: Int, url: URL)? {
         for line in output.components(separatedBy: .newlines).reversed() {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let url = URL(string: trimmed), url.scheme == "https",
-                  url.host?.lowercased() == GitLabHosts.cloud,
-                  let number = Int(url.lastPathComponent), number > 0,
-                  url.path == "/\(project)/-/issues/\(number)"
+                  url.pathComponents.dropLast().last == "issues",
+                  url.path.hasPrefix("/\(slug)/"),
+                  let number = Int(url.lastPathComponent), number > 0
             else { continue }
             return (number, url)
         }
         return nil
     }
 
-    internal static func cannotAttach(_ said: String) -> Bool {
+    static func cannotAttach(_ said: String) -> Bool {
         let lowered = said.lowercased()
         guard lowered.contains("attach") else { return false }
         return lowered.contains("unknown flag") || lowered.contains("unknown shorthand")

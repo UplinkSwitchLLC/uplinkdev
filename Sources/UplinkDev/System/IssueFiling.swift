@@ -24,13 +24,12 @@ enum IssueFiling {
         )
         let labels = IssueReport.labels(for: kind)
 
-        let access = await GitLab.access(host: AppRepository.host, directory: AgentScratchDirectory.current())
-        if let reason = IssueFilingRoute.pageReason(for: access) {
+        if let reason = IssueFilingRoute.pageReason(for: await GitHub.access()) {
             return page(title: title, body: body, labels: labels, folder: folder, reason: reason)
         }
 
-        let filed = await GitLab.createIssue(
-            project: AppRepository.path,
+        let filed = await GitHub.createIssue(
+            slug: AppRepository.slug,
             title: title,
             body: body,
             labels: labels,
@@ -46,7 +45,7 @@ enum IssueFiling {
         case .failure(.refused(let said)):
             return page(
                 title: title, body: body, labels: labels, folder: folder,
-                reason: .glabRefused(said)
+                reason: .ghRefused(said)
             )
         }
     }

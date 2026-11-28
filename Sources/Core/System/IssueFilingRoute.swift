@@ -15,25 +15,25 @@ public enum IssueFilingOutcome: Sendable, Equatable {
 
 public enum IssueFilingRoute {
     public enum Route: Sendable, Equatable {
-        case glab
+        case gh
         case page
     }
 
     public enum PageReason: Sendable, Equatable {
-        case glabMissing
-        case glabSignedOut
-        case glabRefused(String)
+        case ghMissing
+        case ghSignedOut
+        case ghRefused(String)
     }
 
     public static func route(for access: GitHubAccess) -> Route {
-        pageReason(for: access) == nil ? .glab : .page
+        pageReason(for: access) == nil ? .gh : .page
     }
 
     public static func pageReason(for access: GitHubAccess) -> PageReason? {
         switch access {
         case .ready: nil
-        case .notInstalled: .glabMissing
-        case .signedOut: .glabSignedOut
+        case .notInstalled: .ghMissing
+        case .signedOut: .ghSignedOut
         }
     }
 
@@ -51,7 +51,7 @@ public enum IssueFilingRoute {
     }
 
     private static func sentence(for issue: FiledIssue) -> String {
-        let opened = "Issue #\(issue.number) is open on \(AppRepository.path)."
+        let opened = "Issue #\(issue.number) is open on \(AppRepository.slug)."
 
         switch issue.attachments {
         case .none:
@@ -59,11 +59,11 @@ public enum IssueFilingRoute {
         case .attached(let count):
             return "\(opened) \(Counted.of(count, "screenshot")) went with it."
         case .partly(let count):
-            return "\(opened) glab did not finish uploading \(Counted.of(count, "screenshot")), so "
+            return "\(opened) gh did not finish uploading \(Counted.of(count, "screenshot")), so "
                 + "the issue is open in your browser and the files are in the Finder window "
                 + "beside it. Drag in whichever of them the issue is missing."
         case .notAttached(let count):
-            return "\(opened) This glab cannot attach files, so "
+            return "\(opened) This gh cannot attach files, so "
                 + "\(Counted.of(count, "screenshot")) stayed behind: the issue is open in your "
                 + "browser, with \(Counted.word(count, "it", plural: "them")) waiting in the "
                 + "Finder window beside it to be dragged in."
@@ -72,14 +72,14 @@ public enum IssueFilingRoute {
 
     private static func pageSentence(images: Int, reason: PageReason) -> String {
         let opening = switch reason {
-        case .glabMissing:
-            "glab is not installed here, so the new issue page is open in your browser with your "
+        case .ghMissing:
+            "gh is not installed here, so the new issue page is open in your browser with your "
                 + "report already in it."
-        case .glabSignedOut:
-            "glab is not signed in to GitLab here, so the new issue page is open in your browser "
-                + "with your report already in it."
-        case .glabRefused(let said):
-            "glab could not open the issue (\(said)), so the new issue page is open in your "
+        case .ghSignedOut:
+            "gh is not signed in here, so the new issue page is open in your browser with your "
+                + "report already in it."
+        case .ghRefused(let said):
+            "gh could not open the issue (\(said)), so the new issue page is open in your "
                 + "browser with your report already in it."
         }
 

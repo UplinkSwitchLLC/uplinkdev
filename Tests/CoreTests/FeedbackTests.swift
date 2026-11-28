@@ -194,10 +194,7 @@ struct FeedbackTests {
     @Test("the sheet says it publishes, and where, before anybody presses send")
     func theSheetSaysItIsPublic() {
         #expect(Feedback.Copy.environmentNote.contains("opens an issue"))
-        #expect(Feedback.Copy.environmentNote.contains(AppRepository.path))
-        #expect(Feedback.Copy.environmentNote.contains("GitLab account glab is signed in as"))
-        #expect(Feedback.Copy.promptEnvironmentNote.contains("GitLab account glab is signed in as"))
-        #expect(!Feedback.Copy.environmentNote.contains("GitHub"))
+        #expect(Feedback.Copy.environmentNote.contains(AppRepository.slug))
         #expect(Feedback.Copy.environmentNote.contains("recent logs"))
     }
 }

@@ -238,14 +238,14 @@ public enum Feedback {
         public static let promptSent = "Your prompt is in"
 
         public static let environmentNote =
-            "This opens an issue on \(AppRepository.path), the private GitLab project, under the "
-                + "GitLab account glab is signed in as, with your message, the app version, your "
-                + "macOS version and how UplinkDev is set up here, and with the recent logs if the "
-                + "box above is ticked. No file paths and no project names."
+            "This opens an issue on \(AppRepository.slug), under the GitHub account gh is "
+                + "signed in as, with your message, the app version, your macOS version and how "
+                + "UplinkDev is set up here, and with the recent logs if the box above is "
+                + "ticked. No file paths and no project names."
 
         public static let promptEnvironmentNote =
-            "This opens an issue on \(AppRepository.path), the private GitLab project, under the "
-                + "GitLab account glab is signed in as, with your prompt, the app version, your "
-                + "macOS version and how UplinkDev is set up here. No file paths and no project names."
+            "This opens an issue on \(AppRepository.slug), under the GitHub account gh is "
+                + "signed in as, with your prompt, the app version, your macOS version and how "
+                + "UplinkDev is set up here. No file paths and no project names."
     }
 }
