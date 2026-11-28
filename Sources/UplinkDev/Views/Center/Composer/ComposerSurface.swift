@@ -37,6 +37,7 @@ struct ComposerConversation {
     var onStop: @MainActor () -> Void = {}
     var onSideConversation: (@MainActor () -> Void)?
     var onOpenInNewChat: (@MainActor (ComposerControls) -> Void)?
+    var advertisedCommands: (@MainActor () async -> [ACPCommand])?
 }
 
 struct ComposerSurface: View {
@@ -79,7 +80,9 @@ struct ComposerSurface: View {
             isFloating: true,
             isBusy: conversation.isRunning,
             isDraftLoaded: place.isDraftLoaded,
-            accountHomes: reading?.homes
+            accountHomes: reading?.homes,
+            agentKind: controls.agentKind,
+            advertisedCommands: conversation.advertisedCommands
         ) { actions in
             ComposerFooterView(
                 controls: controls,

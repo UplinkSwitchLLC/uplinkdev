@@ -31,6 +31,12 @@ final class MCPHubModel {
         }
     }
 
+    func reload(from store: Store) async {
+        self.store = store
+        hub = await MCPHub.load(from: store)
+        isLoaded = true
+    }
+
     func seed(_ hub: MCPHub, candidates: [MCPServerCandidate] = []) {
         self.hub = hub
         self.candidates = candidates

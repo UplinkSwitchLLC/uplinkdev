@@ -87,6 +87,7 @@ struct SettingsView: View {
         case .gitHosting: GitHostingSettingsView()
         case .gateway: GatewaySettingsView()
         case .mcp: MCPSettingsView()
+        case .skills: SkillsSettingsView()
         }
     }
 }

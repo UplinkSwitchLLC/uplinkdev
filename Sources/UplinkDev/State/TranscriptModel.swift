@@ -258,6 +258,11 @@ final class TranscriptModel {
         guard let codex = runner as? CodexRunner else { return nil }
         return await codex.subagentTranscript(for: id)
     }
+
+    func advertisedCommands() async -> [ACPCommand] {
+        guard let acp = runner as? ACPRunner else { return [] }
+        return await acp.availableCommands()
+    }
     private var pumpTask: Task<Void, Never>?
     private var runnerBuild: Task<(any SessionRunner)?, Never>?
     private var runnerFingerprint: AgentRunnerFingerprint?
