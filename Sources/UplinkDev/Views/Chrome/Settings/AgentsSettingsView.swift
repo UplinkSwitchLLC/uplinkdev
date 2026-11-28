@@ -86,6 +86,7 @@ struct AgentsSettingsView: View {
                         accountsFlow.isNamingAccount = true
                     }
                 }
+                if selection == .custom { CustomAgentsSection() }
 
                 AgentAccountsSection(
                     panel: accountPanel,
