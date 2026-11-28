@@ -19,6 +19,7 @@ struct WorkspaceMenuItems: View {
         WorkspacePinItem(workspace: workspace, app: app)
         WorkspaceUnreadItem(workspace: workspace, app: app)
         WorkspaceColourItem(workspace: workspace, app: app)
+        WorkspaceMCPServersItem(workspace: workspace)
         renameItem
         orchestratorItem
         Divider()

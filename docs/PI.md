@@ -140,7 +140,7 @@ does not know are answered `{"cancelled": true}` at once, so Pi never waits. A d
 
 When a chat's model is `gateway:<name>`, Pi is pointed at the embedded gateway without touching
 `~/.pi`. The runner writes a small extension into a per-session file in the agent scratch
-directory (`<tmp>/uplinkdev-agent-scratch/pi-gateway-<session>.ts`, never the worktree and never the
+directory (`<tmp>/uplinkdev-agent-scratch/pi-session-<session>.ts`, mode 0600, never the worktree and never the
 home directory), loads it with `-e`, and launches with `--model uplinkdev/<name>`. The file is
 `PiGatewayExtension.text`, a pure function:
 
@@ -177,11 +177,12 @@ api: "openai-completions"...})` loaded with `-e` made `get_state` report that pr
 
 ## What Pi has no wire for
 
-- **A per-launch MCP server.** No flag adds one; servers come from `~/.pi/agent/mcp.json`, a
+- **A per-launch MCP server flag.** No flag adds one; servers come from `~/.pi/agent/mcp.json`, a
   trust-gated `.pi/mcp.json` in the project, or `pi.registerMcpServer` from an extension. UplinkDev
-  writes none of these, so **the workspace bridge is not attached to a Pi chat in this phase.** An
-  extension file like the gateway one that calls `pi.registerMcpServer("uplinkdev", {command, args,
-  env})` with `exposure: "direct"` would attach it; that belongs to the MCP hub.
+  writes neither file: the session's generated extension (`PiSessionExtension`) calls
+  `pi.registerMcpServer` for the workspace bridge, with `exposure: "direct"`, and for every server of
+  the MCP hub, with secrets as `${VAR}` and their values in the child's environment. See
+  `docs/MCP-HUB.md`.
 - **A permission gate**, above.
 - **Rewind.** Pi has `fork` and `get_fork_messages`, but UplinkDev does not offer rewind for Pi.
 - **Usage limits.** Pi reports provider failures as an assistant `errorMessage` with no stable

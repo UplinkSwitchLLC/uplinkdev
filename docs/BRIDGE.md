@@ -1775,3 +1775,10 @@ The owner's own standalone registration is a third thing, under a **different** 
 copy of the app, and `AGENTS-INTEGRATION.md` is where that half is written down: what
 `claude mcp add` accepts, why the scope is `user`, and why the name is neither `serverName` nor one
 constant for every copy of UplinkDev.
+
+The owner's other MCP servers ride the same two mechanisms and two more. `docs/MCP-HUB.md` is the
+hub that lists them once: Claude Code's `--mcp-config` file then holds the bridge and the hub's
+servers together, the bridge entry unchanged; Codex gets more `-c mcp_servers.<name>.…` overrides after
+the bridge's; an ACP agent's `session/new` carries them after the bridge; Pi, which has no per-launch
+flag, gets the bridge and the hub from a generated extension calling `pi.registerMcpServer`, which is
+how Pi chats reach the bridge at all; and the built-in agent connects to them itself.
