@@ -1,6 +1,6 @@
 import Foundation
 
-public actor NativeMCPClient {
+public actor NativeMCPClient: NativeMCPConnection {
     public struct Tool: Sendable, Hashable {
         public let name: String
         public let description: String?
@@ -24,6 +24,7 @@ public actor NativeMCPClient {
     private let launch: AgentLaunch
     private let makeProcess: @Sendable (AgentLaunch) -> any AgentProcessing
     private let timeout: Duration
+    private let label: String
     private var process: (any AgentProcessing)?
     private var readTask: Task<Void, Never>?
     private var nextRequest = 1
@@ -34,11 +35,19 @@ public actor NativeMCPClient {
     public init(
         launch: AgentLaunch,
         makeProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = ACPClient.spawn,
-        timeout: Duration = NativeMCPClient.requestTimeout
+        timeout: Duration = NativeMCPClient.requestTimeout,
+        label: String = NativeMCPClient.bridgeLabel
     ) {
         self.launch = launch
         self.makeProcess = makeProcess
         self.timeout = timeout
+        self.label = label
+    }
+
+    public static let bridgeLabel = "The workspace bridge"
+
+    public static func label(forServer name: String) -> String {
+        "The MCP server \(name)"
     }
 
     public static func launch(
@@ -63,11 +72,7 @@ public actor NativeMCPClient {
         self.process = process
         let lines = process.lines
         readTask = Task { [weak self] in await self?.read(lines) }
-        _ = try await request("initialize", params: .fields([
-            "protocolVersion": .string(Self.protocolVersion),
-            "capabilities": .object([]),
-            "clientInfo": .fields(["name": .string("UplinkDev"), "version": .string("1.0")]),
-        ]))
+        _ = try await request("initialize", params: Self.initializeParams)
         write(.fields(["jsonrpc": .string("2.0"), "method": .string("notifications/initialized")]))
     }
 
@@ -77,14 +82,7 @@ public actor NativeMCPClient {
         var cursor: String?
         for _ in 0 ..< Self.pageLimit {
             let result = try await request("tools/list", params: cursor.map { .fields(["cursor": .string($0)]) })
-            for item in result["tools"]?.items ?? [] {
-                guard let name = item["name"]?.string, !name.isEmpty else { continue }
-                out.append(Tool(
-                    name: name,
-                    description: item["description"]?.string,
-                    schema: item["inputSchema"] ?? .fields(["type": .string("object")])
-                ))
-            }
+            out += Self.tools(in: result)
             guard let next = result["nextCursor"]?.string, !next.isEmpty else { break }
             cursor = next
         }
@@ -97,11 +95,32 @@ public actor NativeMCPClient {
             "name": .string(name),
             "arguments": arguments,
         ]))
+        return Self.outcome(of: result)
+    }
+
+    public static let initializeParams = GatewayJSON.fields([
+        "protocolVersion": .string(protocolVersion),
+        "capabilities": .object([]),
+        "clientInfo": .fields(["name": .string("UplinkDev"), "version": .string("1.0")]),
+    ])
+
+    public static func tools(in result: GatewayJSON) -> [Tool] {
+        (result["tools"]?.items ?? []).compactMap { item in
+            guard let name = item["name"]?.string, !name.isEmpty else { return nil }
+            return Tool(
+                name: name,
+                description: item["description"]?.string,
+                schema: item["inputSchema"] ?? .fields(["type": .string("object")])
+            )
+        }
+    }
+
+    public static func outcome(of result: GatewayJSON) -> NativeToolOutcome {
         var parts: [String] = []
         for block in result["content"]?.items ?? [] {
             switch block["type"]?.string {
             case "text": parts.append(block["text"]?.string ?? "")
-            case "image": parts.append("[an image the bridge returned, not shown to text models]")
+            case "image": parts.append("[an image the tool returned, not shown to text models]")
             case "resource": parts.append(block["resource"]?["text"]?.string ?? block["resource"]?["uri"]?.string ?? "")
             default: parts.append(block.text)
             }
@@ -114,7 +133,7 @@ public actor NativeMCPClient {
         guard let process else { return }
         process.closeStdin()
         process.terminate()
-        finish("The workspace bridge was stopped.")
+        finish("\(label) was stopped.")
     }
 
     private func request(_ method: String, params: GatewayJSON?) async throws -> GatewayJSON {
@@ -139,7 +158,7 @@ public actor NativeMCPClient {
 
     private func abandon(_ number: Int, method: String) {
         pending.removeValue(forKey: number)?.resume(throwing: NativeToolFailure(
-            "The workspace bridge did not answer \(method) in time."
+            "\(label) did not answer \(method) in time."
         ))
     }
 
@@ -150,9 +169,9 @@ public actor NativeMCPClient {
     private func read(_ lines: AsyncThrowingStream<String, Error>) async {
         do {
             for try await line in lines { handle(line) }
-            finish("The workspace bridge stopped running.")
+            finish("\(label) stopped running.")
         } catch {
-            finish("The workspace bridge stopped: \(error.readableMessage)")
+            finish("\(label) stopped: \(error.readableMessage)")
         }
     }
 
@@ -163,13 +182,13 @@ public actor NativeMCPClient {
             write(.fields([
                 "jsonrpc": .string("2.0"),
                 "id": .integer(number),
-                "error": .fields(["code": .integer(-32_601), "message": .string("UplinkDev does not answer requests from the bridge.")]),
+                "error": .fields(["code": .integer(-32_601), "message": .string("UplinkDev does not answer requests from an MCP server.")]),
             ]))
             return
         }
         guard let waiter = pending.removeValue(forKey: number) else { return }
         if let error = message["error"] {
-            waiter.resume(throwing: NativeToolFailure(error["message"]?.string ?? "The workspace bridge answered with an error."))
+            waiter.resume(throwing: NativeToolFailure(error["message"]?.string ?? "\(label) answered with an error."))
         } else {
             waiter.resume(returning: message["result"] ?? .object([]))
         }

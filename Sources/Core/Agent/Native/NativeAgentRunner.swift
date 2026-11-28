@@ -48,6 +48,10 @@ public actor NativeAgentRunner: SessionRunner {
     private var conversation: NativeConversation?
     private var bridgeClient: NativeMCPClient?
     private var bridgeTools: [NativeMCPClient.Tool] = []
+    private let mcpServers: [MCPServerLaunch]
+    private var hubConnected = false
+    private var hubConnections: [any NativeMCPConnection] = []
+    private var hubTools: [NativeHubTool] = []
     private var orchestrates = false
     private var announcedStart = false
     private var wasEvicted = false
@@ -61,6 +65,7 @@ public actor NativeAgentRunner: SessionRunner {
         bridge: BridgeHandle? = nil,
         gitHub: GitHubLogin = .thisMac,
         gateway: GatewayLaunch? = nil,
+        mcpServers: [MCPServerLaunch] = [],
         upstream: any GatewayUpstream = NativeAgentRunner.sharedUpstream,
         price: @escaping @Sendable (String) -> ModelPrice? = NativeAgentRunner.noPrice,
         makeProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = ACPClient.spawn,
@@ -74,6 +79,7 @@ public actor NativeAgentRunner: SessionRunner {
         self.store = store
         self.gateway = gateway
         self.bridge = bridge
+        self.mcpServers = mcpServers
         self.gitHub = gitHub
         self.upstream = upstream
         self.price = price
@@ -228,6 +234,7 @@ public actor NativeAgentRunner: SessionRunner {
             environment: await shellEnvironment(),
             bridge: bridgeClient,
             bridgeTools: bridgeTools,
+            hubTools: hubTools,
             makeShellProcess: makeShellProcess,
             searchBackend: searchBackend
         )
@@ -363,6 +370,7 @@ public actor NativeAgentRunner: SessionRunner {
     }
 
     private func connectBridge() async {
+        await connectHub()
         guard let bridge, bridgeClient == nil else { return }
         let client = NativeMCPClient(
             launch: NativeMCPClient.launch(for: bridge.attachment, cwd: workspacePath, environment: Shell.environment()),
@@ -381,6 +389,32 @@ public actor NativeAgentRunner: SessionRunner {
         await bridgeClient?.stop()
         bridgeClient = nil
         bridgeTools = []
+        for connection in hubConnections { await connection.stop() }
+        hubConnections = []
+        hubTools = []
+        hubConnected = false
+    }
+
+    private func connectHub() async {
+        guard !hubConnected else { return }
+        hubConnected = true
+        let plan = MCPInjection.native(servers: mcpServers)
+        for skip in plan.skipped {
+            Self.log.info("the UplinkDev Agent is not given \(skip.server, privacy: .public): \(skip.reason, privacy: .public)")
+        }
+        if !plan.servers.isEmpty { await LoginShellPath.ready() }
+        for server in plan.servers {
+            guard let connection = NativeMCPClient.connection(
+                to: server, cwd: workspacePath, environment: Shell.environment(), makeProcess: makeProcess
+            ) else { continue }
+            hubConnections.append(connection)
+            do {
+                let offered = try await connection.tools().map { NativeHubTool(server: server.name, tool: $0, connection: connection) }
+                hubTools += offered.filter(\.isOfferable)
+            } catch {
+                Self.log.error("\(server.name, privacy: .public) offered no tools: \(error.readableMessage, privacy: .public)")
+            }
+        }
     }
 
     private func shellEnvironment() async -> [String: String] {

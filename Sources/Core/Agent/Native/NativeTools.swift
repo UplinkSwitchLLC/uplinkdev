@@ -9,8 +9,10 @@ public enum NativeToolKind: Sendable, Hashable {
     case grep
     case shellExec
     case bridge(String)
+    case hub(String)
 
     public static let bridgePrefix = "mcp__uplinkdev__"
+    public static let hubPrefix = "mcp__"
 
     public static let builtIn: [NativeToolKind] = [
         .readFile, .editFile, .writeFile, .deleteFile, .glob, .grep, .shellExec,
@@ -26,8 +28,16 @@ public enum NativeToolKind: Sendable, Hashable {
         case "grep": self = .grep
         case "shell_exec": self = .shellExec
         default:
-            guard modelName.hasPrefix(Self.bridgePrefix), modelName.count > Self.bridgePrefix.count else { return nil }
-            self = .bridge(String(modelName.dropFirst(Self.bridgePrefix.count)))
+            if modelName.hasPrefix(Self.bridgePrefix), modelName.count > Self.bridgePrefix.count {
+                self = .bridge(String(modelName.dropFirst(Self.bridgePrefix.count)))
+            } else if !modelName.hasPrefix(Self.bridgePrefix), modelName.hasPrefix(Self.hubPrefix),
+                      let split = modelName.dropFirst(Self.hubPrefix.count).range(of: "__"),
+                      split.lowerBound > modelName.index(modelName.startIndex, offsetBy: Self.hubPrefix.count),
+                      split.upperBound < modelName.endIndex {
+                self = .hub(modelName)
+            } else {
+                return nil
+            }
         }
     }
 
@@ -41,6 +51,7 @@ public enum NativeToolKind: Sendable, Hashable {
         case .grep: "grep"
         case .shellExec: "shell_exec"
         case .bridge(let name): Self.bridgePrefix + name
+        case .hub(let name): name
         }
     }
 
@@ -53,14 +64,14 @@ public enum NativeToolKind: Sendable, Hashable {
         case .glob: "Glob"
         case .grep: "Grep"
         case .shellExec: "Bash"
-        case .bridge: modelName
+        case .bridge, .hub: modelName
         }
     }
 
     public var isReadOnly: Bool {
         switch self {
         case .readFile, .glob, .grep: true
-        case .editFile, .writeFile, .deleteFile, .shellExec, .bridge: false
+        case .editFile, .writeFile, .deleteFile, .shellExec, .bridge, .hub: false
         }
     }
 

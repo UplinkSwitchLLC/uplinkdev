@@ -44,6 +44,7 @@ public actor ACPRunner: SessionRunner {
     private var wasEvicted = false
     private var trouble = PersistenceTrouble()
     private let bridge: BridgeAttachment?
+    private let mcpServers: [MCPServerLaunch]
     private let account: AgentAccountHome?
     private let gitHub: GitHubLogin
 
@@ -57,8 +58,10 @@ public actor ACPRunner: SessionRunner {
         account: AgentAccountHome? = nil,
         gitHub: GitHubLogin = .thisMac,
         gateway: GatewayLaunch? = nil,
+        mcpServers: [MCPServerLaunch] = [],
         makeClient: @escaping @Sendable (ACPClient.Configuration) -> ACPClient = ACPRunner.spawn
     ) {
+        self.mcpServers = mcpServers
         self.gateway = gateway
         self.dialect = dialect
         self.speaking = dialect
@@ -301,7 +304,12 @@ public actor ACPRunner: SessionRunner {
         if let acpSessionID { return acpSessionID }
 
         announcesRole = true
-        let servers = BridgeRegistration.acpServers(bridge)
+        let injected = MCPInjection.acp(bridge: bridge, servers: mcpServers, capabilities: await client.agentCapabilities())
+        let agent = dialect.kind.rawValue
+        for skip in injected.skipped {
+            Self.log.info("\(agent, privacy: .public) is not given \(skip.server, privacy: .public): \(skip.reason, privacy: .public)")
+        }
+        let servers = injected.servers
         let stored = session.agentSessionID ?? ""
         let opened: ACPSession
         if stored.isEmpty {

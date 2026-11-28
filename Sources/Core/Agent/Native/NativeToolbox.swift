@@ -5,6 +5,7 @@ public struct NativeToolbox: Sendable {
     public let environment: [String: String]
     public let bridge: NativeMCPClient?
     public let bridgeTools: [NativeMCPClient.Tool]
+    public let hubTools: [NativeHubTool]
     public let makeShellProcess: @Sendable (AgentLaunch) -> any AgentProcessing
     public let searchBackend: NativeSearchTools.Backend?
 
@@ -13,6 +14,7 @@ public struct NativeToolbox: Sendable {
         environment: [String: String] = [:],
         bridge: NativeMCPClient? = nil,
         bridgeTools: [NativeMCPClient.Tool] = [],
+        hubTools: [NativeHubTool] = [],
         makeShellProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = NativeShellTool.spawn,
         searchBackend: NativeSearchTools.Backend? = nil
     ) {
@@ -20,12 +22,13 @@ public struct NativeToolbox: Sendable {
         self.environment = environment
         self.bridge = bridge
         self.bridgeTools = bridgeTools
+        self.hubTools = hubTools
         self.makeShellProcess = makeShellProcess
         self.searchBackend = searchBackend
     }
 
     public var definitions: [GatewayTool] {
-        NativeToolKind.builtInDefinitions + bridgeTools.map(\.definition)
+        NativeToolKind.builtInDefinitions + bridgeTools.map(\.definition) + hubTools.map(\.definition)
     }
 
     public func transcriptInput(for call: NativeToolCall) -> JSONValue {
@@ -79,7 +82,7 @@ public struct NativeToolbox: Sendable {
                 "command": input["command"],
                 "timeout": seconds.map { .integer($0 * 1_000) },
             ])
-        case .bridge?, nil:
+        case .bridge?, .hub?, nil:
             return input
         }
     }
@@ -105,6 +108,11 @@ public struct NativeToolbox: Sendable {
                     return .failure(NativeToolPolicy.unknownTool)
                 }
                 return try await bridge.call(name, arguments: call.gatewayInput)
+            case .hub(let name):
+                guard let hub = hubTools.first(where: { $0.modelName == name }) else {
+                    return .failure(NativeToolPolicy.unknownTool)
+                }
+                return try await hub.connection.call(hub.tool.name, arguments: call.gatewayInput)
             }
         } catch is CancellationError {
             return NativeToolOutcome(text: NativeToolOutcome.cancelledText, isError: true, refusal: .stopped)

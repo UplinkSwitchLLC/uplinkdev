@@ -1301,9 +1301,10 @@ final class TranscriptModel {
         let orchestrates = await readOrchestratorRole(from: store)
         let gitHub = await store.gitHubLogin(for: scope)
         let usesChrome = await ClaudeChrome.launches(in: store, orchestrates: orchestrates)
+        let mcpServers = await MCPHub.launches(for: session.workspaceID, in: store)
         let fingerprint = AgentRunnerFingerprint(
             session: session, account: account, orchestrates: orchestrates, segment: seat.segmentID, gitHub: gitHub,
-            usesChrome: usesChrome
+            usesChrome: usesChrome, mcpServers: mcpServers
         )
         let setup = AgentRunnerSetup.decide(
             gate: AgentDeliveryGate.decide(
@@ -1368,12 +1369,13 @@ final class TranscriptModel {
             account: account,
             gitHub: gitHub,
             usesChrome: usesChrome,
-            gateway: GatewayModel.shared.service?.launch(for: session)
+            gateway: GatewayModel.shared.service?.launch(for: session),
+            mcpServers: mcpServers
         )
         self.runner = runner
         runnerFingerprint = AgentRunnerFingerprint(
             session: session, account: account, orchestrates: orchestrates, segment: seat.segmentID, gitHub: gitHub,
-            usesChrome: usesChrome
+            usesChrome: usesChrome, mcpServers: mcpServers
         )
         startIdleEviction()
         startPump(on: runner)
@@ -1705,7 +1707,8 @@ final class TranscriptModel {
         account: AgentAccountHome? = nil,
         gitHub: GitHubLogin = .thisMac,
         usesChrome: Bool = false,
-        gateway: GatewayLaunch? = nil
+        gateway: GatewayLaunch? = nil,
+        mcpServers: [MCPServerLaunch] = []
     ) -> any SessionRunner {
         switch session.agentKind {
         case .codex:
@@ -1717,7 +1720,8 @@ final class TranscriptModel {
                 bridge: bridge?.attachment,
                 account: account,
                 gitHub: gitHub,
-                gateway: gateway
+                gateway: gateway,
+                mcpServers: mcpServers
             )
         case .grok, .antigravity, .kilo, .openCode, .custom:
             return ACPRunner(
@@ -1731,17 +1735,18 @@ final class TranscriptModel {
                 gitHub: gitHub,
                 gateway: gateway ?? CustomAgentModel.gatewaySession(session).flatMap {
                     GatewayModel.shared.service?.launch(for: $0)
-                }
+                },
+                mcpServers: mcpServers
             )
         case .pi:
             return PiRunner(
                 workspacePath: workspacePath, session: session, store: store, segmentID: segmentID,
-                bridge: bridge, gitHub: gitHub, gateway: gateway
+                bridge: bridge, gitHub: gitHub, gateway: gateway, mcpServers: mcpServers
             )
         case .native:
             return NativeAgentRunner(
                 workspacePath: workspacePath, session: session, store: store, segmentID: segmentID,
-                bridge: bridge, gitHub: gitHub, gateway: gateway
+                bridge: bridge, gitHub: gitHub, gateway: gateway, mcpServers: mcpServers
             )
         case .claudeCode, .cursor:
             return AgentRunner(
@@ -1750,6 +1755,8 @@ final class TranscriptModel {
                 store: store,
                 segmentID: segmentID,
                 mcpConfigPath: bridge?.mcpConfigPath,
+                bridge: bridge?.attachment,
+                mcpServers: mcpServers,
                 account: account,
                 gitHub: gitHub,
                 usesChrome: usesChrome,

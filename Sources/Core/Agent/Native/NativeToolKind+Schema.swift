@@ -95,7 +95,7 @@ extension NativeToolKind {
                     ("timeout_seconds", Self.number("How long to let it run before stopping it.")),
                 ], required: ["command"])
             )
-        case .bridge:
+        case .bridge, .hub:
             nil
         }
     }

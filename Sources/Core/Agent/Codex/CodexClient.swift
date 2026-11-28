@@ -12,6 +12,7 @@ public actor CodexClient {
         public var bridge: BridgeAttachment?
         public var contextWindow: Int
         public var gateway: GatewayLaunch?
+        public var mcpServers: [MCPServerLaunch]
 
         public init(
             executable: String = CodexClient.executable,
@@ -22,7 +23,8 @@ public actor CodexClient {
             environment: [String: String] = Shell.environment(),
             bridge: BridgeAttachment? = nil,
             contextWindow: Int = CodexContextWindow.modelDefault,
-            gateway: GatewayLaunch? = nil
+            gateway: GatewayLaunch? = nil,
+            mcpServers: [MCPServerLaunch] = []
         ) {
             self.executable = executable
             self.cwd = cwd
@@ -33,6 +35,7 @@ public actor CodexClient {
             self.bridge = bridge
             self.contextWindow = contextWindow
             self.gateway = gateway
+            self.mcpServers = mcpServers
         }
     }
 
@@ -45,6 +48,8 @@ public actor CodexClient {
         if let bridge = configuration.bridge {
             arguments += BridgeRegistration.codexArguments(bridge)
         }
+        let hub = MCPInjection.codex(servers: configuration.mcpServers)
+        arguments += hub.arguments
         arguments += CodexContextWindow.overrides(for: configuration.contextWindow)
         arguments += configuration.gateway?.codexArguments ?? []
         return AgentLaunch(
@@ -53,6 +58,7 @@ public actor CodexClient {
             cwd: configuration.cwd,
             environment: AgentAccountEnvironment.apply(launching: .codex, as: configuration.account, to: configuration.environment)
                 .merging(configuration.gateway?.codexEnvironment ?? [:]) { _, ours in ours }
+                .merging(hub.environment) { _, ours in ours }
         )
     }
 

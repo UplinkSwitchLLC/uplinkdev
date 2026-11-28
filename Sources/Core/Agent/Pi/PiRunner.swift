@@ -31,6 +31,8 @@ public actor PiRunner: SessionRunner {
     private let segment: RunnerSegment
     private var lastContextWindow: Int?
     private let gateway: GatewayLaunch?
+    private let bridge: BridgeAttachment?
+    private let mcpServers: [MCPServerLaunch]
     private let gitHub: GitHubLogin
 
     private let connection = PiConnection()
@@ -51,6 +53,7 @@ public actor PiRunner: SessionRunner {
         bridge: BridgeHandle? = nil,
         gitHub: GitHubLogin = .thisMac,
         gateway: GatewayLaunch? = nil,
+        mcpServers: [MCPServerLaunch] = [],
         scratchBase: String = NSTemporaryDirectory(),
         makeClient: @escaping @Sendable (PiClient.Configuration) -> PiClient = PiRunner.spawn
     ) {
@@ -59,6 +62,8 @@ public actor PiRunner: SessionRunner {
         self.session = session
         self.store = store
         self.gateway = gateway
+        self.bridge = bridge?.attachment
+        self.mcpServers = mcpServers
         self.gitHub = gitHub
         self.scratchBase = scratchBase
         self.makeClient = makeClient
@@ -319,9 +324,12 @@ public actor PiRunner: SessionRunner {
             thinking: gateway == nil ? session.effort : "",
             resume: session.agentSessionID
         )
-        if let gateway {
-            configuration.extensions = [try PiGatewayExtension.write(for: gateway, sessionID: session.id, in: scratchBase)]
-            configuration.extraEnvironment = PiGatewayExtension.environment(for: gateway)
+        if let built = PiSessionExtension.build(gateway: gateway, bridge: bridge, servers: mcpServers) {
+            for skip in built.skipped {
+                Self.log.info("Pi is not given \(skip.server, privacy: .public): \(skip.reason, privacy: .public)")
+            }
+            configuration.extensions = [try built.write(sessionID: session.id, in: scratchBase)]
+            configuration.extraEnvironment = built.environment
         }
         let requested = session.agentSessionID
         do {
