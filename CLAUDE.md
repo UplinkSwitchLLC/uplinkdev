@@ -301,6 +301,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     System/         this Mac: the shell, notifications, updates, other applications
     Support/        small things with no subject of their own
     ComputerUse/    an agent seeing and acting in another app's window: the switch, the policy, the tools
+    VisualCheck/    before and after pictures of a page or a window, their comparison, and the report for a description
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,

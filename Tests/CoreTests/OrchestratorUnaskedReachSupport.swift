@@ -194,6 +194,12 @@ extension OrchestratorUnaskedReachTests {
             ComputerTypeTool(ComputerUseControl()) { _, _ in .refused("") },
             ComputerKeyTool(ComputerUseControl()) { _, _ in .refused("") },
             ComputerScrollTool(ComputerUseControl()) { _, _ in .refused("") },
+            VisualCheckCaptureTool(
+                VisualCheckShelf(),
+                VisualCheckCamera(browser: { _, _ in .refused("") }, control: ComputerUseControl()) { _, _ in .refused("") }
+            ),
+            VisualCheckListTool(VisualCheckShelf()),
+            VisualCheckCompareTool(VisualCheckShelf()),
         ]
     }
 }

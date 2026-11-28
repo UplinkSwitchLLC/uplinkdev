@@ -30,6 +30,7 @@ struct UplinkDevApp: App {
         if CanvasEditorProbe.isRequested { CanvasEditorProbe.runAndExit() }
         if GatewayProbe.isRequested { GatewayProbe.runAndExit() }
         if ComputerUseProbe.isRequested { ComputerUseProbe.runAndExit() }
+        if VisualCheckProbe.isRequested { VisualCheckProbe.runAndExit() }
         #endif
         if BrowserViewportDemo.isRequested { BrowserViewportDemo.schedule() }
         CrashReportingService.shared.start()

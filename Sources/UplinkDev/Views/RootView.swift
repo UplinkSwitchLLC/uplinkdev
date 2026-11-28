@@ -126,6 +126,7 @@ struct RootView: View {
                 ProfileSheet(request: request, profiles: app.profiles, source: app.accountChoices.accounts.source(of:))
             }
             .modifier(ComputerUseSheetHost())
+            .modifier(VisualCheckHost())
             .confirmationDialog(
                 "Archive this workspace?",
                 isPresented: $app.pendingArchive.isPresent(),

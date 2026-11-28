@@ -442,6 +442,9 @@ places: the listing, the dispatch and the gate.
 | `computer_type` | Type into the focused element, refused for a password field | ✓ | |
 | `computer_key` | Press one key or chord, from a set that refuses quitting, Spotlight, app switching and display pictures | ✓ | |
 | `computer_scroll` | Scroll inside the window by lines | ✓ | |
+| `visual_check_capture` | Take the before or after picture of a named visual check: a page in the browser pane open to agents (pointed at the address and photographed as `browser_go` and `browser_screenshot` would, under the same access rule) or a native window by its title through computer use (under its switch, allow list and deny list, refused with its sentences when off). Kept in the worktree's git-ignored scratch folder with the commit and uncommitted state; the answer gives the path. See `docs/VISUAL-CHECKS.md` | ✓ | |
+| `visual_check_list` | The calling workspace's own visual checks, each with its subject and its pictures' paths, sizes, times and commits | ✓ | |
+| `visual_check_compare` | Compare a check's two pictures pixel by pixel: unchanged, how much changed and where, or a change of size, with the diff picture as an image. Says which side is missing when one is | ✓ | |
 
 **A workspace another agent started gets the same column as any other.** The one tool it holds and
 cannot use is `workspace_start`: it is listed, because no role hides it any more, and the handler

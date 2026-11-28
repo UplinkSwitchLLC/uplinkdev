@@ -127,7 +127,7 @@ enum ComputerUseRun {
         }
     }
 
-    private static func reachable(
+    static func reachable(
         as identity: BridgeIdentity, tool: String, kind: ComputerUseCommand.Kind,
         store: Store, control: ComputerUseControl, drive: @escaping ComputerUseCommanding
     ) async -> Result<([ComputerUseWindow], Int), PaneRefusal> {

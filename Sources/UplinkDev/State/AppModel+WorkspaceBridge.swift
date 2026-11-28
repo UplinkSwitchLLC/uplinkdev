@@ -128,6 +128,9 @@ extension AppModel {
             ComputerTypeTool(computer, desk),
             ComputerKeyTool(computer, desk),
             ComputerScrollTool(computer, desk),
+            VisualCheckCaptureTool(VisualCheckModel.shared.shelf, visualCheckCameraForBridge()),
+            VisualCheckListTool(VisualCheckModel.shared.shelf),
+            VisualCheckCompareTool(VisualCheckModel.shared.shelf),
         ])
     }
 

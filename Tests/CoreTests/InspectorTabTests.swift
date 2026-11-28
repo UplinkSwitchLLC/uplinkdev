@@ -55,7 +55,7 @@ struct InspectorTabTests {
     func selectionSurvives(_ tab: InspectorTab) {
         let open = pullRequest(checks: .failing, summary: "1 required check failed")
         #expect(InspectorTab.resolve(tab, available: InspectorTab.available(
-            for: open, hasTasks: true, hasSideConversation: true, hasGatewayTraffic: true
+            for: open, hasTasks: true, hasSideConversation: true, hasGatewayTraffic: true, hasVisualChecks: true
         )) == tab)
     }
 
