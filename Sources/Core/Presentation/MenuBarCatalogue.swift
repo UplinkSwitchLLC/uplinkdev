@@ -101,6 +101,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.sendFeedback, in: .help, "Send Feedback…", key: .init("f", .command, .option)),
         MenuBarItem(.submitPrompt, in: .help, "Submit a Prompt…"),
         MenuBarItem(.handOffChat, in: .workspace, "Hand Off to Another Harness…", availability: .sometimes),
+        MenuBarItem(.fleet, in: .view, "Fleet", key: .init("l", .command, .option)),
     ]
 }
 
@@ -188,6 +189,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     case sendFeedback
     case submitPrompt
     case handOffChat
+    case fleet
 }
 
 public struct MenuBarItem: Equatable, Sendable, Identifiable {

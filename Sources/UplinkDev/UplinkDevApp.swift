@@ -21,6 +21,7 @@ struct UplinkDevApp: App {
         if MergeConfirmationProbe.isRequested { MergeConfirmationProbe.runAndExit() }
         if HandoffProbe.isRequested { HandoffProbe.runAndExit() }
         if ReviewLoopProbe.isRequested { ReviewLoopProbe.runAndExit() }
+        if FleetProbe.isRequested { FleetProbe.runAndExit() }
         if OrchestratorSidebarProbe.isRequested { OrchestratorSidebarProbe.runAndExit() }
         if RepoOrchestratorProbe.isRequested { RepoOrchestratorProbe.runAndExit() }
         if UpdateAlertProbe.isRequested { UpdateAlertProbe.runAndExit() }
@@ -143,5 +144,7 @@ struct UplinkDevApp: App {
         OceansWindow(model: model)
 
         SpendScreenWindow(model: model)
+
+        FleetWindow(model: model)
     }
 }

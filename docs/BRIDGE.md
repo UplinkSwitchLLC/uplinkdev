@@ -440,6 +440,9 @@ places: the listing, the dispatch and the gate.
 | `review_start` | Start a cross-model review loop on a worker's diff: a reviewer of another model in a workspace of its own, findings sent back to the worker as review comments until a round is clean or the cap is reached | ✓ | ✓ |
 | `review_status` | Where a review loop stands: state, round, both agents and their cost, the last round's findings as JSON | ✓ | ✓ |
 | `review_stop` | Stop a review loop the caller started | ✓ | ✓ |
+| `queue_add` | Add a task to the overnight queue: project, prompt, preset or harness, base branch, dependencies, a verification command, retries, a review pass and, for the owner alone, a draft pull request. From a workspace only an orchestrator may call it, capped by `ChildPermissionCeiling`. See `docs/QUEUE.md` | ✓ | ✓ |
+| `queue_list` | The queue's tasks with state, attempts, verification, cost and pull request; a workspace sees only the tasks it added | ✓ | ✓ |
+| `queue_cancel` | Cancel a queued task; a running agent is stopped and its dependants are blocked. A workspace may cancel only what it added | ✓ | ✓ |
 
 **A workspace another agent started gets the same column as any other.** The one tool it holds and
 cannot use is `workspace_start`: it is listed, because no role hides it any more, and the handler
@@ -1387,6 +1390,18 @@ is archived by the window's own paths; `ReviewPass` in the core holds every deci
 store changes. Its records live under the settings keys `orchestration.review.<id>`, written from
 `Sources/Core/Orchestration`, never from a file that serves a tool.
 
+`workspace_run` from a workspace caller also asks whether that caller's harness would have shown the
+owner a card for it (`WorkspaceRunConsent`, from `AgentKind.asksBeforeBridgeTools`). Claude Code,
+Antigravity and the built-in agent raise a permission request for a bridge tool, so the existing
+approval stands. Codex, Grok, OpenCode, Kilo, Pi, Cursor and custom agents do not, so for them the run
+is refused unless the caller's chat already runs commands unasked: its mode is Bypass permissions, or
+it is an orchestrator whose project has Run commands without asking on. `docs/QUEUE.md` has how each
+was determined.
+
+The queue tools follow the same split: `queue_add`, `queue_list` and `queue_cancel` are app-side
+handlers over the `QueueRunner` the Fleet model starts, and every write goes through the runner into
+`Sources/Core/Queue`, never from the tool's own file.
+
 ## 5. Which questions UplinkDev answers for itself
 
 **A bridge call raises a permission question like any other tool call.** Measured: on claude
@@ -1402,7 +1417,7 @@ So `BridgeToolApproval` names the tools UplinkDev answers for itself:
 
 | Self-approved | Not |
 | --- | --- |
-| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop` | everything else |
+| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel` | everything else |
 
 It is a list rather than "anything with our prefix", so a tool added later is opted in by somebody
 thinking about it rather than by inheriting a decision made before it existed.
@@ -1570,6 +1585,8 @@ UplinkDev deciding to publish, which is the one decision it has never had.**
 are the polling call of a lead with nobody watching it. `review_stop` is on it because stopping a loop
 only saves money and sends nothing more to either agent. `workspace_run` is not: it executes code in a
 worktree, so it asks like a shell command. `review_start` is not: it starts an agent and spends money.
+`queue_list` and `queue_cancel` are on it for the reasons `review_status` and `review_stop` are;
+`queue_add` is not, because the task it adds will start an agent and spend money.
 
 A self-approved ask still leaves a settled row in the transcript, saying what happened and who let
 it through. "Allowed automatically" with no reason is the thing that makes people distrust an app's

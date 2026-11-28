@@ -97,12 +97,15 @@ final class ClaudeAccountPoolModel {
         on account: AgentAccountID,
         resolution: AgentAccountResolution,
         quotas: [AgentQuota],
-        store: Store?
+        store: Store?,
+        unattended: Bool = false
     ) async -> ClaudeAccountPool.Move {
         await refreshActivity(store: store)
         let now = Date()
         let homes = pool.memberHomes(of: resolution.holder, among: resolution.standings)
-        return pool.decideMove(after: ClaudeAccountPool.Stop(
+        var deciding = pool
+        deciding.rotation = QueueLimit.rotation(pool.rotation, isQueuedTask: unattended, movesOnLimit: unattended)
+        return deciding.decideMove(after: ClaudeAccountPool.Stop(
             cause: cause,
             session: session,
             account: account,

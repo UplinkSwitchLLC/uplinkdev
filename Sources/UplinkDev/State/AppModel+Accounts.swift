@@ -213,7 +213,8 @@ extension AppModel {
         )
         guard cause == .usageLimit, let account, let resolution = try? await accounts(in: scope) else { return .nothing }
         let move = await claudeAccountPool.move(
-            after: .usageLimit, of: session, on: account, resolution: resolution, quotas: storedQuotas, store: store
+            after: .usageLimit, of: session, on: account, resolution: resolution, quotas: storedQuotas, store: store,
+            unattended: await FleetModel.shared.movesOnLimit(for: session.workspaceID)
         )
         if let sentence = move.sentence {
             notice = Notice(message: sentence, tone: move.target == nil ? .warning : .information)

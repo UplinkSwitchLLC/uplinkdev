@@ -11,7 +11,9 @@ struct AgentActivityReporter: ViewModifier {
     func body(content: Content) -> some View {
         SystemDefaults.registerOnce()
 
-        let running = app.runningAgentCount
+        let running = SleepPrevention.reasons(
+            runningAgents: app.runningAgentCount, queueIsWorking: FleetModel.shared.isWorking
+        )
         let unread = DockBadge.unreadCount(in: app.workspaces, isRunning: app.isRunning)
         let waiting = app.waitingCount
 

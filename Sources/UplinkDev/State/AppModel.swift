@@ -279,6 +279,7 @@ final class AppModel {
             restoreLastSelection()
             isLoaded = true
             ReviewPassModel.shared.start(app: self, store: store)
+            FleetModel.shared.start(app: self, store: store)
             let blocking = Int(Date().timeIntervalSince(began) * 1000)
             Log.launch.info("window usable after \(blocking, privacy: .public)ms")
             Log.launchStep("loaded")

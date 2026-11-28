@@ -94,8 +94,9 @@ Another workspace's answer is fenced as untrusted content. Cost: git reads and o
 
 `{workspace?, command, timeout_seconds?}`. Both roles. Never self-approved: it executes code, so it asks
 the owner like a shell command unless they granted it. Codex raises no approval request for an MCP
-tool call, so a Codex lead runs it without asking; that is the same for every tool off the
-self-approved list.
+tool call, so from a Codex lead, or any harness that does not ask before a bridge tool, it is refused
+unless that chat already runs commands unasked (Bypass permissions, or an orchestrator allowed to). See
+`WorkspaceRunConsent` and `docs/QUEUE.md`.
 
 | Caller | Target | Answer |
 | --- | --- | --- |
@@ -246,6 +247,14 @@ findings and Stop. `ReviewLoopSummary` holds every line of it.
 - Reviews: 10 rounds at most; one unreadable reply is asked again once per round.
 - An Ask chat may start a review, but the end report goes only to a chat inside a workspace; the owner's
   client and Ask chats read `review_status` instead.
+
+## The queue does this for you
+
+`queue_add` puts a task in UplinkDev's own overnight queue, which does everything below without a lead
+sitting on it: start, wait, verify, retry with the failing output, review, verify again, and open a
+draft when the task asks. `queue_list` follows it and `queue_cancel` stops it. A project's orchestrator
+may add tasks, each capped by its own permission mode; a draft pull request is the owner's to ask for.
+`docs/QUEUE.md` is the whole of it.
 
 ## For a queue that runs tasks unattended
 

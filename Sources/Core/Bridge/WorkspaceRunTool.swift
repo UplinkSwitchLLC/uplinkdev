@@ -29,7 +29,9 @@ public struct WorkspaceRunTool: BridgeToolHandling {
             interrupted and is not told.
 
             It executes code, so it asks the owner first unless they have allowed it, exactly as \
-            a shell command would. It is refused on a workspace you did not start, and a \
+            a shell command would. From a harness that runs bridge tools without asking, it is \
+            refused unless your chat already runs commands unasked (Bypass permissions, or an \
+            orchestrator allowed to). It is refused on a workspace you did not start, and a \
             project's orchestrator may not run it in its own worktree. Do not use it to change \
             the work: it is for reading results.
             """,
@@ -80,6 +82,9 @@ public struct WorkspaceRunTool: BridgeToolHandling {
                 return .failure("This workspace is no longer in UplinkDev's database.")
             }
             if case .refused(let sentence) = WorkspaceChildAuthority.decide(.run, by: caller, on: workspace) {
+                return .failure(sentence)
+            }
+            if case .refused(let sentence) = try await WorkspaceRunConsent.verdict(for: identity, store: store) {
                 return .failure(sentence)
             }
             guard FileManager.default.fileExists(atPath: workspace.path) else {

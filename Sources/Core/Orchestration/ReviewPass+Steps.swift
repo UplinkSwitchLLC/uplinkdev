@@ -1,14 +1,7 @@
 import Foundation
 
 extension ReviewPass {
-    enum Rest: Equatable {
-        case busy
-        case atRest
-        case failed(String)
-        case stoppedByOwner
-        case gone
-        case messageCancelled
-    }
+    typealias Rest = ChatRest
 
     static let archiveAttempts = 3
 
@@ -17,7 +10,7 @@ extension ReviewPass {
         case .waitingForWorker(let round):
             guard let chat = record.worker.sessionID else { return .workerFailed("the worker has no chat") }
             switch await rest(of: chat, after: record.waitingAfterSeq, delivery: record.delivery, needsResult: round > 0) {
-            case .busy: return nil
+            case .busy, .waitingOnOwner: return nil
             case .atRest: return round == 0 ? .reviewRequested : .workerFinished
             case .failed(let reason): return .workerFailed(reason)
             case .stoppedByOwner: return .workerFailed("the owner stopped the worker")
@@ -29,7 +22,7 @@ extension ReviewPass {
                 return record.reviewer.workspaceID == nil ? .reviewerFailed("the reviewer was never started") : nil
             }
             switch await rest(of: chat, after: record.waitingAfterSeq, delivery: record.delivery, needsResult: true) {
-            case .busy: return nil
+            case .busy, .waitingOnOwner: return nil
             case .atRest: return .reviewerReplied(await verdict(for: record, chat: chat))
             case .failed(let reason): return .reviewerFailed(reason)
             case .stoppedByOwner: return .reviewerFailed("the owner stopped the reviewer")
@@ -56,37 +49,7 @@ extension ReviewPass {
     }
 
     func rest(of chatID: SessionID, after marker: Int?, delivery: DeliveryID?, needsResult: Bool) async -> Rest {
-        do {
-            guard let chat = try await store.session(id: chatID), chat.archivedAt == nil,
-                  let workspaceID = chat.workspaceID,
-                  let workspace = try await store.workspace(id: workspaceID), workspace.state != .archived
-            else { return .gone }
-            if workspace.setupState == .running { return .busy }
-            if !Delivery.messages(in: try await store.pendingDeliveries(sessionID: chatID)).isEmpty { return .busy }
-            if chat.state == .running || chat.state == .waiting { return .busy }
-            guard needsResult else { return .atRest }
-            let ended = try await store.latestMessage(sessionID: chatID, kind: .result)
-                .flatMap { $0.seq > (marker ?? -1) ? $0 : nil }
-            guard let ended else {
-                if let delivery {
-                    guard let sent = try await store.delivery(id: delivery) else { return .messageCancelled }
-                    if sent.state != .accepted { return .busy }
-                }
-                switch chat.state {
-                case .failed: return .failed("its turn failed before it finished")
-                case .cancelled: return .stoppedByOwner
-                case .idle, .running, .waiting: return .busy
-                }
-            }
-            if chat.state == .cancelled { return .stoppedByOwner }
-            guard case .result(let result)? = AgentEvent.decode(line: String(decoding: ended.payload, as: UTF8.self)),
-                  result.isError || chat.state == .failed
-            else { return .atRest }
-            let summary = result.summary.trimmingCharacters(in: .whitespacesAndNewlines)
-            return .failed(summary.isEmpty ? result.subtype : String(summary.prefix(WorkspaceDoneNotice.maximumExcerpt)))
-        } catch {
-            return .busy
-        }
+        await ChatRest.read(chatID, after: marker, delivery: delivery, needsResult: needsResult, store: store)
     }
 
     func verdict(for record: ReviewLoopRecord, chat: SessionID) async -> ReviewVerdict {
@@ -218,7 +181,7 @@ extension ReviewPass {
         }
         guard record.archiveAttempts < Self.archiveAttempts else { return }
         if let chat = record.reviewer.sessionID,
-           await rest(of: chat, after: nil, delivery: nil, needsResult: false) == .busy { return }
+           await rest(of: chat, after: nil, delivery: nil, needsResult: false).isBusy { return }
         record.archiveAttempts += 1
         let trouble = await seam.archive(reviewerID)
         record.archiveTrouble = trouble

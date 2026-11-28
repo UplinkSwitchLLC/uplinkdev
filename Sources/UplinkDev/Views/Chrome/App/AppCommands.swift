@@ -278,6 +278,10 @@ struct AppCommands: Commands {
                 model.selection = .ask
             }
             .disabled(model.selection == .ask)
+
+            MenuCommand(.fleet) {
+                openWindow(id: FleetWindow.id)
+            }
         }
 
         CommandGroup(after: .sidebar) {

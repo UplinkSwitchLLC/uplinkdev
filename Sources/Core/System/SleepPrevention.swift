@@ -16,4 +16,8 @@ public enum SleepPrevention {
     public static func preventsSleep(isEnabled: Bool, runningCount: Int) -> Bool {
         isEnabled && runningCount > 0
     }
+
+    public static func reasons(runningAgents: Int, queueIsWorking: Bool) -> Int {
+        runningAgents + (queueIsWorking ? 1 : 0)
+    }
 }

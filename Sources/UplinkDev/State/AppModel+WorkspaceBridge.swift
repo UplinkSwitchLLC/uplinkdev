@@ -122,7 +122,14 @@ extension AppModel {
             ReviewStartTool(pass: Self.reviewPass),
             ReviewStatusTool(pass: Self.reviewPass),
             ReviewStopTool(pass: Self.reviewPass),
+            QueueAddTool(runner: Self.queueRunner),
+            QueueListTool(runner: Self.queueRunner),
+            QueueCancelTool(runner: Self.queueRunner),
         ])
+    }
+
+    nonisolated static let queueRunner: QueueRunnerReaching = {
+        await MainActor.run { FleetModel.shared.runner }
     }
 
     nonisolated static let reviewPass: ReviewPassReaching = {

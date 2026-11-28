@@ -147,6 +147,16 @@ final class NotificationService {
         }
     }
 
+    func queued(_ notice: QueueNotice, workspace: Workspace) {
+        submit(NotificationDraft(
+            event: notice.event,
+            workspaceID: workspace.id,
+            sessionID: notice.sessionID,
+            workspaceName: workspace.name,
+            detail: "\(notice.title): \(notice.sentence)"
+        ))
+    }
+
     func setupFailed(workspace: Workspace) {
         submit(NotificationDraft(
             event: .setupFailed,
