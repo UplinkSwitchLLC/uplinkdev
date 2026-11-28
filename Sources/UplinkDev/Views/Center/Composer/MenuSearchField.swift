@@ -11,12 +11,17 @@ struct MenuSearchField: NSViewRepresentable {
     var onBacktab: (@MainActor () -> Bool)?
     var onDeleteEmpty: (@MainActor () -> Bool)?
     var onRight: (@MainActor (Bool) -> Bool)?
+    var onOptionReturn: (@MainActor () -> Bool)?
+    var onCommandDigit: (@MainActor (Int) -> Bool)?
     var selectAllToken = 0
 
     func makeNSView(context: Context) -> NSTextField {
         let field = MenuSearchFieldView()
         field.onCommandReturn = { [weak coordinator = context.coordinator] in
             coordinator?.onKey(.commandReturn) ?? false
+        }
+        field.onCommandDigit = { [weak coordinator = context.coordinator] digit in
+            coordinator?.onCommandDigit?(digit) ?? false
         }
         field.delegate = context.coordinator
         field.placeholderString = placeholder
@@ -37,6 +42,8 @@ struct MenuSearchField: NSViewRepresentable {
         context.coordinator.onBacktab = onBacktab
         context.coordinator.onDeleteEmpty = onDeleteEmpty
         context.coordinator.onRight = onRight
+        context.coordinator.onOptionReturn = onOptionReturn
+        context.coordinator.onCommandDigit = onCommandDigit
         context.coordinator.text = $text
         if field.placeholderString != placeholder { field.placeholderString = placeholder }
         if field.stringValue != text { field.stringValue = text }
@@ -57,6 +64,8 @@ struct MenuSearchField: NSViewRepresentable {
         var onBacktab: (@MainActor () -> Bool)?
         var onDeleteEmpty: (@MainActor () -> Bool)?
         var onRight: (@MainActor (Bool) -> Bool)?
+        var onOptionReturn: (@MainActor () -> Bool)?
+        var onCommandDigit: (@MainActor (Int) -> Bool)?
         private var selectedToken = 0
         private var didFocus = false
 
@@ -111,6 +120,9 @@ struct MenuSearchField: NSViewRepresentable {
                     && selection.location == (textView.string as NSString).length
                 if onRight(atEnd) { return true }
             }
+            if let onOptionReturn, selector == #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)) {
+                if onOptionReturn() { return true }
+            }
             if let onBacktab, selector == #selector(NSResponder.insertBacktab(_:)) {
                 if onBacktab() { return true }
             }
@@ -134,10 +146,16 @@ struct MenuSearchField: NSViewRepresentable {
 
 final class MenuSearchFieldView: NSTextField {
     var onCommandReturn: (@MainActor () -> Bool)?
+    var onCommandDigit: (@MainActor (Int) -> Bool)?
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             .subtracting([.capsLock, .function, .numericPad])
+        if modifiers == .command, window?.firstResponder === currentEditor(),
+           let digit = event.charactersIgnoringModifiers.flatMap(Int.init), let onCommandDigit,
+           onCommandDigit(digit) {
+            return true
+        }
         guard modifiers == .command,
               let scalar = event.charactersIgnoringModifiers?.unicodeScalars.first,
               Int(scalar.value) == 0x0D,

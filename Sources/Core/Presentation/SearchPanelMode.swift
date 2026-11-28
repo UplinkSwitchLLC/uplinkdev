@@ -4,12 +4,14 @@ public enum SearchPanelMode: Equatable, Sendable {
     case things
     case commands
     case actions(WorkspaceID)
+    case launch
 
     public var pill: String? {
         switch self {
         case .things: nil
         case .commands: "Commands"
         case .actions: "Action"
+        case .launch: "Launch"
         }
     }
 

@@ -10,6 +10,8 @@ public enum SearchPanelKey: Equatable, Sendable {
     case right
     case escape
     case backspaceOnEmpty
+    case optionReturn
+    case commandDigit(Int)
 }
 
 public enum SearchPanelOutcome: Equatable, Sendable {
@@ -22,6 +24,9 @@ public enum SearchPanelOutcome: Equatable, Sendable {
     case close
     case handled
     case ignored
+    case openInPlace
+    case count(Int)
+    case complete
 }
 
 public struct SearchPanelKeyContext: Equatable, Sendable {
@@ -33,6 +38,7 @@ public struct SearchPanelKeyContext: Equatable, Sendable {
     public var scopes: [HomeScope]
     public var canDrill: Bool
     public var caretAtEnd: Bool
+    public var highlightsAPreset: Bool
 
     public init(
         mode: SearchPanelMode = .things,
@@ -42,7 +48,8 @@ public struct SearchPanelKeyContext: Equatable, Sendable {
         scope: HomeScope = .all,
         scopes: [HomeScope] = HomeScope.offered(searching: true),
         canDrill: Bool = false,
-        caretAtEnd: Bool = true
+        caretAtEnd: Bool = true,
+        highlightsAPreset: Bool = false
     ) {
         self.mode = mode
         self.rowCount = rowCount
@@ -52,6 +59,7 @@ public struct SearchPanelKeyContext: Equatable, Sendable {
         self.scopes = scopes
         self.canDrill = canDrill
         self.caretAtEnd = caretAtEnd
+        self.highlightsAPreset = highlightsAPreset
     }
 }
 
@@ -69,6 +77,9 @@ public enum SearchPanelKeys {
                 return .handled
             }
             return index == context.highlighted ? .handled : .move(index)
+
+        case .tab where context.mode == .launch:
+            return .complete
 
         case .tab, .backTab:
             guard context.mode.showsScopes, !context.scopes.isEmpty else { return .ignored }
@@ -88,10 +99,18 @@ public enum SearchPanelKeys {
             return context.canDrill ? .drill : .ignored
 
         case .escape:
-            return context.isQueryEmpty ? .close : .clearQuery
+            return context.isQueryEmpty || context.mode == .launch ? .close : .clearQuery
 
         case .backspaceOnEmpty:
             return context.mode == .things ? .ignored : .leaveMode
+
+        case .optionReturn:
+            guard context.highlighted != nil else { return .handled }
+            return context.highlightsAPreset ? .openInPlace : .open
+
+        case .commandDigit(let digit):
+            guard context.mode == .launch, ModelPreset.counts.contains(digit) else { return .ignored }
+            return .count(digit)
         }
     }
 
@@ -120,6 +139,14 @@ public enum SearchPanelKeys {
             return [
                 SearchPanelFooterKey(open, label: "Run"),
                 SearchPanelFooterKey(MenuShortcut(.delete), label: "Back"),
+                SearchPanelFooterKey(close, label: "Close"),
+            ]
+        case .launch:
+            return [
+                SearchPanelFooterKey(open, label: "Launch"),
+                SearchPanelFooterKey(MenuShortcut(.return, .option), label: "Launch here"),
+                SearchPanelFooterKey(MenuShortcut(.tab), label: "Complete"),
+                SearchPanelFooterKey(MenuShortcut("1", .command), MenuShortcut("8", .command), label: "Count"),
                 SearchPanelFooterKey(close, label: "Close"),
             ]
         }

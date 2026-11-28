@@ -17,6 +17,11 @@ final class SearchPanelModel {
     private(set) var selectAllToken = 0
     private(set) var archived: [Workspace] = []
     var caretAtEnd = true
+    private(set) var launchCount: Int?
+    private(set) var recency = LaunchRecency()
+    private(set) var launchFacts: LaunchFacts?
+    private(set) var launchBase = ComposerControls()
+    @ObservationIgnored private var launchFactsRepo: RepoID?
 
     private init() {}
 
@@ -43,6 +48,19 @@ final class SearchPanelModel {
         }
         self.scope = HomeScope.settle(scope, searching: true)
         Task { archived = await app.archivedWorkspaces() }
+        Task {
+            await ModelPresetLibrary.shared.load(from: app.store)
+            if let store = app.store { recency = await LaunchRecency.load(from: store) }
+            rebuild(app: app)
+        }
+        rebuild(app: app)
+    }
+
+    func openLaunch(app: AppModel) {
+        open(app: app)
+        field.enterLaunch()
+        launchCount = nil
+        app.searchTranscripts("")
         rebuild(app: app)
     }
 
@@ -54,6 +72,7 @@ final class SearchPanelModel {
         scope = .all
         highlighted = nil
         listing = .empty
+        launchCount = nil
         app.searchTranscripts("")
     }
 
@@ -123,7 +142,9 @@ final class SearchPanelModel {
                     scope: scope,
                     profiles: app.profiles,
                     activeProfile: app.activeProfileID,
-                    reach: reach
+                    reach: reach,
+                    presets: recency.ordered(presets),
+                    defaultPreset: presets.defaultID
                 )
         case .commands:
             let sections = SearchPanelCommands.sections(SearchPanelCommands.rank(field.query))
@@ -134,10 +155,100 @@ final class SearchPanelModel {
             )
         case .actions(let id):
             listing = SearchPanelListing(sections: SearchPanelActions.sections(for: subject(id)))
+        case .launch:
+            let sections = SearchPanelLaunch.sections(launchLine(app: app), defaultID: presets.defaultID)
+            listing = SearchPanelListing(sections: sections, isSearching: !field.isEmpty, summary: "")
         }
 
         runnable = MainMenuActions.runnable()
         highlighted = listing.rows.isEmpty ? nil : min(highlighted ?? 0, listing.rows.count - 1)
+        loadLaunchFacts(app: app)
+    }
+
+    private var presets: ModelPresetList { ModelPresetLibrary.shared.list }
+
+    private func launchLine(app: AppModel) -> QuickLaunchLine {
+        QuickLaunchLine.parse(field.query, presets: recency.ordered(presets), repos: app.profileRepos)
+    }
+
+    var highlightedPreset: SearchPanelPresetHit? {
+        guard case .preset(let hit) = listing.row(at: highlighted) else { return nil }
+        return hit
+    }
+
+    func launchProject(for hit: SearchPanelPresetHit, app: AppModel) -> Repo? {
+        hit.project.flatMap { id in app.profileRepos.first { $0.id == id } } ?? app.quickLaunchProject
+    }
+
+    func plan(for hit: SearchPanelPresetHit, app: AppModel) -> LaunchPlan? {
+        guard let repo = launchProject(for: hit, app: app) else { return nil }
+        let facts = launchFactsRepo == repo.id ? launchFacts : nil
+        return LaunchPlan.make(
+            preset: hit.preset, repo: repo, prompt: hit.prompt, count: launchCount ?? hit.count,
+            base: facts == nil ? ComposerControls() : launchBase, facts: facts ?? LaunchFacts()
+        )
+    }
+
+    func launchFooter(app: AppModel) -> QuickLaunchFooter? {
+        if field.mode == .launch, ModelPresetLibrary.shared.isLoaded, presets.presets.isEmpty {
+            return QuickLaunchFooter(problems: [QuickLaunchFooter.noPresets])
+        }
+        guard let hit = highlightedPreset else { return nil }
+        let projectProblem = field.mode == .launch ? launchLine(app: app).projectProblem : nil
+        return QuickLaunchFooter.make(
+            plan: plan(for: hit, app: app), accounts: launchFacts?.accounts ?? LaunchAccountFacts(),
+            projectProblem: projectProblem
+        )
+    }
+
+    func setLaunchCount(_ count: Int, app: AppModel) {
+        launchCount = count
+        rebuild(app: app)
+    }
+
+    func complete(app: AppModel) {
+        let line = launchLine(app: app)
+        guard let completed = SearchPanelLaunch.completion(
+            of: field.query, line: line, highlighted: highlightedPreset?.preset
+        ) else { return }
+        field.replace(with: completed)
+        rebuild(app: app)
+    }
+
+    func launch(_ hit: SearchPanelPresetHit, select: Bool, app: AppModel) {
+        let repoID = launchProject(for: hit, app: app)?.id
+        let ready = launchFactsRepo == repoID && launchFacts != nil
+        let planned = ready ? plan(for: hit, app: app) : nil
+        close(app: app)
+        Task {
+            var plan = planned
+            if plan == nil, let repo = repoID.flatMap({ id in app.profileRepos.first { $0.id == id } }) {
+                let facts = await app.launchFacts(for: repo)
+                let base = (try? await app.resolvedControls(for: repo)) ?? ComposerControls()
+                plan = LaunchPlan.make(
+                    preset: hit.preset, repo: repo, prompt: hit.prompt, count: hit.count, base: base, facts: facts
+                )
+            }
+            guard let plan else { return }
+            guard plan.canStart else {
+                app.alert = AppAlert(title: QuickLaunchFooter.cannotStart, message: plan.problems.joined(separator: "\n"))
+                return
+            }
+            await app.launch(plan, select: select)
+        }
+    }
+
+    private func loadLaunchFacts(app: AppModel) {
+        guard let hit = highlightedPreset, let repo = launchProject(for: hit, app: app),
+              launchFactsRepo != repo.id else { return }
+        launchFactsRepo = repo.id
+        Task {
+            let facts = await app.launchFacts(for: repo)
+            let base = (try? await app.resolvedControls(for: repo)) ?? ComposerControls()
+            guard launchFactsRepo == repo.id else { return }
+            launchFacts = facts
+            launchBase = base
+        }
     }
 
     private func subject(_ id: WorkspaceID) -> WorkspaceMenuSubject {
@@ -187,7 +298,8 @@ final class SearchPanelModel {
             scope: scope,
             scopes: HomeScope.offered(searching: true),
             canDrill: listing.row(at: highlighted)?.drillable != nil,
-            caretAtEnd: caretAtEnd
+            caretAtEnd: caretAtEnd,
+            highlightsAPreset: highlightedPreset != nil
         )
     }
 }

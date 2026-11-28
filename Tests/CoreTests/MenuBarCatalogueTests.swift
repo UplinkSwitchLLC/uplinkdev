@@ -173,6 +173,15 @@ struct MenuBarCatalogueTests {
         }
     }
 
+    @Test("Quick Launch takes Shift-Command-N, and Show Notes moved to Control-Command-N")
+    func quickLaunchKeys() {
+        #expect(MenuBarCatalogue[.quickLaunch].key == MenuShortcut("n", .command, .shift))
+        #expect(MenuBarCatalogue[.quickLaunch].title == "Quick Launch\u{2026}")
+        #expect(MenuBarCatalogue[.quickLaunch].menu == .file)
+        #expect(MenuBarCatalogue[.showNotes].key == MenuShortcut("n", .command, .control))
+        #expect(MenuBarCatalogue[.quickSearch].key == MenuShortcut("k", .command))
+    }
+
     @Test("the splits keep the editor's key rather than the shell's")
     func theSplitsKeepTheirKey() {
         #expect(MenuBarCatalogue[.splitRight].key == MenuShortcut("\\", .command))

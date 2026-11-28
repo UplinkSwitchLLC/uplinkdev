@@ -7,6 +7,10 @@ enum SearchPanelActivation {
     static func open(
         _ row: SearchPanelRow, panel: SearchPanelModel, app: AppModel
     ) {
+        if case .preset(let hit) = row {
+            panel.launch(hit, select: true, app: app)
+            return
+        }
         let mode = panel.field.mode
         panel.close(app: app)
 
@@ -23,6 +27,9 @@ enum SearchPanelActivation {
 
         case .profile(let hit):
             Task { await app.switchProfile(to: hit.profile.id) }
+
+        case .preset:
+            break
         }
     }
 

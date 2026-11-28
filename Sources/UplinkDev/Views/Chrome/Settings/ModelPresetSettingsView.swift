@@ -43,7 +43,7 @@ struct ModelPresetSettingsView: View {
             } header: {
                 Text("Presets")
             } footer: {
-                Text("Shown in the composer's agent settings menu, in this order.")
+                Text("Shown in the composer's agent settings menu and in Quick Launch (\u{21E7}\u{2318}N), in this order.")
                     .settingsFootnote()
             }
 
@@ -103,7 +103,7 @@ struct ModelPresetSettingsView: View {
                 Text(summary(of: preset))
                     .font(Typo.caption)
                     .foregroundStyle(Palette.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
 
             Spacer(minLength: Metrics.spacing)
@@ -164,15 +164,10 @@ struct ModelPresetSettingsView: View {
     }
 
     private func summary(of preset: ModelPreset) -> String {
-        let model = ComposerOption.label(
-            for: preset.model,
-            in: catalog.sections(includingCurrent: preset.model, on: preset.backend).flatMap(\.options)
-        )
-        let effort = ComposerOption.effortLabel(
-            for: preset.effort,
-            in: catalog.efforts(for: preset.backend, model: preset.model, offeringAgentDefault: true)
-        )
-        return "\(model) \u{00B7} \(effort) \u{00B7} \(preset.permissionMode.label(on: preset.backend))"
+        let account = preset.account?.accountID.flatMap { id in
+            LaunchAccountFacts.claudeAccounts(in: app.agentAccounts.standings).first { $0.id == id }?.name
+        }
+        return LaunchPresetLabels.summary(of: preset, accountName: account)
     }
 
     private func newPreset() -> ModelPreset {

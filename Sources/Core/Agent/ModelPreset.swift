@@ -8,6 +8,11 @@ public struct ModelPreset: Identifiable, Codable, Equatable, Sendable {
     public var backend: AgentKind
     public var outputStyle: String
     public var permissionMode: PermissionMode
+    public var account: LaunchAccount?
+    public var mcpServers: [MCPServerID]?
+    public var skills: [String]?
+    public var baseBranch: String?
+    public var count: Int?
 
     public init(
         id: ModelPresetID = .new(),
@@ -16,7 +21,12 @@ public struct ModelPreset: Identifiable, Codable, Equatable, Sendable {
         effort: String,
         backend: AgentKind,
         outputStyle: String = OutputStyle.defaultName,
-        permissionMode: PermissionMode
+        permissionMode: PermissionMode,
+        account: LaunchAccount? = nil,
+        mcpServers: [MCPServerID]? = nil,
+        skills: [String]? = nil,
+        baseBranch: String? = nil,
+        count: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -25,6 +35,11 @@ public struct ModelPreset: Identifiable, Codable, Equatable, Sendable {
         self.backend = backend
         self.outputStyle = outputStyle
         self.permissionMode = permissionMode.nearest(on: backend)
+        self.account = account
+        self.mcpServers = mcpServers
+        self.skills = skills
+        self.baseBranch = baseBranch
+        self.count = count
     }
 
     public init(name: String, controls: ComposerControls) {

@@ -23,6 +23,7 @@ struct ComposerSettingsPicker: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow
     @State private var isOpen = false
+    @State private var editing: ModelPresetDraft?
 
     private var library: ModelPresetLibrary { .shared }
 
@@ -77,6 +78,14 @@ struct ComposerSettingsPicker: View {
             )
             .environment(\.fontScale, 1)
         }
+        .sheet(item: $editing) { draft in
+            ModelPresetEditor(draft: draft) { saved in
+                library.add(saved, in: app.store)
+                editing = nil
+            } onCancel: {
+                editing = nil
+            }
+        }
         .task { await library.load(from: app.store) }
     }
 
@@ -120,8 +129,7 @@ struct ComposerSettingsPicker: View {
     }
 
     private func savePreset(_ name: String) {
-        guard let name = ModelPreset.cleanName(name) else { return }
         isOpen = false
-        library.add(ModelPreset(name: name, controls: controls), in: app.store)
+        editing = ModelPresetDraft(preset: ModelPreset(name: name, controls: controls))
     }
 }

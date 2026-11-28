@@ -33,7 +33,8 @@ extension AppModel {
         resuming: String? = nil,
         id: WorkspaceID = .new(),
         acceptsStaleBase: Bool = true,
-        orchestrates: Bool = false
+        orchestrates: Bool = false,
+        account: AgentAccountID? = nil
     ) async throws -> Workspace {
         guard let manager else { throw AppNotReady.stillStartingUp }
 
@@ -123,7 +124,8 @@ extension AppModel {
             resuming: resuming,
             setupPolicy: .deferred,
             acceptsStaleBase: acceptsStaleBase,
-            orchestrates: orchestrates
+            orchestrates: orchestrates,
+            account: account
         )
 
         let started: StartedWorkspace

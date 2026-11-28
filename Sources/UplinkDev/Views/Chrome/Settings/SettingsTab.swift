@@ -27,7 +27,7 @@ enum SettingsTab: String, CaseIterable, SettingsPage {
         case .notifications: "Notifications"
         case .agents: "Agents"
         case .sessions: "Sessions"
-        case .presets: "Model Presets"
+        case .presets: LaunchPresetEditorWording.pageTitle
         case .permissions: "Permissions"
         case .prompts: "Prompts"
         case .terminal: "Terminal"

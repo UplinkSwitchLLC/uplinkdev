@@ -146,6 +146,11 @@ struct AppCommands: Commands {
             MenuCommand(.startProject) {
                 NotificationCenter.default.post(name: .udNewProject, object: nil)
             }
+
+            MenuCommand(.quickLaunch) {
+                SearchPanelModel.shared.openLaunch(app: model)
+            }
+            .disabled(model.profileRepos.isEmpty)
         }
 
         CommandGroup(replacing: .saveItem) {

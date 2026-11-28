@@ -31,6 +31,7 @@ struct UplinkDevApp: App {
         if GatewayProbe.isRequested { GatewayProbe.runAndExit() }
         if MCPProbe.isRequested { MCPProbe.runAndExit() }
         if SkillsProbe.isRequested { SkillsProbe.runAndExit() }
+        if LauncherProbe.isRequested { LauncherProbe.runAndExit() }
         #endif
         if BrowserViewportDemo.isRequested { BrowserViewportDemo.schedule() }
         CrashReportingService.shared.start()
