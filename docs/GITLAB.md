@@ -184,6 +184,19 @@ carry emails rather than accounts, so it does not vouch for a GitLab branch.
   from this project tracks its source branch.
 - **The bridge.** `workspace_merge` and `workspace_list` read a GitLab workspace's merge request
   through glab.
+- **Feedback.** Send Feedback and Submit a Prompt file an issue on the fork's own private project,
+  `uplinkswitch/uplinkdev` on gitlab.com (`AppRepository`), through
+  `GitLab.createIssue(project:title:body:labels:images:)`: `glab issue create --repo <path>
+  --title <title> --description-file <file> --yes`, a `--label` for each label and an `--attach`
+  for each screenshot. `--attach` is marked experimental in glab's help, so a glab that answers
+  `unknown flag` is asked again without the images, and the issue says they stayed behind. glab
+  prints the issue's link, `https://gitlab.com/<path>/-/issues/<iid>`, and only a link of that
+  project counts as filed. No answer within three minutes is not read as a refusal, because the
+  issue may exist. The route is chosen by `GitLab.access(host:directory:)`: glab installed and
+  signed in to gitlab.com files it; otherwise the project's `/-/issues/new` page opens with
+  `issue[title]` and `issue[description]` filled in and the labels as a `/label ~"bug"` quick
+  action at the end of the description, since that page takes no label parameter. None of this
+  was run against GitLab: it is pinned by faked processes in `GitLabIssueTests`.
 
 ## Not supported
 

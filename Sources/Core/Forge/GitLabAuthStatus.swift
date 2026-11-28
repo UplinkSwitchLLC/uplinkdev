@@ -60,7 +60,14 @@ struct GitLabAuthStatus: Decodable, Sendable {
 public extension GitLab {
     static func access(directory: String) async -> GitHubAccess {
         let host = await Forge.repository(forDirectory: directory).flatMap { $0.kind == .gitLab ? $0.host : nil }
-        let signedIn = await accounts(directory: directory)
+        return access(signedIn: await accounts(directory: directory), host: host)
+    }
+
+    static func access(host: String, directory: String) async -> GitHubAccess {
+        access(signedIn: await accounts(directory: directory), host: host)
+    }
+
+    private static func access(signedIn: [GitLabAccount], host: String?) -> GitHubAccess {
         guard !signedIn.isEmpty else {
             return commandOverride == nil && Shell.which(executable) == nil ? .notInstalled : .signedOut
         }
