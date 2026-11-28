@@ -1,0 +1,25 @@
+name: Feature request
+description: Something UplinkDev should do that it does not.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Not sure yet? Start in Discussions, under Ideas, and it can become an issue once it is clear.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The work, not the solution. What gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do instead today

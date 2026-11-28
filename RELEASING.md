@@ -215,6 +215,25 @@ stapled bundle, and is what the updater takes.
 
 ## Publishing
 
+**How the fork publishes today.** No workflow runs on GitHub for this fork (the workflows are kept
+in `.github/upstream-workflows`, where GitHub does not read them), so a release is cut by hand on a
+Mac that holds the Developer ID and the `notarytool` profile, from a commit already merged on `main`:
+
+```bash
+./Tools/release.sh --no-dmg                      # signed, notarised and stapled dist/UplinkDev-<version>.zip
+cp dist/UplinkDev-<version>.zip dist/uplinkdev_<version>_aarch64.zip
+shasum -a 256 dist/uplinkdev_<version>_aarch64.zip
+gh release create v<version> dist/uplinkdev_<version>_aarch64.zip \
+  --repo UplinkSwitchLLC/uplinkdev --target <full sha on main> --title "UplinkDev <version>" --notes-file <notes>
+```
+
+The version is `CFBundleShortVersionString` in `Resources/Info.plist`, raised in the merge request
+before the release. The notes say what changed, the requirements, the checksum, and that macOS
+names Kendra Holdings LLC as the developer. Before publishing, check the zip as a stranger would:
+`codesign --verify --deep --strict`, `xcrun stapler validate` and `spctl -a -vv` on the unzipped
+app. The tag-driven workflow described next is upstream's, kept for when the fork has a macOS
+runner of its own.
+
 Pushing a tag is what publishes, and only a tag shaped `v1.2.3` or `v1.2.3-something` starts the
 workflow at all. Anything else is pushed and ignored.
 

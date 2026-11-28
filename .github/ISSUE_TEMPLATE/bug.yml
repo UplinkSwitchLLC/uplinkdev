@@ -1,0 +1,70 @@
+name: Bug report
+description: Something in UplinkDev does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Send Feedback in the app's Help menu fills most of this in for you. A security problem goes through SECURITY.md, not here.
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened instead
+      description: Include the exact message, and a screenshot if it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The shortest set of steps from a fresh window.
+      placeholder: |
+        1. Open a project
+        2. Start a workspace with ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: UplinkDev version
+      description: About UplinkDev shows it.
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "26.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Agent involved
+      options:
+        - None, it is the app itself
+        - Claude Code
+        - Codex
+        - Grok
+        - Antigravity
+        - Cursor
+        - OpenCode
+        - Pi
+        - Kilo
+        - UplinkDev Agent (built in)
+        - A custom ACP agent
+    validations:
+      required: true
+  - type: input
+    id: cli
+    attributes:
+      label: Agent CLI version
+      description: For example the output of `claude --version`.

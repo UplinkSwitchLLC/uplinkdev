@@ -192,7 +192,7 @@ is how his machine stalls, and the machine stalling costs more than the answer i
 **The green that counts is the whole gate, run here.** This fork is hosted on GitLab, which has no
 macOS runner, so nothing builds a pushed branch for you. Upstream's GitHub workflows are kept in
 `.github/upstream-workflows` as a record of how upstream gates a merge; GitHub does not run them from
-there, which is the point, because the fork is mirrored to a private GitHub repository where they would
+there, which is the point, because every merge is pushed to the fork's public GitHub repository, where they would
 hold macOS runners on every push and every night. So before a branch is merged: `make build`,
 `make test`, `make test-browser` when a browser or bridge script changed, `make lint` and
 `make swiftlint`, all green, with the output read rather than assumed. A change another model wrote is
