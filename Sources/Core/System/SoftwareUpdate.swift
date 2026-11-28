@@ -11,7 +11,7 @@ public enum SoftwareUpdate {
 
     public static let skippedVersionKey = "updates.skippedVersion"
 
-    public static let checksAutomaticallyByDefault = true
+    public static let checksAutomaticallyByDefault = false
 
     public static let checkInterval: TimeInterval = 86_400
 
