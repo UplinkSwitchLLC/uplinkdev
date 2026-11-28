@@ -137,4 +137,35 @@ struct GatewayLiveTests {
         #expect(records.contains { $0.status == 200 && $0.clientWire == .anthropicMessages && $0.usage.output > 0 })
         #expect(records.allSatisfy { $0.caller == .workspace(live.workspace) })
     }
+
+    @Test("the real codex CLI runs a turn through the gateway as a provider of its own", .tags(.subprocess))
+    func codexThroughTheGateway() async throws {
+        let codex = try #require(Shell.which("codex"), "codex is not installed")
+        let live = try await live()
+        defer { live.service.stop() }
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-gateway-codex-\(UUID())")
+        let project = scratch.appendingPathComponent("project")
+        let home = scratch.appendingPathComponent("codex")
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let session = Session(workspaceID: live.workspace, model: GatewayModelName.model(for: "live"))
+        let gateway = try #require(live.service.launch(for: session))
+        var environment = AgentAccountEnvironment.apply(launching: .codex, as: nil, to: Shell.environment())
+        environment.merge(gateway.codexEnvironment) { _, ours in ours }
+        environment["CODEX_HOME"] = home.path
+
+        let result = try await Shell.runReplacingEnvironment(
+            codex,
+            ["exec", "--skip-git-repo-check", "-s", "read-only", "-m", gateway.model] + gateway.codexArguments
+                + ["Reply with the single word pong."],
+            cwd: project.path, environment: environment, stdin: "", timeout: .seconds(180)
+        )
+
+        let records = await live.service.telemetry.records(for: live.workspace)
+        let notes = records.map { "\($0.status ?? 0) \($0.failure ?? "") \($0.notes)" }.joined(separator: " | ")
+        #expect(result.ok, "exit \(result.status): \(result.stderr.suffix(900)) records: \(notes)")
+        #expect(result.stdout.lowercased().contains("pong"), "\(result.stdout.suffix(600)) \(result.stderr.suffix(600)) records: \(notes)")
+        #expect(records.contains { $0.status == 200 && $0.clientWire == .openAIResponses && $0.usage.output > 0 })
+    }
 }
