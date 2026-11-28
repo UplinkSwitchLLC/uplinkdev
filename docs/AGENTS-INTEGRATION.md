@@ -160,7 +160,9 @@ official icon at antigravity.google/favicon.svg, without its colour fill.
 
 ## Cursor and OpenCode
 
-Not installed here, so nothing about their auth files is verified. Detect the binary and show the
+OpenCode runs chats over ACP since the fork's harness engine (`OPENCODE.md`, and "The agents
+UplinkDev adds" below); what follows is only about reading the two CLIs' sign-in state. Neither's
+auth files have been verified on this Mac. Detect the binary and show the
 version if present. Do NOT invent an auth file format for them: show "Connected" only when there
 is real evidence, otherwise show that the CLI was found and leave the account block out. Cursor's
 config directory is `~/.cursor` (exists here, holds `hooks.json`). OpenCode's is `~/.opencode`
@@ -283,9 +285,9 @@ Code's and `AgentRunner` speaks it; the JSON-RPC app-server protocol in `CODEX.m
 describes. What differs between those two CLIs, the launch, the shape of a config value, the
 session `_meta` and the mode, is `ACPDialect`, and nothing else in the ACP client asks which agent
 it is talking to. All four answer to `SessionRunner`, and `AgentKind.canRunWorkspaces` is
-the one place that decides which backends a chat can be started on. Cursor and OpenCode are
-detected and configurable and neither has a runner, so neither is offered anywhere a chat is
-started. The UI must say so plainly rather than implying a connected CLI is a usable backend.
+the one place that decides which backends a chat can be started on. Cursor is detected and
+configurable and has no runner, so it is not offered anywhere a chat is started. The UI must say so
+plainly rather than implying a connected CLI is a usable backend.
 
 Any of them can take over a chat another one was running, on the same worktree, either with the routine digest or verbatim (every row of the conversation plus the uncommitted diff): "Handing a chat to another harness, verbatim" in `CHAT-SEGMENTS.md`. Every runner gets the verbatim record through the same `Store.handoffPrompt` call it already makes for the digest, so a new runner needs nothing extra.
 
