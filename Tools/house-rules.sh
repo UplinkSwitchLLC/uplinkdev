@@ -338,6 +338,11 @@ id_type_allowed_files=(
   'Sources/Core/Agent/ACP/ACPClient.swift'      # the same protocol's request envelopes
   'Sources/Core/Agent/ACP/ACPRunner.swift'      # ACP session ids assigned by that server
   'Sources/Core/Agent/AgentRetry.swift'   # the same stream-json, one line of it
+  'Sources/Core/Gateway/GatewayExchange.swift'       # tool call and response ids a model provider assigns
+  'Sources/Core/Gateway/OpenAIChatCodec.swift'       # the same ids, in the Chat Completions wire format
+  'Sources/Core/Gateway/OpenAIResponsesCodec.swift'  # the same ids, in the Responses wire format
+  'Sources/Core/Gateway/AnthropicMessagesCodec.swift' # the same ids, in the Messages wire format
+  'Sources/Core/Gateway/GeminiCodec.swift'           # the same ids, in the Gemini wire format
 )
 # Names that are never a UplinkDev row, wherever they appear. This list should only
 # ever get shorter. A name not on it is a new mistake.
