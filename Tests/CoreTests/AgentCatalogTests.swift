@@ -403,7 +403,8 @@ struct AgentCatalogTests {
 
         let first = await catalog.statuses()
         #expect(first.map(\.kind) == AgentKind.allCases)
-        #expect(first.allSatisfy { $0.connection == .notInstalled })
+        #expect(first.filter { !$0.kind.isBuiltIn }.allSatisfy { $0.connection == .notInstalled })
+        #expect(first.first { $0.kind == .native }?.connection == .connected, "the built-in agent needs no executable")
         #expect(first.map(\.id) == AgentKind.allCases.map(\.rawValue))
 
         let cached = await catalog.statuses()
