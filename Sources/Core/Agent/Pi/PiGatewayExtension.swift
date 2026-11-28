@@ -44,8 +44,11 @@ public enum PiGatewayExtension {
         """
     }
 
-    public static func text(for gateway: GatewayLaunch, maxTokens: Int = PiGatewayExtension.maxTokens) -> String {
-        text(baseURL: gateway.environment.openAIBaseURL, models: modelNames(for: gateway), maxTokens: maxTokens)
+    public static func text(for gateway: GatewayLaunch, maxTokens: Int? = nil) -> String {
+        text(
+            baseURL: gateway.environment.openAIBaseURL, models: modelNames(for: gateway),
+            maxTokens: maxTokens ?? gateway.definition?.maxOutputTokens ?? PiGatewayExtension.maxTokens
+        )
     }
 
     public static func environment(for gateway: GatewayLaunch) -> [String: String] {
@@ -56,7 +59,7 @@ public enum PiGatewayExtension {
         for gateway: GatewayLaunch,
         sessionID: SessionID,
         in base: String = NSTemporaryDirectory(),
-        maxTokens: Int = PiGatewayExtension.maxTokens
+        maxTokens: Int? = nil
     ) throws -> String {
         let directory = AgentScratchDirectory.make(in: base)
         let path = (directory as NSString).appendingPathComponent("pi-gateway-\(sessionID.rawValue).ts")

@@ -8,6 +8,7 @@ public struct NativeTurnSettings: Sendable {
     public var maxRounds: Int
     public var permissionMode: PermissionMode
     public var price: ModelPrice?
+    public var maxOutputTokens: Int?
 
     public init(
         model: String,
@@ -15,7 +16,8 @@ public struct NativeTurnSettings: Sendable {
         reasoning: GatewayReasoning? = nil,
         maxRounds: Int = NativeRoundLimit.defaultLimit,
         permissionMode: PermissionMode = .bypassPermissions,
-        price: ModelPrice? = nil
+        price: ModelPrice? = nil,
+        maxOutputTokens: Int? = nil
     ) {
         self.model = model
         self.system = system
@@ -23,6 +25,7 @@ public struct NativeTurnSettings: Sendable {
         self.maxRounds = maxRounds
         self.permissionMode = permissionMode
         self.price = price
+        self.maxOutputTokens = maxOutputTokens
     }
 }
 
@@ -73,9 +76,10 @@ public struct NativeAgentLoop: Sendable {
     }
 
     public func body(for conversation: NativeConversation) -> GatewayJSON {
-        let request = conversation.request(
+        var request = conversation.request(
             model: settings.model, system: settings.system, tools: toolbox.definitions, reasoning: settings.reasoning
         )
+        request.maxOutputTokens = settings.maxOutputTokens
         return AnthropicMessagesCodec.encodeRequest(request, definition: nil).body
     }
 

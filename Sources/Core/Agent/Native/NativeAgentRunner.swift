@@ -220,7 +220,8 @@ public actor NativeAgentRunner: SessionRunner {
             reasoning: session.effort.isEmpty ? nil : GatewayReasoning(effort: session.effort),
             maxRounds: await NativeRoundLimit.stored(in: store),
             permissionMode: permissionMode,
-            price: price(gateway.model)
+            price: price(gateway.model) ?? gateway.price,
+            maxOutputTokens: gateway.definition?.maxOutputTokens
         )
         let toolbox = NativeToolbox(
             scope: NativeWorktreeScope(workspacePath: workspacePath),

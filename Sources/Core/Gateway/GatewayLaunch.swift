@@ -27,11 +27,21 @@ public struct GatewayLaunch: Sendable, Hashable {
     public var environment: GatewayEnvironment
     public var model: String
     public var offered: [String]
+    public var definition: GatewayModelDefinition?
+    public var price: ModelPrice?
 
-    public init(environment: GatewayEnvironment, model: String, offered: [String] = []) {
+    public init(
+        environment: GatewayEnvironment,
+        model: String,
+        offered: [String] = [],
+        definition: GatewayModelDefinition? = nil,
+        price: ModelPrice? = nil
+    ) {
         self.environment = environment
         self.model = model
         self.offered = offered
+        self.definition = definition
+        self.price = price
     }
 
     public var claudeEnvironment: [String: String] {
@@ -79,8 +89,11 @@ extension GatewayService {
         guard let name = GatewayModelName.name(in: session.model) else { return nil }
         let workspace = session.workspaceID ?? WorkspaceID("chat.\(session.id.rawValue)")
         guard let environment = environment(for: workspace) else { return nil }
+        let configuration = configuration
+        let target = GatewayRouter.resolve(name, in: configuration)?.targets.first
         return GatewayLaunch(
-            environment: environment, model: name, offered: GatewayRouter.modelNames(in: configuration)
+            environment: environment, model: name, offered: GatewayRouter.modelNames(in: configuration),
+            definition: target?.definition, price: target?.price
         )
     }
 

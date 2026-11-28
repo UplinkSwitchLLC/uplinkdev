@@ -218,4 +218,44 @@ struct GatewayLiveTests {
         #expect(outcome.text.lowercased().contains("pong"), "events: \(outcome.kinds) records: \(notes) stderr: \(diagnostics)")
         #expect(records.contains { $0.status == 200 && $0.usage.output > 0 }, "records: \(notes)")
     }
+
+    @Test("the built-in agent reads a file with its own tool and answers from it, through the gateway")
+    func nativeAgentThroughTheGateway() async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let store = try makeTestStore("gateway-live-native")
+        let directory = TestScratch.unique("gateway-live-native-project")
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        try Data("The password is heliotrope.\n".utf8).write(to: URL(filePath: directory + "/notes.txt"))
+        let repo = try await store.upsert(Repo(name: "live", path: directory))
+        let workspace = try await store.upsert(Workspace(
+            repoID: repo.id, name: "live", branch: "main", path: directory, baseBranch: "main"
+        ))
+        let session = try await store.upsert(Session(
+            workspaceID: workspace.id, model: GatewayModelName.model(for: "live"), effort: "",
+            agentKind: .native, permissionMode: .bypassPermissions
+        ))
+        let gateway = try #require(live.service.launch(for: session))
+        let runner = NativeAgentRunner(
+            workspacePath: directory, session: session, store: store,
+            segmentID: try await activeSegmentID(store, session), gateway: gateway
+        )
+        defer { runner.terminateNow() }
+
+        try await runner.send("Read notes.txt with your tool and reply with only the password it names.", recording: nil)
+        await waitUntil("the turn ended", within: .seconds(150)) {
+            ((try? await store.messages(sessionID: session.id)) ?? []).contains { $0.kind == .result }
+        }
+
+        let rows = try await store.messages(sessionID: session.id)
+        let lines = rows.map { String(decoding: $0.payload, as: UTF8.self) }
+        let trace = rows.map(\.kind.rawValue).joined(separator: ",")
+        #expect(rows.contains { $0.kind == .toolUse }, "rows: \(trace)")
+        #expect(lines.contains { $0.contains("notes.txt") && $0.contains("\"Read\"") }, "rows: \(trace)")
+        #expect(lines.last { $0.contains("\"type\":\"result\"") }?.lowercased().contains("heliotrope") == true,
+                "rows: \(trace) last: \(lines.suffix(2).joined(separator: " | ").prefix(900))")
+        let records = await live.service.telemetry.records(for: workspace.id)
+        #expect(records.count >= 2, "a tool turn is at least two requests")
+        #expect(records.allSatisfy { $0.clientWire == .anthropicMessages })
+    }
 }
