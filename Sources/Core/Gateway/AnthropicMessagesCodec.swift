@@ -19,7 +19,12 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
         guard let messages = body["messages"]?.items else { throw GatewayTranslationError.missing("messages") }
         var request = GatewayCanonicalRequest(model: model)
         request.system = try decodeSystem(body["system"], notes: &request.notes)
-        request.messages = try messages.map(decodeMessage)
+        var conversation = try messages.map(decodeMessage)[...]
+        while let first = conversation.first, first.role == .system {
+            request.system += first.parts
+            conversation = conversation.dropFirst()
+        }
+        request.messages = Array(conversation)
         request.tools = decodeTools(body["tools"], notes: &request.notes)
         decodeToolChoice(body["tool_choice"], into: &request)
         request.maxOutputTokens = body["max_tokens"]?.int
@@ -61,6 +66,7 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
         switch item["role"]?.string {
         case "user": role = .user
         case "assistant": role = .assistant
+        case "system", "developer": role = .system
         case let other: throw GatewayTranslationError.unsupported("Anthropic Messages has no message role \(other ?? "(missing)").")
         }
         switch item["content"] {

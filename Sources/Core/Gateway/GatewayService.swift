@@ -327,6 +327,17 @@ public struct GatewayEnvironment: Sendable, Hashable {
         ]
     }
 
+    public func claudeCode(model: String) -> [String: String] {
+        claudeCode.merging([
+            "ANTHROPIC_DEFAULT_OPUS_MODEL": model,
+            "ANTHROPIC_DEFAULT_SONNET_MODEL": model,
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL": model,
+            "ANTHROPIC_SMALL_FAST_MODEL": model,
+            "CLAUDE_CODE_SUBAGENT_MODEL": model,
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        ]) { _, ours in ours }
+    }
+
     public var openAI: [String: String] {
         [
             "OPENAI_BASE_URL": openAIBaseURL,

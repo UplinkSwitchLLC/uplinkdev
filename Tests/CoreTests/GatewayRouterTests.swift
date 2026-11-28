@@ -349,6 +349,24 @@ struct GatewayRouterTests {
         let wrong = try #require(GatewayJSON.parse(#"{"message":"no"}"#))
         #expect(GatewayModelDiscovery.names(in: wrong, wire: .openAIChat) == nil)
     }
+
+    @Test("a system entry inside messages, which current Claude Code sends, joins the system prompt when it leads and stays in place when it does not")
+    func anthropicSystemRoleInMessages() throws {
+        let body = try #require(GatewayJSON.parse(#"""
+            {"model":"m","max_tokens":10,"system":"base","messages":[
+              {"role":"system","content":"lead"},
+              {"role":"user","content":"hi"},
+              {"role":"system","content":[{"type":"text","text":"reminder","cache_control":{"type":"ephemeral"}}]},
+              {"role":"user","content":"again"}]}
+            """#))
+        let request = try AnthropicMessagesCodec.decodeRequest(body)
+        #expect(request.system == [.text("base"), .text("lead")])
+        #expect(request.messages.map(\.role) == [.user, .system, .user])
+        #expect(request.messages[1].parts == [.text("reminder", cache: .fields(["type": .string("ephemeral")]))])
+
+        let chat = OpenAIChatCodec.encodeRequest(request, definition: nil).body
+        #expect(chat["messages"]?.items?.compactMap { $0["role"]?.string } == ["system", "user", "system", "user"])
+    }
 }
 
 private actor SavedLedgers {

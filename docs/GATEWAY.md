@@ -209,6 +209,19 @@ would take the number upstream's next migration is going to use.
 ./Tools/test-core.sh Gateway ServerSentEvent
 ```
 
+`GatewayLiveTests` is the same thing against a real provider, and it spends tokens, so it is off
+unless asked for:
+
+```shell
+UD_LIVE_GATEWAY=1 UD_GATEWAY_LIVE_KEY_FILE=<file holding the key> \
+  UD_GATEWAY_LIVE_BASE=http://127.0.0.1:14420/v1 UD_GATEWAY_LIVE_MODEL=<model> \
+  ./Tools/test-core.sh GatewayLive
+```
+
+It sends a pass-through request, a translated stream, a translated tool call and a Responses
+request, then runs the real `claude` binary for one turn through the gateway on that model, under
+an empty config directory so the owner's own settings and hooks play no part.
+
 `GatewayServiceTests` starts the real listener on a free port and a second one as a stand-in
 provider, and drives them over loopback with `URLSession`: pass-through fidelity, translation in
 both directions, a translated stream, sticky failover on `429`, the cost guard, both budgets, port
