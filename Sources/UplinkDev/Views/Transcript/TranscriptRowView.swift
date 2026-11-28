@@ -172,6 +172,8 @@ struct TranscriptRowView: View, Equatable {
         case .notice:
             if let chrome = ClaudeChromeNotice.decode(row.payload) {
                 ClaudeChromeNoticeRowView(notice: chrome)
+            } else if let pi = PiNotice.decode(row.payload) {
+                PiNoticeRowView(notice: pi)
             } else {
                 RateLimitRowView(payload: row.payload)
             }

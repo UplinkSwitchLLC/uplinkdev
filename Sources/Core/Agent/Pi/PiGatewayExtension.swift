@@ -16,7 +16,7 @@ public enum PiGatewayExtension {
         return names
     }
 
-    public static func text(baseURL: String, models: [String]) -> String {
+    public static func text(baseURL: String, models: [String], maxTokens: Int = PiGatewayExtension.maxTokens) -> String {
         let configuration = GatewayJSON.fields([
             "name": .string("UplinkDev gateway"),
             "baseUrl": .string(baseURL),
@@ -44,18 +44,23 @@ public enum PiGatewayExtension {
         """
     }
 
-    public static func text(for gateway: GatewayLaunch) -> String {
-        text(baseURL: gateway.environment.openAIBaseURL, models: modelNames(for: gateway))
+    public static func text(for gateway: GatewayLaunch, maxTokens: Int = PiGatewayExtension.maxTokens) -> String {
+        text(baseURL: gateway.environment.openAIBaseURL, models: modelNames(for: gateway), maxTokens: maxTokens)
     }
 
     public static func environment(for gateway: GatewayLaunch) -> [String: String] {
         [tokenVariable: gateway.environment.token]
     }
 
-    public static func write(for gateway: GatewayLaunch, sessionID: SessionID, in base: String = NSTemporaryDirectory()) throws -> String {
+    public static func write(
+        for gateway: GatewayLaunch,
+        sessionID: SessionID,
+        in base: String = NSTemporaryDirectory(),
+        maxTokens: Int = PiGatewayExtension.maxTokens
+    ) throws -> String {
         let directory = AgentScratchDirectory.make(in: base)
         let path = (directory as NSString).appendingPathComponent("pi-gateway-\(sessionID.rawValue).ts")
-        try Data(text(for: gateway).utf8).write(to: URL(filePath: path), options: .atomic)
+        try Data(text(for: gateway, maxTokens: maxTokens).utf8).write(to: URL(filePath: path), options: .atomic)
         return path
     }
 }

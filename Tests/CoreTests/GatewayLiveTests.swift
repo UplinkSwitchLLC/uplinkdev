@@ -168,4 +168,54 @@ struct GatewayLiveTests {
         #expect(result.stdout.lowercased().contains("pong"), "\(result.stdout.suffix(600)) \(result.stderr.suffix(600)) records: \(notes)")
         #expect(records.contains { $0.status == 200 && $0.clientWire == .openAIResponses && $0.usage.output > 0 })
     }
+
+    @Test("the real pi CLI runs a turn through the gateway, registered as a provider by an extension", .tags(.subprocess))
+    func piThroughTheGateway() async throws {
+        let pi = try #require(Shell.which("pi"), "pi is not installed")
+        let live = try await live()
+        defer { live.service.stop() }
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("uplinkdev-gateway-pi-\(UUID())")
+        let project = scratch.appendingPathComponent("project")
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let session = Session(workspaceID: live.workspace, model: GatewayModelName.model(for: "live"))
+        let gateway = try #require(live.service.launch(for: session))
+        let extensionPath = try PiGatewayExtension.write(
+            for: gateway, sessionID: session.id, in: scratch.path, maxTokens: 2_000
+        )
+        let client = PiClient(configuration: PiClient.Configuration(
+            executable: pi, cwd: project.path,
+            extraEnvironment: PiGatewayExtension.environment(for: gateway),
+            model: PiGatewayExtension.model(for: gateway),
+            extensions: [extensionPath], ephemeral: true
+        ))
+        let events = client.events
+        await client.start()
+        let reading = Task { () -> (text: String, kinds: [String]) in
+            var text = ""
+            var kinds: [String] = []
+            for await event in events {
+                kinds.append(String(describing: event).prefix(28).description)
+                if case .messageEnd(let message) = event, message.isAssistant { text += message.text }
+                if case .agentSettled = event { break }
+                if case .closed = event { break }
+            }
+            return (text, kinds)
+        }
+        let limit = Task {
+            try await Task.sleep(for: .seconds(150))
+            reading.cancel()
+            await client.stop()
+        }
+        defer { limit.cancel() }
+        try await client.send("prompt", ["message": .string("Reply with the single word pong.")], timeout: .seconds(120))
+        let outcome = await reading.value
+        await client.stop()
+
+        let records = await live.service.telemetry.records(for: live.workspace)
+        let notes = records.map { "\($0.status ?? 0) \($0.clientWire.rawValue) \($0.failure ?? "")" }.joined(separator: " | ")
+        let diagnostics = await client.diagnostics.suffix(6).joined(separator: " / ")
+        #expect(outcome.text.lowercased().contains("pong"), "events: \(outcome.kinds) records: \(notes) stderr: \(diagnostics)")
+        #expect(records.contains { $0.status == 200 && $0.usage.output > 0 }, "records: \(notes)")
+    }
 }
