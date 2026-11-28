@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SoftwareUpdate {
-    public static let repository = AppRepository.slug
+    public static let repository = "UplinkSwitchLLC/uplinkdev"
 
     public static let latestReleaseURL = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
 

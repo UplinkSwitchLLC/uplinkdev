@@ -141,9 +141,10 @@ the standard set, and it is complete.
 
 UplinkDev Help `⌘?`, Welcome to UplinkDev…, Send Feedback… `⌥⌘F`, Submit a Prompt…
 
-Help opens the repository's readme. Send Feedback and Submit a Prompt open an issue on
-`akira-foundation/unified-dev-swift`: through `gh` when it is signed in, and otherwise by
-opening the new issue page with the report already written into it.
+Help opens the readme of the fork's private GitLab project. Send Feedback and Submit a Prompt
+open an issue on `gitlab.com/uplinkswitch/uplinkdev`: through `glab` when it is signed in to
+gitlab.com, and otherwise by opening the project's new issue page with the report already written
+into it and its label as a `/label` quick action at the end.
 
 ## Every other surface, and what it holds
 

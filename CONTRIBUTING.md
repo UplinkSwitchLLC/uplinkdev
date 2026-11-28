@@ -4,7 +4,8 @@ Thanks for your interest in contributing.
 
 ## Bugs and feature requests
 
-Open an issue at https://github.com/akira-foundation/unified-dev-swift/issues. Include:
+Use Send Feedback in the app's Help menu, which opens an issue on the fork's private GitLab
+project through `glab`, or open one at https://gitlab.com/uplinkswitch/uplinkdev/-/issues. Include:
 
 - What you expected to happen.
 - What actually happened.

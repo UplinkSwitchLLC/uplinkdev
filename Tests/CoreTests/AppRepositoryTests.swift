@@ -6,16 +6,17 @@ import Testing
 struct AppRepositoryTests {
     private func body(of url: URL) -> String {
         URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first { $0.name == "body" }?.value ?? ""
+            .queryItems?.first { $0.name == "issue[description]" }?.value ?? ""
     }
 
-    @Test("the slug is owner and name, and the page is built from it")
-    func slugAndPage() {
-        #expect(AppRepository.slug == "UplinkSwitchLLC/uplinkdev")
-        #expect(AppRepository.page.absoluteString == "https://github.com/UplinkSwitchLLC/uplinkdev")
+    @Test("the project is the fork's own on GitLab, and the page is built from it")
+    func pathAndPage() {
+        #expect(AppRepository.host == "gitlab.com")
+        #expect(AppRepository.path == "uplinkswitch/uplinkdev")
+        #expect(AppRepository.page.absoluteString == "https://gitlab.com/uplinkswitch/uplinkdev")
         #expect(
             AppRepository.issuesURL.absoluteString
-                == "https://github.com/UplinkSwitchLLC/uplinkdev/issues"
+                == "https://gitlab.com/uplinkswitch/uplinkdev/-/issues"
         )
     }
 
@@ -23,12 +24,14 @@ struct AppRepositoryTests {
     func helpGoesToTheReadme() {
         #expect(
             AppRepository.readmeURL.absoluteString
-                == "https://github.com/UplinkSwitchLLC/uplinkdev/blob/main/README.md"
+                == "https://gitlab.com/uplinkswitch/uplinkdev/-/blob/main/README.md"
         )
     }
 
-    @Test("the updater asks GitHub about this repository and no other")
-    func theUpdaterAgrees() {
+    @Test("the updater keeps its own GitHub repository, apart from the GitLab project feedback goes to")
+    func theUpdaterKeepsItsOwnRepository() {
+        #expect(SoftwareUpdate.repository == "UplinkSwitchLLC/uplinkdev")
+        #expect(!SoftwareUpdate.checksAutomaticallyByDefault)
         #expect(
             SoftwareUpdate.latestReleaseURL.absoluteString
                 == "https://api.github.com/repos/UplinkSwitchLLC/uplinkdev/releases/latest"
@@ -41,10 +44,13 @@ struct AppRepositoryTests {
         let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
         let items = components.queryItems ?? []
 
-        #expect(components.path.hasSuffix("/issues/new"))
-        #expect(items.first { $0.name == "title" }?.value == "A & B")
-        #expect(items.first { $0.name == "body" }?.value == "line one\nline two")
+        #expect(components.host == "gitlab.com")
+        #expect(components.path == "/uplinkswitch/uplinkdev/-/issues/new")
+        #expect(items.first { $0.name == "issue[title]" }?.value == "A & B")
+        #expect(items.first { $0.name == "issue[description]" }?.value == "line one\nline two")
+        #expect(url.absoluteString.contains("issue%5Btitle%5D=A%20%26%20B"))
         #expect(!url.absoluteString.contains(" "))
+        #expect(!url.absoluteString.contains("["))
     }
 
     @Test("a report written in Portuguese reaches the page as the words that were typed")
@@ -55,17 +61,28 @@ struct AppRepositoryTests {
         let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
 
         #expect(url.absoluteString.contains("N%C3%A3o"))
-        #expect(items.first { $0.name == "title" }?.value == "Não abre o painel")
+        #expect(items.first { $0.name == "issue[title]" }?.value == "Não abre o painel")
         #expect(body(of: url) == "A barra lateral perdeu a selecção")
     }
 
-    @Test("the labels a report carries reach the page as well")
-    func newIssueCarriesLabels() throws {
+    @Test("the labels a report carries reach the page as a quick action at the end of the description")
+    func newIssueCarriesLabels() {
         let url = AppRepository.newIssueURL(title: "t", body: "b", labels: ["bug", "needs triage"])
-        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
 
-        #expect(components.queryItems?.first { $0.name == "labels" }?.value == "bug,needs triage")
-        #expect(!AppRepository.newIssueURL(title: "t", body: "b").absoluteString.contains("labels"))
+        #expect(body(of: url) == "b\n\n/label ~\"bug\" ~\"needs triage\"")
+        #expect(!url.absoluteString.contains("labels"))
+        #expect(body(of: AppRepository.newIssueURL(title: "t", body: "b")) == "b")
+        #expect(AppRepository.labelAction([]) == nil)
+    }
+
+    @Test("a cut body keeps the label quick action after the notice, so the labels still apply")
+    func aCutKeepsTheLabels() {
+        let url = AppRepository.newIssueURL(
+            title: "Long", body: String(repeating: "x", count: 20_000), labels: ["bug"]
+        )
+
+        #expect(url.absoluteString.count <= AppRepository.urlLimit)
+        #expect(body(of: url).hasSuffix(AppRepository.cutNotice + "\n\n/label ~\"bug\""))
     }
 
     @Test("a body too long for a URL is cut, and says it was")
