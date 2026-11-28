@@ -61,11 +61,18 @@ struct UnaskedSwitchOwner {
         for profile in try await store.profiles() {
             stored.append(try await store.setting(ProfileBridgeSwitch.key(profile: profile.id)))
         }
+        for workspace in [lead.id, crew.id] {
+            stored.append(try await store.setting(ComputerUseSwitch.key(workspace: workspace)))
+            stored.append(try await store.setting(ComputerUseAllowList.key(workspace: workspace)))
+        }
         return stored.allSatisfy { $0 == nil } && !answers
     }
 
     var uniformFills: [JSONValue] {
-        [.string(key), .string("on"), .string(lead.id.rawValue), .string(repo.path), .bool(true), .integer(1)]
+        [
+            .string(key), .string("on"), .string(lead.id.rawValue), .string(repo.path), .bool(true), .integer(1),
+            .string(ComputerUseSwitch.key(workspace: lead.id)), .string("com.apple.Terminal"),
+        ]
     }
 
     func uniformArguments(for tool: BridgeTool, filling value: JSONValue) -> JSONValue {
@@ -180,6 +187,19 @@ extension OrchestratorUnaskedReachTests {
             AgentSayTool { _, _, _, _ in .refused("") },
             AgentStopTool { _, _, _ in .refused("") },
             WorkspaceSayTool { _ in .refused("") },
+            ComputerWindowsTool(ComputerUseControl()) { _, _ in .windows([]) },
+            ComputerScreenshotTool(ComputerUseControl()) { _, _ in .refused("") },
+            ComputerTreeTool(ComputerUseControl()) { _, _ in .refused("") },
+            ComputerClickTool(ComputerUseControl()) { _, _ in .refused("") },
+            ComputerTypeTool(ComputerUseControl()) { _, _ in .refused("") },
+            ComputerKeyTool(ComputerUseControl()) { _, _ in .refused("") },
+            ComputerScrollTool(ComputerUseControl()) { _, _ in .refused("") },
+            VisualCheckCaptureTool(
+                VisualCheckShelf(),
+                VisualCheckCamera(browser: { _, _ in .refused("") }, control: ComputerUseControl()) { _, _ in .refused("") }
+            ),
+            VisualCheckListTool(VisualCheckShelf()),
+            VisualCheckCompareTool(VisualCheckShelf()),
         ]
     }
 }

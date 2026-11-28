@@ -95,6 +95,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.runSetup, in: .workspace, "Run Setup", availability: .absentWhenUnavailable),
         MenuBarItem(.runScripts, in: .workspace, "Run", availability: .absentWhenUnavailable),
         MenuBarItem(.stopAgent, in: .workspace, "Stop Agent", key: .command("."), availability: .sometimes),
+        MenuBarItem(.stopComputerUse, in: .workspace, ComputerUseWording.stopTitle, key: .init(.escape, .command), availability: .sometimes),
 
         MenuBarItem(.help, in: .help, "UplinkDev Help", key: .command("?")),
         MenuBarItem(.welcome, in: .help, "Welcome to UplinkDev…"),
@@ -183,6 +184,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     case runSetup
     case runScripts
     case stopAgent
+    case stopComputerUse
 
     case help
     case welcome

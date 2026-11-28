@@ -302,6 +302,8 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     Support/        small things with no subject of their own
     MCP/            the owner's MCP servers: the hub, its import, and what each harness is handed
     Skills/         the skills, commands and plugins library, and importing a Claude plugin from GitHub
+    ComputerUse/    an agent seeing and acting in another app's window: the switch, the policy, the tools
+    VisualCheck/    before and after pictures of a page or a window, their comparison, and the report for a description
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,

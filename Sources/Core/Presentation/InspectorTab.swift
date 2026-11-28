@@ -3,6 +3,7 @@ import Foundation
 public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
     case allFiles = "All files"
     case changes = "Changes"
+    case visual = "Visual"
     case side = "Side"
     case tasks = "Tasks"
     case wire = "Wire"
@@ -12,6 +13,7 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
         switch self {
         case .allFiles: "list.bullet"
         case .changes: "plus.forwardslash.minus"
+        case .visual: "photo.on.rectangle.angled"
         case .side: "arrow.turn.down.right"
         case .tasks: "checklist"
         case .wire: "arrow.left.arrow.right"
@@ -25,11 +27,13 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
         for pullRequest: PullRequest?,
         hasTasks: Bool = false,
         hasSideConversation: Bool = false,
-        hasGatewayTraffic: Bool = false
+        hasGatewayTraffic: Bool = false,
+        hasVisualChecks: Bool = false
     ) -> [InspectorTab] {
         allCases.filter { tab in
             switch tab {
             case .allFiles, .changes: true
+            case .visual: hasVisualChecks
             case .side: hasSideConversation
             case .tasks: hasTasks
             case .wire: hasGatewayTraffic

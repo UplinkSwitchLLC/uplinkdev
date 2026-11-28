@@ -120,6 +120,7 @@ contribute for free.
 | Run Setup / Run Setup Again | | the project has a setup script |
 | Run > (each run script) | | the project has run scripts |
 | Stop Agent | `⌘.` | a turn is running |
+| Stop Computer Use | `⌘⎋` | some workspace has computer use on. The same chord is a global hot key while it is on |
 
 ### Window
 

@@ -435,6 +435,16 @@ places: the listing, the dispatch and the gate.
 | `quick_prompt_delete` | Take one out of the library for good | | ✓ |
 | `work_suggest` | Suggest a piece of work to the owner instead of starting it: a card in the calling chat with a title, a reason, the whole prompt and where it would go. Nothing starts until the owner presses a button on the card | ✓ | ✓ |
 | `work_withdraw` | Take back a suggestion the calling chat made, while the owner has not decided it | ✓ | ✓ |
+| `computer_windows` | The windows of apps the owner ticked for this workspace that computer use may touch, by number, app, title and frame, fenced as untrusted. Served only while the workspace's computer use switch is on. See `docs/COMPUTER-USE.md` | ✓ | |
+| `computer_screenshot` | A picture of one of those windows, and only that window | ✓ | |
+| `computer_tree` | That window's Accessibility tree, each element with an `ax:` id good until the next action, fenced as untrusted. A password field never gives its value | ✓ | |
+| `computer_click` | Click an element by its `ax:` id, or a point in the last picture's pixels; never a bare screen position | ✓ | |
+| `computer_type` | Type into the focused element, refused for a password field | ✓ | |
+| `computer_key` | Press one key or chord, from a set that refuses quitting, Spotlight, app switching and display pictures | ✓ | |
+| `computer_scroll` | Scroll inside the window by lines | ✓ | |
+| `visual_check_capture` | Take the before or after picture of a named visual check: a page in the browser pane open to agents (pointed at the address and photographed as `browser_go` and `browser_screenshot` would, under the same access rule) or a native window by its title through computer use (under its switch, allow list and deny list, refused with its sentences when off). Kept in the worktree's git-ignored scratch folder with the commit and uncommitted state; the answer gives the path. See `docs/VISUAL-CHECKS.md` | ✓ | |
+| `visual_check_list` | The calling workspace's own visual checks, each with its subject and its pictures' paths, sizes, times and commits | ✓ | |
+| `visual_check_compare` | Compare a check's two pictures pixel by pixel: unchanged, how much changed and where, or a change of size, with the diff picture as an image. Says which side is missing when one is | ✓ | |
 
 **A workspace another agent started gets the same column as any other.** The one tool it holds and
 cannot use is `workspace_start`: it is listed, because no role hides it any more, and the handler
@@ -1360,6 +1370,19 @@ holding seventeen of sixteen. Nothing is taken back; the next start is refused u
 Every start is deduplicated by a digest of the call, because a model retries and a retried spawn
 cuts a second worktree. A repeat answers with the workspace that already exists and a note saying
 so, rather than with a second one.
+
+### Computer use, and the apps it never reaches
+
+The seven `computer_` tools are off for every workspace until the owner turns on the switch in that
+workspace's **Computer Use…** sheet and ticks the apps they may touch; that sheet is the only thing
+that saves either, `Tools/house-rules.sh` holds it there, and the reach suite proves no bridge tool
+sets them. Off, they are not listed at all and refuse if called. They are never served to the
+owner's client or an ask chat, are refused in a project's orchestrator, are not self-approved, and
+take the workspace from the caller's token, never from an argument. Whatever is ticked, they never
+reach UplinkDev's own windows, System Settings, Keychain Access or a password manager, a terminal
+or an editor with one built in, Script Editor, Automator or Shortcuts, the login window, the Dock,
+Control Centre or Spotlight. Command-Escape stops them in every workspace and turns every switch
+off. `docs/COMPUTER-USE.md` has the whole of it.
 
 ## 5. Which questions UplinkDev answers for itself
 

@@ -22,6 +22,7 @@ struct WorkspaceMenuItems: View {
         WorkspaceMCPServersItem(workspace: workspace)
         renameItem
         orchestratorItem
+        computerUseItem
         Divider()
         Button("Archive", role: .destructive) {
             if let onArchive {
@@ -36,6 +37,11 @@ struct WorkspaceMenuItems: View {
         Button(workspace.isOrchestrator ? "Stop Being Orchestrator" : "Make Orchestrator") {
             Task { await app.setOrchestrator(workspace, !workspace.isOrchestrator) }
         }
+    }
+
+    private var computerUseItem: some View {
+        Button(ComputerUseWording.menuTitle) { ComputerUseModel.shared.open(workspace) }
+            .disabled(workspace.isOrchestrator)
     }
 
     private var renameItem: some View {

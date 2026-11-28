@@ -67,5 +67,7 @@
 	<false/>
 	<key>NSSupportsSuddenTermination</key>
 	<false/>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>UplinkDev takes a picture of one window of an app you allowed, when an agent in a workspace with computer use turned on asks to see it.</string>
 </dict>
 </plist>
