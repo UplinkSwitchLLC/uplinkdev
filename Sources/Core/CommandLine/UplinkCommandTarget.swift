@@ -30,8 +30,7 @@ public struct UplinkCommandTarget: Sendable, Equatable {
         )
         let tokenPath = BridgeOwnerToken.beside(databasePath: database).path
         let stored = (try? String(contentsOfFile: tokenPath, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let socket = try environment[BridgeProtocol.socketVariable].flatMap { $0.isEmpty ? nil : $0 }
-            ?? BridgeSocketPath.derive(databasePath: database, directory: temporaryDirectory)
+        let socket = try BridgeSocketPath.derive(databasePath: database, directory: temporaryDirectory)
         return UplinkCommandTarget(
             databasePath: database,
             socketPath: socket,

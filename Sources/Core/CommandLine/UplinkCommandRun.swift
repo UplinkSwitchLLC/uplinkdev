@@ -48,6 +48,9 @@ public enum UplinkCommandRun {
         } catch let trouble as UplinkCommandTrouble {
             output.error(trouble.sentence)
             return trouble.exitCode
+        } catch let trouble as BridgeSocketPathError {
+            output.error(trouble.description)
+            return UplinkCommandExit.cannotReach
         } catch {
             output.error(error.readableMessage)
             return UplinkCommandExit.failed
@@ -114,7 +117,11 @@ public enum UplinkCommandRun {
                 WorkspaceStatusTool.name, arguments: .object(["workspace": .string(options.workspace)]), id: request
             )
             guard !reply.isError else { return show(reply, json: json, output: output) }
-            let status = (try? JSONDecoder().decode(JSONValue.self, from: Data(reply.payload.utf8))) ?? .null
+            let status = try? JSONDecoder().decode(JSONValue.self, from: Data(reply.payload.utf8))
+            guard let status, case .object = status else {
+                output.error("UplinkDev answered workspace_status with something that is not a status, so the wait stopped.")
+                return UplinkCommandExit.failed
+            }
             let verdict = UplinkCommandWait.verdict(status: status)
             if UplinkCommandWait.settled(previous, verdict) {
                 switch verdict {
@@ -124,6 +131,7 @@ public enum UplinkCommandRun {
                     return UplinkCommandExit.blocked
                 case .gone:
                     output.error("That workspace is archived, so nothing more will happen in it.")
+                    if json { output.out(reply.payload) }
                     return UplinkCommandExit.failed
                 case .rested(let failed):
                     output.out(json ? reply.payload : "The workspace is at rest.")
@@ -132,11 +140,12 @@ public enum UplinkCommandRun {
                     break
                 }
             }
+            let settledOnce = previous != nil
             previous = verdict
-            guard clock.now + options.interval < deadline else {
+            if clock.now >= deadline, settledOnce {
                 throw UplinkCommandTrouble.timedOut(seconds: Int(options.timeout.components.seconds))
             }
-            try await Task.sleep(for: options.interval)
+            try await Task.sleep(for: min(options.interval, max(deadline - clock.now, .milliseconds(200))))
         }
     }
 
@@ -148,8 +157,11 @@ public enum UplinkCommandRun {
             return UplinkCommandExit.failed
         }
         let shim = (executable as NSString).resolvingSymlinksInPath
-        let identifier = UplinkCommandTarget.bundleIdentifier(app: app)
-            ?? UplinkCommandTarget.EnclosingApp.read(executable: shim)?.identifier
+        guard app == nil else {
+            output.error("install links the copy it runs from, so it takes no --app. Run the bridge inside the copy you want.")
+            return UplinkCommandExit.usage
+        }
+        let identifier = UplinkCommandTarget.EnclosingApp.read(executable: shim)?.identifier
         do {
             let outcome = try CommandLineInstall.install(
                 shim: shim,

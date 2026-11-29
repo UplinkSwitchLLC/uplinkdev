@@ -25,18 +25,27 @@ public enum UplinkCommandWait {
         var options = Options(workspace: "")
         var index = 0
         while index < tokens.count {
-            let token = tokens[index]
+            var token = tokens[index]
             index += 1
+            var value: String?
+            if let equals = token.firstIndex(of: "="), token.hasPrefix("--") {
+                value = String(token[token.index(after: equals)...])
+                token = String(token[..<equals])
+            }
             switch token {
             case "--timeout", "--interval":
-                guard index < tokens.count else { return .failure(.missingValue(token)) }
-                guard let seconds = Int(tokens[index]), seconds > 0 else {
-                    return .failure(.badValue(name: token, value: tokens[index], expected: "a number of seconds"))
+                if value == nil, index < tokens.count {
+                    value = tokens[index]
+                    index += 1
                 }
-                index += 1
+                guard let given = value else { return .failure(.missingValue(token)) }
+                guard let seconds = Int(given), seconds > 0 else {
+                    return .failure(.badValue(name: token, value: given, expected: "a number of seconds"))
+                }
                 if token == "--timeout" { options.timeout = .seconds(seconds) } else { options.interval = .seconds(seconds) }
             default:
-                guard !token.hasPrefix("--"), workspace == nil else { return .failure(.unknownOption(token)) }
+                if token.hasPrefix("--") { return .failure(.unknownOption(token)) }
+                guard workspace == nil else { return .failure(.tooManyArguments(tool: "wait")) }
                 workspace = token
             }
         }
@@ -47,8 +56,6 @@ public enum UplinkCommandWait {
 
     public static func verdict(status: JSONValue) -> Verdict {
         if status["state"]?.stringValue == "archived" { return .gone }
-        if status["setup_state"]?.stringValue == "running" { return .working }
-        if (status["queued_messages"]?.intValue ?? 0) > 0 { return .working }
         let chats = status["chats"]?.arrayValue ?? []
         for chat in chats {
             if let waiting = chat["waiting_on"], waiting != .null {
@@ -58,13 +65,14 @@ public enum UplinkCommandWait {
                 return .blocked("'\(title)' waits on a \(kind) for the owner: \(summary)")
             }
         }
+        for chat in chats where chat["state"]?.stringValue == "waiting" {
+            return .blocked("'\(chat["title"]?.stringValue ?? "a chat")' waits on an answer from the owner.")
+        }
+        if status["setup_state"]?.stringValue == "running" { return .working }
+        if (status["queued_messages"]?.intValue ?? 0) > 0 { return .working }
         for chat in chats {
             if (chat["queued_messages"]?.intValue ?? 0) > 0 { return .working }
-            switch chat["state"]?.stringValue {
-            case "running": return .working
-            case "waiting": return .blocked("'\(chat["title"]?.stringValue ?? "a chat")' waits on an answer from the owner.")
-            default: break
-            }
+            if chat["state"]?.stringValue == "running" { return .working }
         }
         return .rested(failed: chats.contains { $0["state"]?.stringValue == "failed" })
     }

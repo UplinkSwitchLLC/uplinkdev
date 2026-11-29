@@ -2,7 +2,8 @@ import Foundation
 
 public enum UplinkCommandHelp {
     public static func text(topic: String?) -> String {
-        if let topic, let verb = UplinkCommandVerb.all.first(where: { $0.words.joined(separator: " ") == topic || $0.words.first == topic }) {
+        let exact = UplinkCommandVerb.all.first { $0.words.joined(separator: " ") == topic }
+        if let topic, let verb = exact ?? UplinkCommandVerb.all.first(where: { $0.words.first == topic }) {
             return """
                 \(verb.usage) [--name value ...]
 

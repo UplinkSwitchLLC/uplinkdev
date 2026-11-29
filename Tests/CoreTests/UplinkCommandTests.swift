@@ -98,6 +98,62 @@ struct UplinkCommandTests {
         }
     }
 
+    @Test("a plain string fills an object with one text field, a bad array is refused, repeated arrays add up")
+    func objectsAndArrays() throws {
+        let schema: JSONValue = .object(["properties": .object([
+            "verify": .object(["type": .string("object"), "properties": .object([
+                "command": .object(["type": .string("string")]),
+                "timeout_seconds": .object(["type": .string("integer")]),
+            ])]),
+            "depends_on": .object(["type": .string("array")]),
+            "notify": .object(["type": .string("boolean")]),
+            "prompt": .object(["type": .string("string")]),
+        ])])
+        let value = try UplinkCommandArguments.build(
+            tool: "queue_add", tokens: ["--verify", "npm test", "--depends-on", #"["a"]"#, "--depends-on", #"["b"]"#, "--notify", "no", "bump"],
+            positional: ["prompt"], schema: schema
+        ).get()
+        #expect(value["verify"] == .object(["command": .string("npm test")]))
+        #expect(value["depends_on"] == .array([.string("a"), .string("b")]))
+        #expect(value["notify"] == .bool(false))
+        #expect(value["prompt"] == .string("bump"))
+        guard case .failure(.badValue) = UplinkCommandArguments.build(
+            tool: "queue_add", tokens: ["--depends-on", "[oops"], positional: [], schema: schema
+        ) else {
+            Issue.record("a broken JSON array was sent as a word")
+            return
+        }
+    }
+
+    @Test("--app= and --directory= are read, help takes two words, and install refuses --app")
+    func equalsForms() async throws {
+        #expect(try UplinkCommandParser.parse(["ls", "--app=dev"]).get().app == "dev")
+        #expect(try UplinkCommandParser.parse(["install", "--directory=/tmp/x"]).get().command == .install(directory: "/tmp/x"))
+        #expect(try UplinkCommandParser.parse(["help", "queue", "add"]).get().command == .help(topic: "queue add"))
+        #expect(UplinkCommandHelp.text(topic: "queue add").contains("queue_add"))
+        #expect(UplinkCommandHelp.text(topic: "review stop").contains("review_stop"))
+        let refused = await UplinkCommandRun.run(
+            arguments: ["install", "--app", "dev"], environment: [:], executable: "/x/bridge",
+            output: UplinkCommandOutput(out: { _ in }, error: { _ in })
+        )
+        #expect(refused == UplinkCommandExit.usage)
+    }
+
+    @Test("the socket named in the environment is used only with its own token")
+    func socketNeedsItsToken() throws {
+        let target = try UplinkCommandTarget.resolve(
+            app: nil, environment: [BridgeProtocol.socketVariable: "/tmp/elsewhere.sock"],
+            executable: nil, supportDirectory: "/s", temporaryDirectory: "/tmp"
+        )
+        #expect(target.socketPath != "/tmp/elsewhere.sock")
+        let picked = try UplinkCommandTarget.resolve(
+            app: "dev", environment: [BridgeProtocol.socketVariable: "/tmp/elsewhere.sock", BridgeProtocol.tokenVariable: "t"],
+            executable: nil, supportDirectory: "/s", temporaryDirectory: "/tmp"
+        )
+        #expect(picked.socketPath != "/tmp/elsewhere.sock")
+        #expect(picked.role == BridgeRole.owner.rawValue)
+    }
+
     @Test("call takes a whole JSON object as its arguments")
     func jsonObject() throws {
         let value = try build([#"{"workspace":"w","limit":2}"#], positional: []).get()
@@ -213,10 +269,21 @@ struct UplinkCommandWaitTests {
         #expect(UplinkCommandWait.settled(nil, .gone))
     }
 
+    @Test("a prompt is reported even while messages queue behind it")
+    func blockedWithQueue() {
+        let ask = JSONValue.object(["kind": .string("question"), "summary": .string("which base?")])
+        let held = status(chats: [chat("waiting", waitingOn: ask, queued: 2)], queued: 2)
+        guard case .blocked = UplinkCommandWait.verdict(status: held) else {
+            Issue.record("a held queue hid the question")
+            return
+        }
+    }
+
     @Test("wait takes a workspace and seconds")
     func options() throws {
         let options = try UplinkCommandWait.options(["w", "--timeout", "60", "--interval", "5"]).get()
         #expect(options == .init(workspace: "w", timeout: .seconds(60), interval: .seconds(5)))
+        #expect(try UplinkCommandWait.options(["--timeout=9", "w"]).get().timeout == .seconds(9))
         guard case .failure = UplinkCommandWait.options(["--timeout", "0", "w"]) else {
             Issue.record("a zero timeout was accepted")
             return
@@ -231,7 +298,7 @@ struct UplinkCommandWaitTests {
 @Suite("Installing the command line", .scratchDirectory)
 struct CommandLineInstallTests {
     private func shim() throws -> String {
-        let directory = TestScratch.unique("cli-shim")
+        let directory = TestScratch.unique("cli-shim") + "/UplinkDev.app/Contents/MacOS"
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         let path = directory + "/bridge"
         FileManager.default.createFile(atPath: path, contents: Data("#!/bin/sh\n".utf8), attributes: [.posixPermissions: 0o755])
@@ -269,6 +336,11 @@ struct CommandLineInstallTests {
         #expect(throws: UplinkCommandTrouble.self) {
             try CommandLineInstall.install(shim: shim, name: "tool", directory: bin, searchPath: nil)
         }
+        try FileManager.default.createSymbolicLink(atPath: bin + "/other", withDestinationPath: "/usr/local/bin/bridge")
+        #expect(throws: UplinkCommandTrouble.self) {
+            try CommandLineInstall.install(shim: shim, name: "other", directory: bin, searchPath: nil)
+        }
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: bin + "/other") == "/usr/local/bin/bridge")
     }
 
     @Test("the primary copy installs uplinkdev and any other copy uplinkdev-dev")

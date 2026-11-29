@@ -21,7 +21,8 @@ it came with. Installing makes a symbolic link:
 - From a shell: `/Applications/UplinkDev.app/Contents/MacOS/bridge cli install`, with
   `--directory <dir>` for somewhere other than `~/.local/bin`.
 
-An existing link to another copy's bridge is replaced. A file of anybody else's at that name, or a
+`install` takes no `--app`: it links the copy it runs from. An existing link to another copy's bridge
+(a `bridge` inside an `.app`) is replaced. A file of anybody else's at that name, or a
 link to anything that is not a bridge, is left alone and the install says so. When the directory is
 not on `PATH`, the answer says that too.
 
@@ -39,7 +40,10 @@ In order:
 
 From the database path it takes the owner's token in `bridge-owner-token` beside it, read and never
 written (a missing file is reported, not created), and the socket the app listens on, derived the
-way `BridgeServer` derives it, in the user's temporary directory.
+way `BridgeServer` derives it, in the user's temporary directory as macOS defines it for the account
+(`confstr(_CS_DARWIN_USER_TEMP_DIR)`), which is the `TMPDIR` LaunchServices gives the app; a `TMPDIR`
+changed in a shell does not move it. `UD_BRIDGE_SOCKET` is only read together with `UD_BRIDGE_TOKEN`, so
+the owner's token is never sent to a socket named by the environment.
 
 ## Commands
 
@@ -53,7 +57,7 @@ way `BridgeServer` derives it, in the user's temporary directory.
 | `start` | `workspace_start` | prompt |
 | `say` | `workspace_say` | workspace, message |
 | `chats` | `chat_list` | workspace |
-| `read` | `chat_read` | chat |
+| `read` | `chat_read` | workspace, chat |
 | `diff` | `workspace_diff` | workspace |
 | `rename` | `workspace_rename` | workspace, name |
 | `run` | `workspace_run` | workspace, command |
@@ -68,7 +72,8 @@ way `BridgeServer` derives it, in the user's temporary directory.
 Every other argument is named, `--name value` or `--name=value`, with dashes or underscores. The
 command fetches the tool's input schema first and gives each value the type it asks for: a number, a
 boolean (a flag alone means true), a list (commas, or the option repeated, or a JSON array) or an
-object (JSON). A name the tool does not take is refused with the names it does. `call` also takes a
+object (JSON, or a plain string when the object has exactly one text field, so `--verify "npm test"`
+fills `verify.command`). A name the tool does not take is refused with the names it does. `call` also takes a
 whole JSON object as its arguments.
 
 Words after the named ones fill the command's unnamed arguments in order, and the last of them takes
@@ -79,7 +84,7 @@ the rest of the line, so `uplinkdev say tidy-fjord run the tests again` sends "r
 uplinkdev ls --project uplinkdev
 uplinkdev start --project uplinkdev --agent codex fix the flaky LoginShellProbe test
 uplinkdev say tidy-fjord run the tests again --notify-when-done
-uplinkdev wait tidy-fjord --timeout 1800 && uplinkdev read --json <chat id>
+uplinkdev wait tidy-fjord --timeout 1800 && uplinkdev read --json tidy-fjord <chat id>
 uplinkdev queue add --project relayswitch --verify "npm test" bump the dependencies
 uplinkdev call workspace_list '{"include_archived": true}'
 ```
@@ -89,7 +94,7 @@ uplinkdev call workspace_list '{"include_archived": true}'
 `wait <workspace>` reads `workspace_status` every two seconds (`--interval`) until the workspace is
 at rest twice in a row: setup finished, no chat running, no message queued for any chat. It stops at
 once, with exit status 3, when a chat waits on the owner for a permission prompt or a question, and
-says what it asks. It gives up after 30 minutes (`--timeout`) with status 4. A chat that ended in
+says what it asks. It gives up after 30 minutes (`--timeout`) with status 4, having read the workspace at least twice. A chat that ended in
 failure gives status 1. Two readings rather than one, because a message that has just been delivered
 leaves its chat idle for a moment before the turn starts. The decision is `UplinkCommandWait.verdict`.
 

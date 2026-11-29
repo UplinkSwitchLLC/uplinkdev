@@ -6,6 +6,7 @@ struct CommandLineSettingsView: View {
 
     @State private var attachment: BridgeAttachment?
     @State private var isRegenerating = false
+    @State private var installation: AppAlert?
 
     var body: some View {
         Form {
@@ -18,6 +19,9 @@ struct CommandLineSettingsView: View {
             }
         }
         .settingsForm()
+        .alert(item: $installation) { shown in
+            Alert(title: Text(shown.title), message: Text(shown.message))
+        }
         .task { attachment = app.bridge?.ownerAttachment() }
     }
 
@@ -54,7 +58,7 @@ struct CommandLineSettingsView: View {
 
                     Spacer()
 
-                    Button("Install") { app.installCommandLineTool() }
+                    Button("Install") { installation = app.commandLineToolInstallation() }
                 }
             }
 

@@ -79,6 +79,8 @@ public enum UplinkCommandParser {
             } else if token == "--app", index + 1 < tokens.count {
                 app = tokens[index + 1]
                 index += 1
+            } else if token.hasPrefix("--app=") {
+                app = String(token.dropFirst("--app=".count))
             } else {
                 kept.append(token)
             }
@@ -91,7 +93,7 @@ public enum UplinkCommandParser {
         guard let word = tokens.first else { return .success(.help(topic: nil)) }
         let rest = Array(tokens.dropFirst())
         switch word {
-        case "help": return .success(.help(topic: rest.first))
+        case "help": return .success(.help(topic: rest.isEmpty ? nil : rest.joined(separator: " ")))
         case "version": return .success(.version)
         case "tools": return .success(.tools)
         case "wait": return .success(.wait(tokens: rest))
@@ -113,6 +115,8 @@ public enum UplinkCommandParser {
     private static func installDirectory(_ tokens: [String]) -> Result<String?, UplinkCommandTrouble> {
         switch tokens.count {
         case 0: return .success(nil)
+        case 1 where tokens[0].hasPrefix("--directory="): return .success(String(tokens[0].dropFirst("--directory=".count)))
+        case 1 where tokens[0] == "--directory": return .failure(.missingValue("--directory"))
         case 2 where tokens[0] == "--directory": return .success(tokens[1])
         default: return .failure(.unknownOption(tokens[0]))
         }

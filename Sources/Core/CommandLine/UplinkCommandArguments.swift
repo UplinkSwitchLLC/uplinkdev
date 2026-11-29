@@ -19,7 +19,8 @@ public enum UplinkCommandArguments {
             if literal || !token.hasPrefix("--") || token == "--" {
                 if token == "--", !literal {
                     literal = true
-                } else if !literal, loose.isEmpty, fields.isEmpty, token.hasPrefix("{"), names.isEmpty {
+                } else if !literal, loose.isEmpty, names.isEmpty,
+                          token.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") {
                     guard case .object(let given)? = decodeJSON(token) else {
                         return .failure(.badValue(name: "arguments", value: token, expected: "a JSON object"))
                     }
@@ -43,7 +44,7 @@ public enum UplinkCommandArguments {
             let type = shape["type"]?.stringValue ?? "string"
             if value == nil {
                 if type == "boolean" {
-                    if index < tokens.count, ["true", "false"].contains(tokens[index]) {
+                    if index < tokens.count, booleanWords.contains(tokens[index].lowercased()) {
                         value = tokens[index]
                         index += 1
                     } else {
@@ -77,6 +78,8 @@ public enum UplinkCommandArguments {
         return .success(.object(fields))
     }
 
+    static let booleanWords: Set<String> = ["true", "yes", "on", "1", "false", "no", "off", "0"]
+
     static func coerce(
         _ text: String, to shape: JSONValue, name: String, existing: JSONValue?
     ) -> Result<JSONValue, UplinkCommandTrouble> {
@@ -98,14 +101,21 @@ public enum UplinkCommandArguments {
             }
             return .success(.number(number))
         case "array":
-            if text.hasPrefix("["), case .array(let given)? = decodeJSON(text) { return .success(.array(given)) }
+            if text.hasPrefix("[") {
+                guard case .array(let given)? = decodeJSON(text) else {
+                    return .failure(.badValue(name: name, value: text, expected: "a JSON array"))
+                }
+                return .success(.array((existing?.arrayValue ?? []) + given))
+            }
             let items = text.split(separator: ",").map { JSONValue.string(String($0).trimmingCharacters(in: .whitespacesAndNewlines)) }
             return .success(.array((existing?.arrayValue ?? []) + items))
         case "object":
-            guard case .object(let given)? = decodeJSON(text) else {
+            if case .object(let given)? = decodeJSON(text) { return .success(.object(given)) }
+            let strings = (shape["properties"]?.objectValue ?? [:]).filter { $0.value["type"]?.stringValue == "string" }
+            guard strings.count == 1, let only = strings.first?.key, !text.hasPrefix("{") else {
                 return .failure(.badValue(name: name, value: text, expected: "a JSON object"))
             }
-            return .success(.object(given))
+            return .success(.object([only: .string(text)]))
         default:
             return .success(.string(text))
         }

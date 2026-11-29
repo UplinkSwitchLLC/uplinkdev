@@ -7,12 +7,15 @@ extension AppModel {
     }
 
     func installCommandLineTool() {
+        alert = commandLineToolInstallation()
+    }
+
+    func commandLineToolInstallation() -> AppAlert {
         guard let shim = BridgeRegistration.shimPath() else {
-            alert = AppAlert(
+            return AppAlert(
                 title: "Could not install the command line tool",
                 message: "This copy of UplinkDev has no bridge beside it to link to. Reinstalling UplinkDev is the fix."
             )
-            return
         }
         do {
             let outcome = try CommandLineInstall.install(
@@ -20,11 +23,11 @@ extension AppModel {
                 name: commandLineToolName,
                 directory: CommandLineInstall.defaultDirectory()
             )
-            alert = AppAlert(title: "Command line tool", message: CommandLineInstall.sentence(outcome))
+            return AppAlert(title: "Command line tool", message: CommandLineInstall.sentence(outcome))
         } catch let trouble as UplinkCommandTrouble {
-            alert = AppAlert(title: "Could not install the command line tool", message: trouble.sentence)
+            return AppAlert(title: "Could not install the command line tool", message: trouble.sentence)
         } catch {
-            alert = AppAlert(title: "Could not install the command line tool", message: error.readableMessage)
+            return AppAlert(title: "Could not install the command line tool", message: error.readableMessage)
         }
     }
 }

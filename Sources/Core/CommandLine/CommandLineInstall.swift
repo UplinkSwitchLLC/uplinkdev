@@ -30,7 +30,7 @@ public enum CommandLineInstall {
         let onPath = isOnPath(directory, searchPath: searchPath)
         if let existing = try? manager.destinationOfSymbolicLink(atPath: link) {
             if existing == shim { return .alreadyInstalled(path: link, onPath: onPath) }
-            guard (existing as NSString).lastPathComponent == "bridge" else {
+            guard isBridgeInsideApp(existing) else {
                 throw UplinkCommandTrouble.cannotInstall(
                     "\(link) already links to \(existing), which is not UplinkDev's, so it was left alone."
                 )
@@ -44,6 +44,10 @@ public enum CommandLineInstall {
         try manager.createDirectory(atPath: directory, withIntermediateDirectories: true)
         try manager.createSymbolicLink(atPath: link, withDestinationPath: shim)
         return .installed(path: link, onPath: onPath)
+    }
+
+    static func isBridgeInsideApp(_ path: String) -> Bool {
+        (path as NSString).lastPathComponent == "bridge" && path.contains(".app/Contents/MacOS/")
     }
 
     static func isOnPath(_ directory: String, searchPath: String?) -> Bool {
