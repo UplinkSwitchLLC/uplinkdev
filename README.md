@@ -76,7 +76,7 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
 - **An overnight queue and the Fleet window.** Tasks with dependencies, a verification command,
   retries and account failover run unattended while the Mac is kept awake; the morning briefing
   shows what finished, the test result, the diff, the cost, and opens a draft pull or merge request.
-- **A command line.** `uplinkdev ls`, `start`, `say`, `wait`, `read`, `diff`, `queue add` and a
+- **A command line.** `uplinkdev ls`, `start`, `say`, `wait`, `read`, `search`, `diff`, `queue add` and a
   `call` for any bridge tool drive the running app from a shell or a script, as its owner, on this
   Mac only. UplinkDev menu, Install Command Line Tool.
 - **GitHub, GitLab and Bitbucket.** Requests, checks and job logs through `gh`, `glab` and `bkt`.

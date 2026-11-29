@@ -407,6 +407,7 @@ places: the listing, the dispatch and the gate.
 | `pane_list` | What the workspace has open: each pane's kind, its name, whether it is in the tab in front, for a browser its number and its address, and for the canvas the `path` of the file it shows | ✓ | |
 | `workspace_tabs` | The same window read as a strip: every tab in order, what it is called, which one is in front, and one true thing about what is in it | ✓ | |
 | `chat_list` | Unarchived chats in the caller's workspace, or in another it names by id or unique name, including subagents, with IDs, titles, states and message counts | ✓ | ✓ |
+| `transcript_search` | Full-text search of every chat, archived workspaces included: the matching workspaces best first, with matched counts and snippets, fenced as untrusted. A workspace searches its own chats only; the owner's clients search their profile, a named one or every open one, optionally one project | ✓ | ✓ |
 | `chat_read` | Read one of those chats by ID or exact title, with bounded pages of stored transcript content, fenced as untrusted when it is another workspace's | ✓ | ✓ |
 | `workspace_diff` | What a workspace has changed, its own or another it names: branch, base, changed files with counts, and the unified diff the review pane shows, in pages whose cursor refuses a diff that moved | ✓ | ✓ |
 | `workspace_tab_select` | Make one of those tabs the one in front, by its number or by its name. It cannot make one, and it refuses a tab with a browser in it | ✓ | |

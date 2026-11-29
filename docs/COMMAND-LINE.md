@@ -58,6 +58,7 @@ the owner's token is never sent to a socket named by the environment.
 | `say` | `workspace_say` | workspace, message |
 | `chats` | `chat_list` | workspace |
 | `read` | `chat_read` | workspace, chat |
+| `search` | `transcript_search` | query |
 | `diff` | `workspace_diff` | workspace |
 | `rename` | `workspace_rename` | workspace, name |
 | `run` | `workspace_run` | workspace, command |

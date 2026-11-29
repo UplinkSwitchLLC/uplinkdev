@@ -27,6 +27,7 @@ public struct UplinkCommandVerb: Sendable, Hashable {
         UplinkCommandVerb(["say"], tool: "workspace_say", positional: ["workspace", "message"], summary: "send a message to a workspace's agent"),
         UplinkCommandVerb(["chats"], tool: "chat_list", positional: ["workspace"], summary: "the chats in a workspace"),
         UplinkCommandVerb(["read"], tool: "chat_read", positional: ["workspace", "chat"], summary: "read a chat's transcript (--cursor, --limit)"),
+        UplinkCommandVerb(["search"], tool: "transcript_search", positional: ["query"], summary: "search every chat's text (--project, --limit, --profile)"),
         UplinkCommandVerb(["diff"], tool: "workspace_diff", positional: ["workspace"], summary: "what a workspace has changed (--path, --cursor)"),
         UplinkCommandVerb(["rename"], tool: "workspace_rename", positional: ["workspace", "name"], summary: "rename a workspace"),
         UplinkCommandVerb(["run"], tool: "workspace_run", positional: ["workspace", "command"], summary: "run a command in a workspace's worktree"),
