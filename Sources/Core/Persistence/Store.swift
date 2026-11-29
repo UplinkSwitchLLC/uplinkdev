@@ -3685,6 +3685,15 @@ public actor Store {
         }
     }
 
+    @discardableResult
+    public func updateSetting(_ key: String, _ transform: (String?) throws -> String?) throws -> String? {
+        try db.transaction {
+            let changed = try transform(try setting(key))
+            try setSetting(key, changed)
+            return changed
+        }
+    }
+
     public func terminalTabs() throws -> [TerminalTab] {
         try db.query(
             "SELECT * FROM terminal_tabs ORDER BY workspace_id, sort_order"
