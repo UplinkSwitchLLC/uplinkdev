@@ -32,6 +32,7 @@ and the main-actor models that watch it. Each has a document of its own.
 | Hand-off | `Transcript/ConversationHandoff*` | moving a chat to another harness in the same worktree with its history and uncommitted diff, verbatim | `CHAT-SEGMENTS.md` |
 | Orchestration | `Orchestration/`, `Bridge/` | a lead starting workers, running their tests, and the cross-model review loop | `ORCHESTRATION.md`, `BRIDGE.md` |
 | Overnight queue | `Queue/` | queued tasks with dependencies, a verification command, retries and account failover, and the Fleet window's briefing | `QUEUE.md` |
+| Command line | `CommandLine/`, `System/ProcessAncestry` | the `uplinkdev` command: the bridge executable under another name, verbs over the bridge tools, typed arguments from each tool's schema, waiting on a workspace, installing the link | `COMMAND-LINE.md` |
 | GitLab | `Forge/GitLab*` | merge requests, pipelines and job logs through `glab`, beside GitHub and Bitbucket | `GITLAB.md` |
 | Computer use | `ComputerUse/` | an agent seeing and acting in another app's window, behind a switch per workspace that is off by default, an allow list and a kill switch | `COMPUTER-USE.md` |
 | Visual checks | `VisualCheck/` | before and after pictures of a page or a window, their comparison, and the report for a description | `VISUAL-CHECKS.md` |

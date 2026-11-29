@@ -24,7 +24,7 @@ Three corollaries, and each of them is a decision the code has already taken som
 
 ## The menu bar today
 
-`Sources/UplinkDev/Views/Chrome/App/UplinkDevCommands.swift`, plus `RepoSettingsCommands` in
+`Sources/UplinkDev/Views/Chrome/App/AppCommands.swift`, plus `RepoSettingsCommands` in
 `Sources/UplinkDev/Views/RepoSettings/RepoSettingsWindow.swift`, plus what SwiftUI and AppKit
 contribute for free.
 
@@ -34,6 +34,7 @@ contribute for free.
 | --- | --- | --- |
 | About UplinkDev | | ours, replacing `.appInfo` |
 | Check for Updates… | | ours, GitHub Releases |
+| Install Command Line Tool… | | ours; links `~/.local/bin/uplinkdev` to this copy's bridge, `docs/COMMAND-LINE.md` |
 | Settings… | `⌘,` | SwiftUI's `Settings` scene |
 | Services, Hide, Hide Others, Show All, Quit | `⌘H` `⌥⌘H` `⌘Q` | AppKit |
 

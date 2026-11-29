@@ -22,6 +22,7 @@ was drawn from, which is a page to open in a browser rather than to read here.
 `docs/GITLAB.md` is the GitLab CLI and how a merge request there is read.
 `docs/ORCHESTRATION.md` is a lead starting workers, running their tests and having another model review them.
 `docs/QUEUE.md` is the overnight queue: what it runs unattended, what it never does, and the Fleet window.
+`docs/COMMAND-LINE.md` is the `uplinkdev` command, the bridge executable under another name, driving the app from a shell.
 
 ## Three targets, and the line between them
 
@@ -309,6 +310,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     Skills/         the skills, commands and plugins library, and importing a Claude plugin from GitHub
     ComputerUse/    an agent seeing and acting in another app's window: the switch, the policy, the tools
     VisualCheck/    before and after pictures of a page or a window, their comparison, and the report for a description
+    CommandLine/    the uplinkdev command: parsing, typed arguments, the session over the bridge socket, waiting, installing
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,

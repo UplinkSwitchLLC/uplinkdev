@@ -76,6 +76,9 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
 - **An overnight queue and the Fleet window.** Tasks with dependencies, a verification command,
   retries and account failover run unattended while the Mac is kept awake; the morning briefing
   shows what finished, the test result, the diff, the cost, and opens a draft pull or merge request.
+- **A command line.** `uplinkdev ls`, `start`, `say`, `wait`, `read`, `diff`, `queue add` and a
+  `call` for any bridge tool drive the running app from a shell or a script, as its owner, on this
+  Mac only. UplinkDev menu, Install Command Line Tool.
 - **GitHub, GitLab and Bitbucket.** Requests, checks and job logs through `gh`, `glab` and `bkt`.
 - **Computer use, gated.** An agent can see and act in another app's window only after the owner
   turns it on for that workspace and ticks the apps. A fixed list of apps is never reachable, an
@@ -143,6 +146,7 @@ The gateway and the agents:
 Working with several agents:
 
 - [docs/BRIDGE.md](docs/BRIDGE.md): the MCP bridge and which callers may call what
+- [docs/COMMAND-LINE.md](docs/COMMAND-LINE.md): the `uplinkdev` command, which drives the app from a shell
 - [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md): leads, workers and the review loop
 - [docs/QUEUE.md](docs/QUEUE.md): the overnight queue and the Fleet window
 - [docs/CHAT-SEGMENTS.md](docs/CHAT-SEGMENTS.md): one chat run by several agents in turn, and the hand-off

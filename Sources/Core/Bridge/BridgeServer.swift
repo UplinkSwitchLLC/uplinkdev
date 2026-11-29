@@ -241,10 +241,10 @@ public final class BridgeServer: Sendable {
 
     private func ownerPlacementProblem(on connection: UnixSocketConnection) async -> String? {
         guard let pid = connection.peerProcessID,
-              let directory = ProcessWorkingDirectory.of(pid),
               let workspaces = try? await store.workspaces()
         else { return nil }
-        return BridgeOwnerPlacement.refusal(workingDirectory: directory, workspaces: workspaces)
+        let directories = ProcessAncestry.chain(from: pid).compactMap(ProcessWorkingDirectory.of)
+        return BridgeOwnerPlacement.refusal(workingDirectories: directories, workspaces: workspaces)
     }
 
     private func refuse(_ problem: String, on connection: UnixSocketConnection) {

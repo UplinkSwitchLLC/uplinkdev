@@ -158,9 +158,15 @@ sentence saying to run it from outside UplinkDev's workspaces, because that clie
 a workspace just as surely. A directory that cannot be read lets the connection through, because
 failing to see where a caller is is not evidence that it is somewhere it should not be.
 
+The same test runs up the shim's ancestry, parent by parent to launchd (`ProcessAncestry.chain`),
+and refuses when any of those processes is working inside a live workspace. An agent's shell that
+changes directory to `/tmp` before running the `uplinkdev` command (`docs/COMMAND-LINE.md`) or the
+shim is still a child of an agent CLI sitting in its worktree, so it is refused the same way.
+
 Like the token, this is not a security boundary: an agent that wants the owner's tools badly enough
-can start the shim from another directory. What it stops is the ordinary case, an agent holding the
-owner's tools because a config file was read. See `BridgeOwnerPlacement`.
+can start a process that escapes its own ancestry. What it stops is the ordinary case, an agent
+holding the owner's tools because a config file was read or a command was on its `PATH`. See
+`BridgeOwnerPlacement`.
 
 ### The profile a caller is limited to
 

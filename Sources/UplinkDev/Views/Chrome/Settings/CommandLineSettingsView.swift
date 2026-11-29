@@ -10,6 +10,7 @@ struct CommandLineSettingsView: View {
     var body: some View {
         Form {
             if let attachment {
+                commandToolSection
                 connectSection(attachment)
                 regenerateSection
             } else {
@@ -41,6 +42,32 @@ struct CommandLineSettingsView: View {
         } footer: {
             CommandLineWarning()
                 .padding(.top, Metrics.spacingSmall)
+        }
+    }
+
+    private var commandToolSection: some View {
+        Section {
+            SettingsRow("The \(app.commandLineToolName) command") {
+                HStack(spacing: Metrics.gutter) {
+                    Text("Links the command into ~/.local/bin. It reads this copy's access token and talks to it as you.")
+                        .settingsFootnote()
+
+                    Spacer()
+
+                    Button("Install") { app.installCommandLineTool() }
+                }
+            }
+
+            CommandLineOffer(command: "\(app.commandLineToolName) ls --project uplinkdev")
+            CommandLineOffer(command: "\(app.commandLineToolName) say tidy-fjord run the tests again && \(app.commandLineToolName) wait tidy-fjord")
+        } header: {
+            Text("Drive UplinkDev from a shell")
+        } footer: {
+            Text(
+                "It is refused from a shell started inside a workspace, so an agent there keeps to its own bridge. "
+                    + "It reads the token each time it runs, so regenerating it below does not need a reinstall."
+            )
+            .settingsFootnote()
         }
     }
 

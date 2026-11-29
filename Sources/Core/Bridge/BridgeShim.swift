@@ -17,6 +17,17 @@ public enum BridgeShim {
         if arguments.first == BitbucketCredentialHelper.command {
             return await BitbucketCredentialHelper.run(arguments: Array(arguments.dropFirst()), environment: environment)
         }
+        if UplinkCommand.isInvoked(shim: shim, arguments: arguments) {
+            return await UplinkCommandRun.run(
+                arguments: arguments,
+                environment: environment,
+                executable: Bundle.main.executablePath ?? shim,
+                output: UplinkCommandOutput(
+                    out: { write($0 + "\n", to: STDOUT_FILENO) },
+                    error: { write($0 + "\n", to: STDERR_FILENO) }
+                )
+            )
+        }
         if let complaint = missingEnvironment(environment) {
             complain(complaint)
             return Exit.notConfigured

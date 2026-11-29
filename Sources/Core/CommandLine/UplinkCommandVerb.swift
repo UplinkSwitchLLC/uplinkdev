@@ -1,0 +1,47 @@
+import Foundation
+
+public struct UplinkCommandVerb: Sendable, Hashable {
+    public let words: [String]
+    public let tool: String
+    public let positional: [String]
+    public let summary: String
+
+    public init(_ words: [String], tool: String, positional: [String] = [], summary: String) {
+        self.words = words
+        self.tool = tool
+        self.positional = positional
+        self.summary = summary
+    }
+
+    public var usage: String {
+        (["uplinkdev"] + words + positional.map { "<\($0)>" }).joined(separator: " ")
+    }
+
+    public static let all: [UplinkCommandVerb] = [
+        UplinkCommandVerb(["status"], tool: "whoami", summary: "which copy of UplinkDev answers, and what it holds"),
+        UplinkCommandVerb(["profiles"], tool: "profile_list", summary: "the profiles and their projects"),
+        UplinkCommandVerb(["projects"], tool: "project_list", summary: "the projects, with workspace counts"),
+        UplinkCommandVerb(["ls"], tool: "workspace_list", summary: "the workspaces (--project, --include-archived, --include-github)"),
+        UplinkCommandVerb(["show"], tool: "workspace_status", positional: ["workspace"], summary: "one workspace: chats, diff, request, checks"),
+        UplinkCommandVerb(["start"], tool: "workspace_start", positional: ["prompt"], summary: "start a workspace (--project, --agent, --model, --preset, --base-branch)"),
+        UplinkCommandVerb(["say"], tool: "workspace_say", positional: ["workspace", "message"], summary: "send a message to a workspace's agent"),
+        UplinkCommandVerb(["chats"], tool: "chat_list", positional: ["workspace"], summary: "the chats in a workspace"),
+        UplinkCommandVerb(["read"], tool: "chat_read", positional: ["chat"], summary: "read a chat's transcript (--cursor, --limit)"),
+        UplinkCommandVerb(["diff"], tool: "workspace_diff", positional: ["workspace"], summary: "what a workspace has changed (--path, --cursor)"),
+        UplinkCommandVerb(["rename"], tool: "workspace_rename", positional: ["workspace", "name"], summary: "rename a workspace"),
+        UplinkCommandVerb(["run"], tool: "workspace_run", positional: ["workspace", "command"], summary: "run a command in a workspace's worktree"),
+        UplinkCommandVerb(["archive"], tool: "workspace_archive", positional: ["id"], summary: "archive a workspace"),
+        UplinkCommandVerb(["merge"], tool: "workspace_merge", positional: ["workspace"], summary: "merge a workspace's pull or merge request"),
+        UplinkCommandVerb(["queue", "list"], tool: "queue_list", summary: "the overnight queue"),
+        UplinkCommandVerb(["queue", "add"], tool: "queue_add", positional: ["prompt"], summary: "add a task to the overnight queue (--project, --verify)"),
+        UplinkCommandVerb(["queue", "cancel"], tool: "queue_cancel", positional: ["task"], summary: "cancel a queued task"),
+        UplinkCommandVerb(["review", "start"], tool: "review_start", positional: ["workspace"], summary: "have another model review a workspace"),
+        UplinkCommandVerb(["review", "status"], tool: "review_status", positional: ["review"], summary: "how a review is going"),
+        UplinkCommandVerb(["review", "stop"], tool: "review_stop", positional: ["review"], summary: "stop a review"),
+    ]
+
+    public static func longest(matching arguments: [String]) -> UplinkCommandVerb? {
+        all.filter { Array(arguments.prefix($0.words.count)) == $0.words }
+            .max { $0.words.count < $1.words.count }
+    }
+}

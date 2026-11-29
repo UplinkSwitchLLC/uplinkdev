@@ -53,6 +53,10 @@ struct AppCommands: Commands {
 
             Button(SpendLines.title) { openWindow(id: SpendScreenWindow.id) }
 
+            MenuCommand(.installCommandLineTool) {
+                model.installCommandLineTool()
+            }
+
             if updater.availability != .localBuild {
                 MenuCommand(.checkForUpdates) {
                     updater.checkForUpdates()
