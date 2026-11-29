@@ -364,7 +364,8 @@ extension GatewayService {
             return .done
         }
         let decoded = GatewayJSON.parse(raw).flatMap { try? codec.decodeResponse($0) }
-        if holdsEmpty, let decoded, GatewayEmptyAnswer.isEmpty(decoded) {
+        if holdsEmpty, let decoded,
+           GatewayEmptyAnswer.isEmpty(decoded, limit: GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)) {
             await discard(decoded.usage, target: target, exchange: exchange)
             return .empty
         }
@@ -529,7 +530,10 @@ extension GatewayService {
         tail += decoder.finish()
         meter.add(tail, at: .now)
         if holding, broke == nil, meter.failure == nil, !tail.contains(where: GatewayEmptyAnswer.isContent),
-           GatewayEmptyAnswer.spentOnLimit(stop: meter.stop, usage: meter.usage) {
+           GatewayEmptyAnswer.spentOnLimit(
+               stop: meter.stop, usage: meter.usage,
+               limit: GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)
+           ) {
             await discard(meter.usage, target: target, exchange: exchange)
             return .empty
         }

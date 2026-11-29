@@ -194,6 +194,9 @@ struct GatewayAdaptationTests {
         #expect(!GatewayEmptyAnswer.isEmpty(called))
         let finished = GatewayCanonicalResponse(id: "a", model: "m", parts: [], stop: .endTurn, usage: GatewayUsage(output: 1))
         #expect(!GatewayEmptyAnswer.isEmpty(finished))
+        let silent = GatewayCanonicalResponse(id: "a", model: "m", parts: [], stop: .endTurn, usage: GatewayUsage(output: 16))
+        #expect(GatewayEmptyAnswer.isEmpty(silent, limit: 16))
+        #expect(!GatewayEmptyAnswer.isEmpty(silent, limit: 4_000))
         #expect(GatewayEmptyAnswer.retryLimit(after: 16, profile: nil) == 1_024)
         #expect(GatewayEmptyAnswer.retryLimit(after: 4_000, profile: nil) == 32_000)
         let capped = profile { $0.set(\.maxOutputTokens, 4_000, from: .declared, at: date) }

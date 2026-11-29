@@ -4,18 +4,19 @@ public enum GatewayEmptyAnswer {
     public static let holdThreshold = 8_192
     public static let holdBytes = 1024 * 1024
     public static let fallbackCeiling = 32_000
+    public static let smallLimit = 256
 
-    public static func isEmpty(_ response: GatewayCanonicalResponse) -> Bool {
+    public static func isEmpty(_ response: GatewayCanonicalResponse, limit: Int? = nil) -> Bool {
         let answered = response.parts.contains { part in
             if part.isToolCall { return true }
             return part.text.map { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
         }
         guard !answered else { return false }
-        return spentOnLimit(stop: response.stop, usage: response.usage)
+        return spentOnLimit(stop: response.stop, usage: response.usage, limit: limit)
     }
 
-    public static func spentOnLimit(stop: GatewayStopReason?, usage: GatewayUsage) -> Bool {
-        stop == .maxTokens || (usage.reasoning > 0 && usage.reasoning >= usage.output)
+    public static func spentOnLimit(stop: GatewayStopReason?, usage: GatewayUsage, limit: Int? = nil) -> Bool {
+        stop == .maxTokens || (usage.reasoning > 0 && usage.reasoning >= usage.output) || (limit ?? .max) <= smallLimit
     }
 
     public static func isContent(_ event: GatewayStreamEvent) -> Bool {
