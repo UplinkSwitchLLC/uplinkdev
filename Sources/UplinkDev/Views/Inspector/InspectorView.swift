@@ -119,6 +119,8 @@ struct InspectorView: View {
                 if model.hasBackgroundTasks { BackgroundTasksView(model: model) }
             }
             .frame(maxHeight: .infinity, alignment: .top)
+        case .ports:
+            WorkspacePortsView(model: model)
         case .wire:
             WireInspectorView(workspaceID: model.workspace.id)
         case .checks:

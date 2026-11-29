@@ -39,6 +39,29 @@ public enum ProcessVectors {
         )
     }
 
+    public static func argumentsOfThisUser() -> [Int32: [String]]? {
+        guard let processes = processesOfThisUser(), let capacity = argumentCapacity() else { return nil }
+        var buffer = [UInt8](repeating: 0, count: capacity)
+        var arguments: [Int32: [String]] = [:]
+        for process in processes where process.kp_proc.p_stat != SZOMB {
+            let pid = process.kp_proc.p_pid
+            var name = [CTL_KERN, KERN_PROCARGS2, pid]
+            var size = buffer.count
+            guard sysctl(&name, 3, &buffer, &size, nil, 0) == 0 else { continue }
+            arguments[pid] = self.arguments(inArguments: buffer.prefix(size))
+        }
+        return arguments
+    }
+
+    static func arguments(inArguments bytes: ArraySlice<UInt8>) -> [String] {
+        guard bytes.count >= MemoryLayout<Int32>.size else { return [] }
+        let count = bytes.prefix(MemoryLayout<Int32>.size).withUnsafeBytes { $0.loadUnaligned(as: Int32.self) }
+        guard count > 0 else { return [] }
+        let rest = bytes.dropFirst(MemoryLayout<Int32>.size).drop { $0 != 0 }.drop { $0 == 0 }
+        return Array(rest.split(separator: 0, omittingEmptySubsequences: false).prefix(Int(count)))
+            .map { String(decoding: $0, as: UTF8.self) }
+    }
+
     static func settle(
         pids: [Int32],
         rereads: Int = Self.rereads,
@@ -86,7 +109,7 @@ public enum ProcessVectors {
             .map { String(decoding: $0, as: UTF8.self) }
     }
 
-    private static func processesOfThisUser() -> [kinfo_proc]? {
+    static func processesOfThisUser() -> [kinfo_proc]? {
         var name = [CTL_KERN, KERN_PROC, KERN_PROC_UID, Int32(bitPattern: getuid())]
         var size = 0
         guard sysctl(&name, 4, nil, &size, nil, 0) == 0 else { return nil }

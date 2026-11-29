@@ -33,6 +33,7 @@ public struct BridgeToolbox: Sendable {
         ReferenceAddTool(),
         ReferenceRemoveTool(),
         ReferenceFindTool(),
+        WorkspacePortsTool(),
     ])
 
     public func tools(for role: BridgeRole) -> [BridgeTool] {

@@ -6,6 +6,7 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
     case visual = "Visual"
     case side = "Side"
     case tasks = "Tasks"
+    case ports = "Ports"
     case wire = "Wire"
     case checks = "Checks"
 
@@ -16,6 +17,7 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
         case .visual: "photo.on.rectangle.angled"
         case .side: "arrow.turn.down.right"
         case .tasks: "checklist"
+        case .ports: "network"
         case .wire: "arrow.left.arrow.right"
         case .checks: "checkmark.circle"
         }
@@ -28,7 +30,8 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
         hasTasks: Bool = false,
         hasSideConversation: Bool = false,
         hasGatewayTraffic: Bool = false,
-        hasVisualChecks: Bool = false
+        hasVisualChecks: Bool = false,
+        hasPort: Bool = false
     ) -> [InspectorTab] {
         allCases.filter { tab in
             switch tab {
@@ -36,6 +39,7 @@ public enum InspectorTab: String, Hashable, CaseIterable, Sendable {
             case .visual: hasVisualChecks
             case .side: hasSideConversation
             case .tasks: hasTasks
+            case .ports: hasPort
             case .wire: hasGatewayTraffic
             case .checks: hasChecks(pullRequest)
             }

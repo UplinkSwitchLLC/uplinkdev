@@ -445,6 +445,7 @@ places: the listing, the dispatch and the gate.
 | `work_withdraw` | Take back a suggestion the calling chat made, while the owner has not decided it | ✓ | ✓ |
 | `workspace_status` | One structured answer about a workspace: each chat's agent, model, state, what it waits on, its last turn's result and stop cause, turns and cost, what is queued, the diff against its base, ahead and behind, whether the tree is dirty, and the pull request with its checks. See `docs/ORCHESTRATION.md` | ✓ | ✓ |
 | `workspace_run` | Run one verification command in the worktree of a workspace the caller started, or its own, and answer with the exit status, duration and cut output; the run is recorded in that workspace's chat | ✓ | ✓ |
+| `workspace_ports` | The TCP ports listening on this Mac, each with its process and the workspace it was traced to, and how. A workspace sees only its own; the owner names one workspace or passes `all`. See `docs/DIAGNOSTICS.md` | ✓ | ✓ |
 | `review_start` | Start a cross-model review loop on a worker's diff: a reviewer of another model in a workspace of its own, findings sent back to the worker as review comments until a round is clean or the cap is reached | ✓ | ✓ |
 | `review_status` | Where a review loop stands: state, round, both agents and their cost, the last round's findings as JSON | ✓ | ✓ |
 | `review_stop` | Stop a review loop the caller started | ✓ | ✓ |

@@ -55,7 +55,7 @@ struct InspectorTabTests {
     func selectionSurvives(_ tab: InspectorTab) {
         let open = pullRequest(checks: .failing, summary: "1 required check failed")
         #expect(InspectorTab.resolve(tab, available: InspectorTab.available(
-            for: open, hasTasks: true, hasSideConversation: true, hasGatewayTraffic: true, hasVisualChecks: true
+            for: open, hasTasks: true, hasSideConversation: true, hasGatewayTraffic: true, hasVisualChecks: true, hasPort: true
         )) == tab)
     }
 
@@ -120,5 +120,13 @@ struct InspectorTabTests {
         #expect(InspectorTab.available(for: open, hasTasks: true, hasGatewayTraffic: true)
             == [.allFiles, .changes, .tasks, .wire, .checks])
         #expect(InspectorTab.resolve(.wire, available: InspectorTab.available(for: nil)) == .changes)
+    }
+
+    @Test("a workspace with an allocated PORT gets the Ports tab, between Tasks and Wire")
+    func portsTab() {
+        #expect(!InspectorTab.available(for: nil).contains(.ports))
+        #expect(InspectorTab.available(for: nil, hasTasks: true, hasGatewayTraffic: true, hasPort: true)
+            == [.allFiles, .changes, .tasks, .ports, .wire])
+        #expect(InspectorTab.resolve(.ports, available: InspectorTab.available(for: nil)) == .changes)
     }
 }

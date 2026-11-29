@@ -65,6 +65,7 @@ the owner's token is never sent to a socket named by the environment.
 | `archive` | `workspace_archive` | id |
 | `cleanup` | `workspace_cleanup` | |
 | `merge` | `workspace_merge` | workspace |
+| `ports` | `workspace_ports` | workspace (or `--all`) |
 | `queue list`, `queue add`, `queue cancel` | `queue_list`, `queue_add`, `queue_cancel` | none; prompt; task |
 | `review start`, `review status`, `review stop` | `review_start`, `review_status`, `review_stop` | workspace; review; review |
 | `ref list`, `ref add`, `ref rm`, `ref find` | `reference_list`, `reference_add`, `reference_remove`, `reference_find` | workspace; workspace, reference; workspace, reference; reference |

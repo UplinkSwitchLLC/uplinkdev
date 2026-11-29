@@ -80,7 +80,8 @@ final class WorkspaceModel {
             hasTasks: hasBackgroundTasks || ReviewPassModel.shared.hasLoops(for: workspace.id),
             hasSideConversation: inspectorSideConversation != nil,
             hasGatewayTraffic: GatewayModel.shared.activeWorkspaces.contains(workspace.id),
-            hasVisualChecks: VisualCheckModel.shared.hasChecks(workspace.id)
+            hasVisualChecks: VisualCheckModel.shared.hasChecks(workspace.id),
+            hasPort: workspace.port > 0
         )
     }
 
