@@ -76,14 +76,19 @@ ten seconds ahead, 0.6 to 0.9 and 1.6 to 1.9.
 
 **Other harnesses, bare CLI, owner's setup**
 
-| Task | Codex clean (load ~95) | Codex setup (load ~95) | Pi setup (load 18 to 31) | Kilo setup (load 28 to 50) |
+| Task | Codex clean (load ~95) | Codex setup (load ~95) | Pi setup (load 38 to 60) | Kilo setup (load 41 to 56) |
 | --- | --- | --- | --- | --- |
-| ask | 20.0 | 19.1 | 13.1 | 31.2 |
-| edit | 30.5 | 62.2 | 54.1 | 46.1, task not done |
-| refactor | 16.5 | 77.0 | 50.3 | 80.4, task not done |
-| fanout | 21.4 | not run | 40.6 | 50.6, task not done |
+| ask | 20.0 | 19.1 | 29.5, 2 rounds | 23.6, answer not read |
+| edit | 30.5 | 62.2 | 95.6, 7 rounds | 127.3, 9 rounds |
+| refactor | 16.5 | 77.0 | 84.9, 6 rounds | 75.1, 5 rounds |
+| fanout | 21.4 | not run | 91.3, 6 rounds | 106.0, 8 rounds |
 
-`kilo run` answered but made no edits in three tasks, so its row is time to an answer, not to done.
+Kilo is run with `--auto` (without it, it answers and edits nothing) and `--dir`, and `PWD` is set to
+the task's repository for every harness: Kilo resolves its project from `PWD`, and without that it
+edited the harness's own fixture instead of the copy. Kilo takes 13 to 20 seconds from start to its
+first event, and in a sampled run 12.3 seconds passed between the end of one round and the start of
+the next (the `between_rounds_s` field). Pi starts in under a second and spends little on tools (0.5
+to 0.7 seconds a task); its time is the model's.
 
 Read the totals with care: a single run's total moves with how many rounds the model chose (the
 same refactor took 5 rounds once and 16 the next), so the rounds column is printed beside it. The

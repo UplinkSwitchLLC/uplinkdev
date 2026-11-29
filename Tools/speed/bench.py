@@ -79,7 +79,7 @@ def pi_command(args, prompt, config):
 
 
 def kilo_command(args, prompt, config):
-    command = [shutil.which("kilo") or "kilo", "run", "--format", "json", "-m", f"{args.provider}/{args.model}", prompt]
+    command = [shutil.which("kilo") or "kilo", "run", "--format", "json", "--auto", "--dir", str(Path(config).parent / "repo"), "-m", f"{args.provider}/{args.model}", prompt]
     return command, {k: v for k, v in os.environ.items() if k not in STRIPPED}
 
 
@@ -129,6 +129,71 @@ def summarise_claude(lines):
     return out
 
 
+def summarise_pi(lines):
+    out = {"init_s": None, "first_token_s": None, "rounds": 0, "tool_calls": 0, "tool_wait_s": 0.0, "answer": "",
+           "input_tokens": 0, "output_tokens": 0, "cache_read": 0}
+    started = {}
+    for stamp, line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        kind = event.get("type")
+        if kind == "agent_start" and out["init_s"] is None:
+            out["init_s"] = stamp
+        elif kind == "message_update" and out["first_token_s"] is None:
+            out["first_token_s"] = stamp
+        elif kind == "tool_execution_start":
+            out["tool_calls"] += 1
+            started[event.get("toolCallId")] = stamp
+        elif kind == "tool_execution_end" and event.get("toolCallId") in started:
+            out["tool_wait_s"] += stamp - started.pop(event.get("toolCallId"))
+        elif kind == "turn_end":
+            out["rounds"] += 1
+            message = event.get("message", {})
+            usage = message.get("usage", {})
+            out["input_tokens"] += usage.get("input", 0)
+            out["output_tokens"] += usage.get("output", 0)
+            out["cache_read"] += usage.get("cacheRead", 0)
+            text = "".join(part.get("text", "") for part in message.get("content", [])
+                           if isinstance(part, dict) and part.get("type") == "text")
+            if text:
+                out["answer"] = text
+    return out
+
+def summarise_kilo(lines):
+    out = {"init_s": None, "first_token_s": None, "rounds": 0, "tool_calls": 0, "tool_wait_s": 0.0, "answer": "",
+           "input_tokens": 0, "output_tokens": 0, "cache_read": 0, "between_rounds_s": 0.0}
+    finished = None
+    for stamp, line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        kind = event.get("type")
+        part = event.get("part", {})
+        if out["init_s"] is None:
+            out["init_s"] = stamp
+        if kind == "step_start" and finished is not None:
+            out["between_rounds_s"] += stamp - finished
+        elif kind == "text":
+            if out["first_token_s"] is None:
+                out["first_token_s"] = stamp
+            out["answer"] = part.get("text", "") or out["answer"]
+        elif kind == "tool_use":
+            out["tool_calls"] += 1
+            timing = part.get("state", {}).get("time", {})
+            if timing.get("start") and timing.get("end"):
+                out["tool_wait_s"] += (timing["end"] - timing["start"]) / 1000
+        elif kind == "step_finish":
+            out["rounds"] += 1
+            finished = stamp
+            tokens = part.get("tokens", {})
+            out["input_tokens"] += tokens.get("input", 0)
+            out["output_tokens"] += tokens.get("output", 0)
+            out["cache_read"] += tokens.get("cache", {}).get("read", 0)
+    return out
+
 def summarise_codex(lines):
     out = {"init_s": None, "first_token_s": None, "rounds": 0, "tool_calls": 0, "tool_wait_s": 0.0, "answer": ""}
     started = {}
@@ -169,6 +234,7 @@ def run_once(args, task):
         config.mkdir()
         build = {"claude": claude_command, "codex": codex_command, "pi": pi_command, "kilo": kilo_command}[args.harness]
         command, env = build(args, task["prompt"], config)
+        env["PWD"] = str(repo)
         lines = []
         start = time.monotonic()
         process = subprocess.Popen(command, cwd=repo, env=env, stdin=subprocess.DEVNULL,
@@ -180,7 +246,8 @@ def run_once(args, task):
         except subprocess.TimeoutExpired:
             process.kill()
         total = round(time.monotonic() - start, 3)
-        summary = {"claude": summarise_claude, "codex": summarise_codex}.get(args.harness, summarise_plain)(lines)
+        summary = {"claude": summarise_claude, "codex": summarise_codex, "pi": summarise_pi,
+                   "kilo": summarise_kilo}.get(args.harness, summarise_plain)(lines)
         record = {"load": round(os.getloadavg()[0], 1), "harness": args.harness, "variant": args.variant + args.label, "path": "bare", "model": args.model,
                   "task": task["id"], "total_s": total, "exit": process.returncode,
                   "ok": check(task, repo, summary.get("answer")), **summary}
