@@ -26,21 +26,18 @@ public struct NativeToolLimits: Sendable, Hashable {
         shellCharacters: NativeShellTool.outputLimit
     )
 
-    public static let smallestWindow = 4_096
-
     public static func fitting(contextWindow: Int?) -> NativeToolLimits {
-        guard let contextWindow, contextWindow > 0 else { return .standard }
-        let window = max(contextWindow, smallestWindow)
+        guard let window = contextWindow, window > 0 else { return .standard }
         let standard = Self.standard
         let readBytes = min(standard.readBytes, window)
-        let grepBytes = min(standard.grepBytes, window / 4)
+        let grepBytes = min(standard.grepBytes, max(1, window / 4))
         return NativeToolLimits(
-            readLines: min(standard.readLines, max(100, readBytes / 64)),
+            readLines: min(standard.readLines, max(1, readBytes / 64)),
             readBytes: readBytes,
-            globPaths: min(standard.globPaths, max(50, window / 128)),
-            grepLines: min(standard.grepLines, max(50, grepBytes / 40)),
+            globPaths: min(standard.globPaths, max(1, window / 128)),
+            grepLines: min(standard.grepLines, max(1, grepBytes / 40)),
             grepBytes: grepBytes,
-            shellCharacters: min(standard.shellCharacters, window / 4)
+            shellCharacters: min(standard.shellCharacters, max(1, window / 4))
         )
     }
 

@@ -45,6 +45,10 @@ struct NativeAdaptationTests {
     func toolLimits() {
         #expect(NativeToolLimits.fitting(contextWindow: nil) == .standard)
         #expect(NativeToolLimits.fitting(contextWindow: 1_000_000) == .standard)
+        let tiny = NativeToolLimits.fitting(contextWindow: 1_000)
+        #expect(tiny.readBytes <= 1_000)
+        #expect(tiny.readLines >= 1)
+        #expect(tiny.grepBytes <= 1_000)
         let small = NativeToolLimits.fitting(contextWindow: 32_000)
         #expect(small == NativeToolLimits(
             readLines: 500, readBytes: 32_000, globPaths: 250, grepLines: 200, grepBytes: 8_000, shellCharacters: 8_000
@@ -91,7 +95,9 @@ struct NativeAdaptationTests {
         let requested = NativeOutputBudget.initial(thinking: 0, ceiling: 4_096, requested: 64)
         #expect(requested.maxTokens == 64)
         #expect(requested.raised()?.maxTokens == 4_096)
-        #expect(NativeOutputBudget.initial(thinking: 0, ceiling: nil).raised()?.maxTokens == 16_384)
+        let unknownRaised = NativeOutputBudget.initial(thinking: 24_000, ceiling: nil).raised()
+        #expect(unknownRaised?.maxTokens == NativeOutputBudget.initial(thinking: 24_000, ceiling: nil).maxTokens)
+        #expect(unknownRaised?.thinkingBudget == 12_000)
         let atMost = NativeOutputBudget.initial(thinking: 10_000, ceiling: 16_000)
         #expect(atMost.raised()?.maxTokens == 16_000)
         #expect(atMost.raised()?.thinkingBudget == 5_000)
@@ -154,6 +160,23 @@ struct NativeAdaptationTests {
             call("6", "write_file", #"{"path":"sub/d.txt","content":"d"}"#),
         ]
         #expect(NativeToolSchedule.batches(barriers, mode: .bypassPermissions, scope: scope) == [[0], [1], [2], [3], [4], [5]])
+        _ = FileManager.default.createFile(atPath: directory + "/real.txt", contents: Data())
+        try FileManager.default.createSymbolicLink(atPath: directory + "/alias.txt", withDestinationPath: directory + "/real.txt")
+        let symlinked = [
+            call("1", "read_file", #"{"path":"alias.txt"}"#),
+            call("2", "write_file", #"{"path":"real.txt","content":"x"}"#),
+        ]
+        #expect(NativeToolSchedule.batches(symlinked, mode: .bypassPermissions, scope: scope) == [[0], [1]])
+        let searched = [
+            call("1", "grep", #"{"pattern":"x","path":"Sources"}"#),
+            call("2", "write_file", #"{"path":"Sources/file.swift","content":"x"}"#),
+        ]
+        #expect(NativeToolSchedule.batches(searched, mode: .bypassPermissions, scope: scope) == [[0], [1]])
+        let wholeWorktree = [
+            call("1", "grep", #"{"pattern":"x"}"#),
+            call("2", "write_file", #"{"path":"any.txt","content":"x"}"#),
+        ]
+        #expect(NativeToolSchedule.batches(wholeWorktree, mode: .bypassPermissions, scope: scope) == [[0], [1]])
         let outside = [call("1", "read_file", #"{"path":"../x"}"#), call("2", "read_file", #"{"path":"a.txt"}"#)]
         #expect(NativeToolSchedule.batches(outside, mode: .bypassPermissions, scope: scope) == [[0], [1]])
     }
@@ -304,10 +327,24 @@ struct NativeAdaptationTests {
         #expect(await NativeSystemPrompt.variant(for: .kimi, in: store) == "Be brief.")
         #expect(await NativeSystemPrompt.active(forModel: "kimi-k3", in: store) == "Be brief.")
         #expect(try await store.setting(NativeSystemPrompt.variantsKey) == #"{"kimi":"Be brief."}"#)
-        try await NativeSystemPrompt.saveVariant(NativeSystemPrompt.defaultVariant(for: .kimi), for: .kimi, in: store)
+        try await NativeSystemPrompt.saveVariant("  \(NativeSystemPrompt.defaultVariant(for: .kimi))  ", for: .kimi, in: store)
         #expect(try await store.setting(NativeSystemPrompt.variantsKey) == nil)
         try await NativeSystemPrompt.save("Mine.", in: store)
         #expect(await NativeSystemPrompt.active(forModel: "kimi-k3", in: store) == "Mine.")
+    }
+
+    @Test("a cut text reply still produces the context notice")
+    func contextWarningOnCutText() async throws {
+        let directory = try Self.directory("native-context-cut")
+        let usage = GatewayUsage(freshInput: 9_000, output: 100)
+        let upstream = ScriptedUpstream([Self.response("msg_1", parts: [.text("half")], stop: .maxTokens, usage: usage)])
+        let notices = NativeNoticeLog()
+        let loop = Self.loop(
+            upstream, directory: directory,
+            settings: NativeTurnSettings(model: "test-model", system: "s", contextWindow: 10_000), log: NativeEventLog(), notices: notices
+        )
+        _ = await loop.run(Self.start("look"))
+        #expect(notices.all.map(\.subject) == [.context])
     }
 
     @Test("a notice is a row of its own that the conversation never sends to the model")

@@ -2,18 +2,23 @@ import Foundation
 
 public actor NativeMCPServers {
     public struct Source: Sendable {
+        public static let loginShellReadiness: @Sendable () async -> Void = { await LoginShellPath.ready() }
+
         public let name: String
         public let isBridge: Bool
         public let waitsForLoginPath: Bool
+        public let readiness: @Sendable () async -> Void
         public let connect: @Sendable () -> (any NativeMCPConnection)?
 
         public init(
             name: String, isBridge: Bool = false, waitsForLoginPath: Bool = false,
+            readiness: @escaping @Sendable () async -> Void = Source.loginShellReadiness,
             connect: @escaping @Sendable () -> (any NativeMCPConnection)?
         ) {
             self.name = name
             self.isBridge = isBridge
             self.waitsForLoginPath = waitsForLoginPath
+            self.readiness = readiness
             self.connect = connect
         }
     }
@@ -63,6 +68,7 @@ public actor NativeMCPServers {
     }
 
     public func snapshot() async -> Snapshot {
+        let waitingSince = ContinuousClock.now
         turn += 1
         for index in servers.indices {
             switch servers[index].outcome {
@@ -71,7 +77,7 @@ public actor NativeMCPServers {
             default: break
             }
         }
-        await waitForPending()
+        await waitForPending(since: waitingSince)
         var out = Snapshot()
         var missing: [String] = []
         for server in servers {
@@ -134,7 +140,7 @@ public actor NativeMCPServers {
         let source = servers[index].source
         servers[index].attempt = Task { [weak self] in
             if let old { await old.stop() }
-            if source.waitsForLoginPath { await LoginShellPath.ready() }
+            if source.waitsForLoginPath { await source.readiness() }
             guard let connection = source.connect() else {
                 await self?.settle(index, generation, connection: nil, .failed(Self.cannotStart))
                 return
@@ -175,10 +181,9 @@ public actor NativeMCPServers {
         servers.contains { if case .pending? = $0.outcome { true } else { false } }
     }
 
-    private func waitForPending() async {
+    private func waitForPending(since waitingSince: ContinuousClock.Instant) async {
         guard hasPending else { return }
-        let latest = servers.filter { if case .pending? = $0.outcome { true } else { false } }.map(\.began).max() ?? .now
-        let until = latest.advanced(by: deadline)
+        let until = waitingSince.advanced(by: deadline)
         let id = UUID()
         let timer = Task { [weak self] in
             try? await Task.sleep(until: until, clock: .continuous)

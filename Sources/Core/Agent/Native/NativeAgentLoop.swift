@@ -154,6 +154,11 @@ public struct NativeAgentLoop: Sendable {
                 )
                 round.costUSD = settings.price?.cost(of: response.usage.tokenUsage).total ?? 0
                 usage.add(round)
+                if !warnedAboutContext,
+                   let warning = NativeContextGauge.warning(used: NativeContextGauge.used(response.usage), window: settings.contextWindow) {
+                    warnedAboutContext = true
+                    await notify(NativeNotice(.context, warning))
+                }
 
                 let shape = NativeReplyShape(response)
                 guard shape != .complete else { break }
@@ -172,11 +177,6 @@ public struct NativeAgentLoop: Sendable {
             }
 
             let calls = await record(response, round: round, conversation: &conversation, finalText: &finalText)
-            if !warnedAboutContext,
-               let warning = NativeContextGauge.warning(used: NativeContextGauge.used(response.usage), window: settings.contextWindow) {
-                warnedAboutContext = true
-                await notify(NativeNotice(.context, warning))
-            }
 
             guard tools, !calls.isEmpty else {
                 return report(.finished, stop: Self.wireStop(response.stop))

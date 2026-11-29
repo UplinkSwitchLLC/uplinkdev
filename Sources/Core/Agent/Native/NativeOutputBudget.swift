@@ -42,7 +42,14 @@ public struct NativeOutputBudget: Sendable, Hashable {
     }
 
     public func raised() -> NativeOutputBudget? {
-        let larger = ceiling ?? max(maxTokens * 2, Self.unknownCeilingStart * 2)
+        guard let ceiling else {
+            guard let thinking = thinkingBudget, thinking > Self.minimumThinking else { return nil }
+            var next = self
+            let halved = thinking / 2
+            next.thinkingBudget = halved >= Self.minimumThinking ? halved : nil
+            return next
+        }
+        let larger = ceiling
         if larger > maxTokens {
             var next = self
             next.maxTokens = larger

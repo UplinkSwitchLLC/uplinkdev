@@ -61,6 +61,21 @@ struct NativeHubConnectTests {
         #expect(notices.first?.message == NativeMCPServers.sentence(["silent (still starting; its tools join from the next message)"]))
     }
 
+    @Test("the connect deadline includes waiting for login shell readiness")
+    func deadlineIncludesReadiness() async {
+        let servers = NativeMCPServers([
+            NativeMCPServers.Source(
+                name: "slow", waitsForLoginPath: true,
+                readiness: { try? await Task.sleep(for: .seconds(1)) },
+                connect: { DeadlineConnection() }
+            )
+        ], deadline: .milliseconds(100))
+        let began = ContinuousClock.now
+        let snapshot = await servers.snapshot()
+        #expect(began.duration(to: .now) < .seconds(1))
+        #expect(snapshot.notice?.contains("slow (still starting") == true)
+    }
+
     @Test("a server that failed is started again with the next message, and its tools join when it answers")
     func failedServerRetried() async throws {
         let fixture = try await NativeFixture("hub-retry", rounds: [
@@ -112,4 +127,12 @@ struct NativeHubConnectTests {
         let read = body["tools"]?.items?.first { $0["name"]?.string == "read_file" }
         #expect(read?["description"]?.string?.contains("At most 500 lines and 32000 bytes") == true)
     }
+}
+
+private struct DeadlineConnection: NativeMCPConnection {
+    func tools() async throws -> [NativeMCPClient.Tool] { [] }
+    func call(_ name: String, arguments: GatewayJSON) async throws -> NativeToolOutcome {
+        NativeToolOutcome(text: "")
+    }
+    func stop() async {}
 }

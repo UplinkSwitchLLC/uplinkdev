@@ -93,11 +93,11 @@ extension NativeSystemPrompt {
 
     public static func saveVariant(_ text: String?, for family: Family, in store: Store) async throws {
         let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let keep = !trimmed.isEmpty && text != defaultVariant(for: family)
+        let keep = !trimmed.isEmpty && trimmed != defaultVariant(for: family)
         _ = try await store.updateSetting(variantsKey) { current in
             var variants = current.flatMap { $0.data(using: .utf8) }
                 .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
-            variants[family.rawValue] = keep ? text : nil
+            variants[family.rawValue] = keep ? trimmed : nil
             guard !variants.isEmpty else { return nil }
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
