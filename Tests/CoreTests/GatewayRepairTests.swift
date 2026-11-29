@@ -228,4 +228,3 @@ struct GatewayRepairTests {
         if calls == 0 { #expect(repaired.response.parts == [.text(text)]) }
     }
 }
-
