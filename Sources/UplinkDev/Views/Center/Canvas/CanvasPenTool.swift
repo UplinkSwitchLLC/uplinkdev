@@ -44,7 +44,7 @@ struct CanvasPenLimitNotice: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, Metrics.gutter)
         .padding(.vertical, Metrics.spacingSmall)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Metrics.cornerLarge, style: .continuous))
         .padding(.top, Metrics.gutter)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)

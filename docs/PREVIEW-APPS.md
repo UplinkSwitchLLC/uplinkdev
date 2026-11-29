@@ -242,7 +242,8 @@ database.
     --window-size 1600x1000    the content size, in points
     --window-wait 150          how long to wait for the window, in seconds
     --select <workspace id>    which workspace to open first
-    --appearance light|dark    which appearance to draw
+    --appearance light|dark    which appearance to draw; light-contrast and dark-contrast
+                               draw the Increase Contrast appearances
     --capture-delay <seconds>  how long to settle before shooting
     --stage <name>             what to arrange before shooting
 
