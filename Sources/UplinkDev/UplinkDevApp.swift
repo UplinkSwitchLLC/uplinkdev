@@ -29,6 +29,7 @@ struct UplinkDevApp: App {
         if UpdateAlertProbe.isRequested { UpdateAlertProbe.runAndExit() }
         if ArchiveRetentionProbe.isRequested { ArchiveRetentionProbe.runAndExit() }
         if IdleArchiveProbe.isRequested { IdleArchiveProbe.runAndExit() }
+        if WorkspaceCommentProbe.isRequested { WorkspaceCommentProbe.runAndExit() }
         if ProfileProbe.isRequested { ProfileProbe.runAndExit() }
         if NotificationBellProbe.isRequested { NotificationBellProbe.runAndExit() }
         if ProfileToolbarProbe.isRequested { ProfileToolbarProbe.runAndExit() }
