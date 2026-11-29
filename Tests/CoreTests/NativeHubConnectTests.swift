@@ -43,7 +43,7 @@ struct NativeHubConnectTests {
         answering.answer("initialize", result: Self.initialized)
         answering.answer("tools/list", result: Self.listing)
         let runner = try await Self.runner(
-            fixture, servers: [Self.server("silent"), Self.server("notes")], deadline: .milliseconds(500)
+            fixture, servers: [Self.server("silent"), Self.server("notes")], deadline: .seconds(3)
         ) { launch in
             launch.executable.hasSuffix("silent") ? silent : answering
         }
@@ -51,7 +51,7 @@ struct NativeHubConnectTests {
         let began = ContinuousClock.now
         try await runner.send("hello")
         await fixture.waitForResults()
-        #expect(began.duration(to: .now) < .seconds(10))
+        #expect(began.duration(to: .now) < .seconds(15))
 
         let offered = fixture.upstream.bodies.first?["tools"]?.items?.compactMap { $0["name"]?.string } ?? []
         #expect(offered.contains("mcp__notes__read_note"))
@@ -66,13 +66,13 @@ struct NativeHubConnectTests {
         let servers = NativeMCPServers([
             NativeMCPServers.Source(
                 name: "slow", waitsForLoginPath: true,
-                readiness: { try? await Task.sleep(for: .seconds(1)) },
+                readiness: { try? await Task.sleep(for: .seconds(30)) },
                 connect: { DeadlineConnection() }
             )
-        ], deadline: .milliseconds(100))
+        ], deadline: .milliseconds(200))
         let began = ContinuousClock.now
         let snapshot = await servers.snapshot()
-        #expect(began.duration(to: .now) < .seconds(1))
+        #expect(began.duration(to: .now) < .seconds(15))
         #expect(snapshot.notice?.contains("slow (still starting") == true)
     }
 

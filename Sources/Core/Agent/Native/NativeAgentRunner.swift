@@ -41,6 +41,7 @@ public actor NativeAgentRunner: SessionRunner {
     private let grants: SessionGrants
     private let pending = PendingAsks()
     private let slot = NativeTurnSlot()
+    private var turnEnding = false
     private var waiting: [String: CheckedContinuation<PermissionDecision, Never>] = [:]
     private var decided: [String: PermissionDecision] = [:]
     private var sessionRules: Set<PermissionRule> = []
@@ -151,6 +152,7 @@ public actor NativeAgentRunner: SessionRunner {
     private func send(_ text: String, recording: Data?, deliveryID: DeliveryID?, deliveredSeq: Int?) async throws {
         guard !wasEvicted else { throw ProviderIdleError.retired }
         guard let gateway else { throw NativeAgentRunnerError.noGateway }
+        if turnEnding, let ending = slot.current { await ending.value }
         guard !slot.isRunning else { throw NativeAgentRunnerError.turnRunning }
         sink.noteActivity()
         try await segment.refuseIfRetired { self.terminateNow() }
@@ -283,6 +285,8 @@ public actor NativeAgentRunner: SessionRunner {
 
     private func runTurn(_ loop: NativeAgentLoop, from start: NativeConversation, compacting: Bool) async {
         let report = await loop.run(start, tools: !compacting)
+        turnEnding = true
+        defer { turnEnding = false }
         var history = report.conversation
         let transcript = loop.transcript
         switch report.ending {
@@ -492,6 +496,8 @@ final class NativeTurnSlot: Sendable {
     private let task = Mutex<Task<Void, Never>?>(nil)
 
     var isRunning: Bool { task.withLock { $0 != nil } }
+
+    var current: Task<Void, Never>? { task.withLock { $0 } }
 
     func start(_ running: Task<Void, Never>) {
         task.withLock { $0 = running }
