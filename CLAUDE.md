@@ -30,6 +30,8 @@ was drawn from, which is a page to open in a browser rather than to read here.
 `docs/DIAGNOSTICS.md` is listening ports and memory, each process traced to the workspace that started it.
 `docs/DECISIONS.md` is an agent asking the owner to decide, and the answer arriving once in the chat that asked.
 `docs/CATALOGUE.md` is the catalogue of MCP servers and plugins added in one step, and how an entry is verified.
+`docs/SPEED.md` is how time from prompt to done is measured, where it goes, what the app changed, and what it cannot speed up.
+`docs/MODEL-ADAPTATION.md` is how models are read from each provider, profiled, probed, learned from, repaired and routed by what works.
 
 ## Three targets, and the line between them
 

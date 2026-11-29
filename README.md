@@ -155,6 +155,8 @@ How it is built:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the boundaries between Core, the app and the bridge, what the fork adds and where, state and concurrency, the database
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): what eight streaming workspaces cost, and how to measure it again
+- [docs/SPEED.md](docs/SPEED.md): how time from prompt to done is measured, where it goes, what the app changed, and what it cannot speed up
+- [docs/MODEL-ADAPTATION.md](docs/MODEL-ADAPTATION.md): how models are read from each provider, profiled, probed, learned from, repaired and routed by what works
 - [docs/PLAN.md](docs/PLAN.md): what upstream built and in what order
 - [NOTICE.md](NOTICE.md): what the fork changes and how upstream's work is taken in
 - [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md): the working agreement for anybody, human or agent, changing this repository

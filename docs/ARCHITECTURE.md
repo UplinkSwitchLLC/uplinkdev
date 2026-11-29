@@ -1,8 +1,9 @@
 # Architecture and contributor guide
 
-UplinkDev separates its tested behaviour from its window. Read `CLAUDE.md` for the enforced rules and
-`RELEASING.md` for distribution. Build an isolated dev copy; never test against the installed
-production app or its database.
+UplinkDev separates its tested behaviour from its window. Read `CLAUDE.md` for the enforced rules,
+`RELEASING.md` for distribution, `SPEED.md` for measuring time from prompt to done, and
+`MODEL-ADAPTATION.md` for how the gateway adapts to each provider and model. Build an isolated dev
+copy; never test against the installed production app or its database.
 
 ## Boundaries
 
