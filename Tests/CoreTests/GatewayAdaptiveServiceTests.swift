@@ -105,6 +105,34 @@ struct GatewayAdaptiveServiceTests {
         #expect(reply.status == 400)
         #expect(reply.text == Self.refusal)
         #expect(rig.upstream.requests.count == 2)
+        #expect(rig.profile == nil)
+    }
+
+    @Test("an empty retry that is refused fails over to the alias's next route")
+    func emptyRetryFailsOver() async throws {
+        let upstream = try await MockUpstreamServer.start { _, index in
+            if index == 0 { return .json(200, Self.empty) }
+            if index == 1 { return .json(429, #"{"error":{"message":"slow down","type":"rate_limit_error"}}"#) }
+            return .json(200, Self.ok)
+        }
+        defer { upstream.stop() }
+        let first = GatewayFixtures.provider("first", wire: .openAIChat, base: upstream.baseURL + "/v1")
+        let second = GatewayFixtures.provider("second", wire: .openAIChat, base: upstream.baseURL + "/v1")
+        let alias = GatewayModelAlias(
+            alias: "fast", primary: GatewayRouteTarget(provider: first.id, model: "m"),
+            fallbacks: [GatewayRouteTarget(provider: second.id, model: "m")]
+        )
+        let service = await GatewayFixtures.service(GatewayConfiguration(providers: [first, second], aliases: [alias]), secrets: [
+            GatewaySecrets.reference(for: first.id): "sk1", GatewaySecrets.reference(for: second.id): "sk2",
+        ])
+        defer { service.stop() }
+        let reply = try await GatewayTestClient.send(
+            service, "POST", "/v1/chat/completions", token: service.tokens.token(for: WorkspaceID("w")),
+            body: #"{"model":"fast","messages":[],"max_completion_tokens":16}"#
+        )
+        #expect(reply.status == 200)
+        #expect(reply.text == Self.ok)
+        #expect(upstream.requests.count == 3)
     }
 
     @Test("an empty answer that spent its limit reasoning is sent again once with a larger limit, and the client sees only the answer")
@@ -224,6 +252,37 @@ struct GatewayAdaptiveServiceTests {
         #expect(reads.withLock { $0 } == 2)
     }
 
+    @Test("applying a provider change forgets the cached key and reads the new reference")
+    func configurationChangeRefreshesKey() async throws {
+        let reads = Mutex<[String]>([])
+        let secrets = GatewaySecrets(
+            read: { reference in
+                reads.withLock { $0.append(reference) }
+                return reference == "old" ? "old-key" : "new-key"
+            },
+            write: { _, _ in }, delete: { _ in }
+        )
+        let upstream = try await MockUpstreamServer.start { _, _ in .json(200, Self.ok) }
+        defer { upstream.stop() }
+        var provider = GatewayFixtures.provider("lab", wire: .openAIChat, base: upstream.baseURL + "/v1")
+        provider.apiKeyRef = "old"
+        let service = GatewayService(
+            configuration: GatewayConfiguration(port: 0, providers: [provider]),
+            secrets: secrets,
+            tokens: GatewayTokens(ownerToken: "udgw-owner")
+        )
+        await service.start()
+        defer { service.stop() }
+        let token = service.tokens.token(for: WorkspaceID("w"))
+        _ = try await GatewayTestClient.send(service, "POST", "/v1/chat/completions", token: token, body: #"{"model":"lab/m","messages":[]}"#)
+        var changed = provider
+        changed.apiKeyRef = "new"
+        await service.apply(GatewayConfiguration(providers: [changed]))
+        _ = try await GatewayTestClient.send(service, "POST", "/v1/chat/completions", token: token, body: #"{"model":"lab/m","messages":[]}"#)
+        #expect(reads.withLock { $0 } == ["old", "new"])
+        #expect(upstream.requests.last?.headers["authorization"] == "Bearer new-key")
+    }
+
     @Test("discovery keeps what the list declares in the profiles, and a failure is recorded on the provider")
     func discovery() async throws {
         let rig = try await rig { request, index in
@@ -268,6 +327,15 @@ struct GatewayAdaptiveServiceTests {
         _ = await rig.service.probe(rig.provider, model: "m")
         #expect(rig.profile?.toolCalls?.value == .text)
         #expect(await rig.service.routeHealth.writesToolCallsAsText("lab/m"))
+    }
+
+    @Test("an output limit probe refusal skips the rest of the battery")
+    func failedBudgetSkipsRemainingProbes() async throws {
+        let rig = try await rig { _, _ in .json(401, #"{"error":{"message":"bad key","type":"auth"}}"#) }
+        defer { rig.stop() }
+        let report = await rig.service.probe(rig.provider, model: "m")
+        #expect(rig.upstream.requests.count == 1)
+        #expect(report.results.dropFirst().allSatisfy { $0.outcome == .skipped })
     }
 
     @Test("the probe battery learns the minimum budget, the tool field, parallel calls, stream usage and the reasoning parameter")

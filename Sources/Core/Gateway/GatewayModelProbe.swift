@@ -84,14 +84,21 @@ public struct GatewayModelProbe: Sendable {
         var results: [GatewayProbeResult] = []
         let budget = await probeBudget(&counter)
         results.append(budget.result)
-        let working = max(budget.minimum ?? Self.workingFloor, Self.workingFloor)
-        if provider.wire == .openAIChat {
-            results.append(await probeOtherLimit(working: working, &counter))
+        if budget.minimum == nil {
+            let remaining = provider.wire == .openAIChat
+                ? ["Other token-limit parameter", "Forced tool call", "Parallel tool calls", "Usage in a stream", "Reasoning parameter"]
+                : ["Forced tool call", "Parallel tool calls", "Usage in a stream", "Reasoning parameter"]
+            results += remaining.map { GatewayProbeResult(name: $0, outcome: .skipped, detail: "Skipped because the output limit probe failed.") }
+        } else {
+            let working = max(budget.minimum ?? Self.workingFloor, Self.workingFloor)
+            if provider.wire == .openAIChat {
+                results.append(await probeOtherLimit(working: working, &counter))
+            }
+            results.append(await probeToolCall(working: working, &counter))
+            results.append(await probeParallelCalls(working: working, &counter))
+            results.append(await probeStreamUsage(working: working, &counter))
+            results.append(await probeReasoning(working: working, &counter))
         }
-        results.append(await probeToolCall(working: working, &counter))
-        results.append(await probeParallelCalls(working: working, &counter))
-        results.append(await probeStreamUsage(working: working, &counter))
-        results.append(await probeReasoning(working: working, &counter))
         let finished = now()
         book.edit(key) { $0.probedAt = finished }
         return GatewayProbeReport(key: key, results: results, requests: counter, finishedAt: finished)

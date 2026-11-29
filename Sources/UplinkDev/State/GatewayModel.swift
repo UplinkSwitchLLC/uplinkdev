@@ -104,6 +104,7 @@ final class GatewayModel {
         edit(&next)
         guard next != configuration else { return }
         configuration = next
+        service.forgetKeys()
         let pending = saving
         saving = Task {
             await pending?.value

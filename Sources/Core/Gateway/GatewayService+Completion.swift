@@ -132,6 +132,7 @@ extension GatewayService {
 
             exchange.routeGeneration = await routeHealth.generation(target.label)
             var outcome = await send(attempt, request: request, exchange: exchange)
+            var pendingCorrection: GatewayCorrection?
             if case .refused(let failure, let raw, _, _) = outcome,
                let correction = GatewayParameterRefusal.correction(
                    status: failure.status,
@@ -139,7 +140,7 @@ extension GatewayService {
                    body: attempt.body, wire: target.provider.wire
                ),
                let fixed = correction.applied(to: attempt.body) {
-                learn(target.key) { profile, date in correction.learn(into: &profile, at: date) }
+                pendingCorrection = correction
                 attempt.body = fixed
                 await note([correction.note], on: record.id, target: target)
                 outcome = await send(attempt, request: request, exchange: exchange)
@@ -148,6 +149,10 @@ extension GatewayService {
             while true {
                 switch outcome {
                 case .answered(let response):
+                    if let correction = pendingCorrection {
+                        learn(target.key) { profile, date in correction.learn(into: &profile, at: date) }
+                        pendingCorrection = nil
+                    }
                     noteRateLimits(response.headers, for: target)
                     let limit = GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)
                     let holds = retriesEmpty && (limit ?? .max) <= (exchange.streams ? GatewayEmptyAnswer.holdThreshold : .max)
@@ -180,7 +185,7 @@ extension GatewayService {
                     ) {
                         await telemetry.update(record.id) { $0.notes.append(notice) }
                     }
-                    if retriesEmpty, mayContinue, GatewayRouter.shouldFailOver(failure) || trouble == .outOfCredit {
+                    if mayContinue, GatewayRouter.shouldFailOver(failure) || trouble == .outOfCredit {
                         let hop = GatewayHop(
                             provider: target.provider.id, model: target.model, host: target.provider.host,
                             status: failure.status, reason: failure.message
