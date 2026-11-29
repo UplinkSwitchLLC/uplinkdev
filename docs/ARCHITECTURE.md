@@ -32,6 +32,7 @@ and the main-actor models that watch it. Each has a document of its own.
 | Hand-off | `Transcript/ConversationHandoff*` | moving a chat to another harness in the same worktree with its history and uncommitted diff, verbatim | `CHAT-SEGMENTS.md` |
 | Orchestration | `Orchestration/`, `Bridge/` | a lead starting workers, running their tests, and the cross-model review loop | `ORCHESTRATION.md`, `BRIDGE.md` |
 | Overnight queue | `Queue/` | queued tasks with dependencies, a verification command, retries and account failover, and the Fleet window's briefing | `QUEUE.md` |
+| Scheduled automations | `Automation/` | schedules (presets and cron) in the owner's time zone that add tasks to the overnight queue, with missed runs, a wake hold and run history | `AUTOMATIONS.md` |
 | Command line | `CommandLine/`, `System/ProcessAncestry` | the `uplinkdev` command: the bridge executable under another name, verbs over the bridge tools, typed arguments from each tool's schema, waiting on a workspace, installing the link | `COMMAND-LINE.md` |
 | Links | `Workspace/WorkspaceReference*`, `Bridge/ReferenceTools` | issues, requests and Jira or Linear keys linked to a workspace, keys read from its branch, finding a workspace by a pasted link or key, the Jira site setting | `REFERENCES.md` |
 | Idle archive | `Workspace/IdleArchive*` | archiving active workspaces nobody has used for a chosen number of days, only when nothing would be lost, with a preview | `IDLE-ARCHIVE.md` |
@@ -52,7 +53,7 @@ the protocols themselves require the gateway to add.
 **The fork adds no table and no migration.** Upstream owns the schema and its numbering, and a
 migration here would take the number its next one is going to use. Everything the fork persists is
 JSON under a settings key (`gateway.configuration`, `gateway.spend`, `mcp.servers`,
-`mcp.workspace.<id>`, `agents.claudePool`, `skills.imported`, `queue.tasks`, `queue.result.<id>`, `archive.idle.days`,
+`mcp.workspace.<id>`, `agents.claudePool`, `skills.imported`, `queue.tasks`, `queue.result.<id>`, `archive.idle.days`, `automations.list`, `automations.runs`,
 `orchestration.review.<id>`, `visual.<id>`), read and written by one type in `Core` each. Secrets
 are never among them: provider keys, the owner's gateway token and MCP secrets are in the Keychain.
 

@@ -76,6 +76,9 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
 - **An overnight queue and the Fleet window.** Tasks with dependencies, a verification command,
   retries and account failover run unattended while the Mac is kept awake; the morning briefing
   shows what finished, the test result, the diff, the cost, and opens a draft pull or merge request.
+- **Scheduled automations.** An agent on a schedule (hourly, daily, weekdays, chosen days or cron, in
+  the owner's time zone) adds a task to the overnight queue; a run missed while the Mac slept is
+  recorded rather than piled up. Settings, Automations.
 - **A command line.** `uplinkdev ls`, `start`, `say`, `wait`, `read`, `search`, `diff`, `queue add` and a
   `call` for any bridge tool drive the running app from a shell or a script, as its owner, on this
   Mac only. UplinkDev menu, Install Command Line Tool.
@@ -159,6 +162,7 @@ Working with several agents:
 - [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md): leads, workers and the review loop
 - [docs/QUEUE.md](docs/QUEUE.md): the overnight queue and the Fleet window
 - [docs/REFERENCES.md](docs/REFERENCES.md): links from a workspace to its issues, requests and Jira keys
+- [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md): scheduled automations that add tasks to the queue
 - [docs/CHAT-SEGMENTS.md](docs/CHAT-SEGMENTS.md): one chat run by several agents in turn, and the hand-off
 - [docs/SIDE-CONVERSATIONS.md](docs/SIDE-CONVERSATIONS.md): side conversations
 - [docs/COMPUTER-USE.md](docs/COMPUTER-USE.md), [docs/VISUAL-CHECKS.md](docs/VISUAL-CHECKS.md): computer use and before and after pictures

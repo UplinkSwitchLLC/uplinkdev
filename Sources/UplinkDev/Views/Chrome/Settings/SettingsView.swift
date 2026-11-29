@@ -88,6 +88,7 @@ struct SettingsView: View {
         case .gateway: GatewaySettingsView()
         case .mcp: MCPSettingsView()
         case .skills: SkillsSettingsView()
+        case .automations: AutomationsSettingsView()
         }
     }
 }

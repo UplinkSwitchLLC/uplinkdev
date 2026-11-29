@@ -43,6 +43,8 @@ public enum BridgeToolApproval {
         "reference_add",
         "reference_remove",
         "reference_find",
+        "automation_list",
+        "automation_runs",
     ]
 
     public static func isSelfApproved(toolName: String) -> Bool {

@@ -106,6 +106,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.handOffChat, in: .workspace, "Hand Off to Another Harness…", availability: .sometimes),
         MenuBarItem(.fleet, in: .view, "Fleet", key: .init("l", .command, .option)),
         MenuBarItem(.resourceUsage, in: .view, "Resource Usage", key: .init("u", .command, .option)),
+        MenuBarItem(.automations, in: .view, "Automations\u{2026}", key: .init("a", .command, .option)),
 
         MenuBarItem(.quickLaunch, in: .file, "Quick Launch…", key: .init("n", .command, .shift), availability: .needsProject),
     ]
@@ -200,6 +201,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     case handOffChat
     case fleet
     case resourceUsage
+    case automations
     case quickLaunch
 }
 

@@ -194,6 +194,7 @@ extension OrchestratorUnaskedReachTests {
             QueueAddTool { nil },
             QueueListTool { nil },
             QueueCancelTool { nil },
+            AutomationRunNowTool { nil },
             ComputerWindowsTool(ComputerUseControl()) { _, _ in .windows([]) },
             ComputerScreenshotTool(ComputerUseControl()) { _, _ in .refused("") },
             ComputerTreeTool(ComputerUseControl()) { _, _ in .refused("") },

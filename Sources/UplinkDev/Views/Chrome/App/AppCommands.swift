@@ -295,6 +295,11 @@ struct AppCommands: Commands {
             MenuCommand(.resourceUsage) {
                 openWindow(id: ResourceUsageWindow.id)
             }
+
+            MenuCommand(.automations) {
+                SettingsTabRequest.post(.automations)
+                SettingsWindow.open()
+            }
         }
 
         CommandGroup(after: .sidebar) {

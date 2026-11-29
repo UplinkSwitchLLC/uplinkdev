@@ -23,7 +23,6 @@ it meets real use.
 
 ## Next
 
-- Scheduled automations: a task that starts a workspace on a schedule.
 - Remote hosts over SSH, and cloud hosts.
 
 ## Always

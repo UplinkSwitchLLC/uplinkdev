@@ -23,6 +23,7 @@ struct UplinkDevApp: App {
         if HandoffProbe.isRequested { HandoffProbe.runAndExit() }
         if ReviewLoopProbe.isRequested { ReviewLoopProbe.runAndExit() }
         if FleetProbe.isRequested { FleetProbe.runAndExit() }
+        if AutomationProbe.isRequested { AutomationProbe.runAndExit() }
         if OrchestratorSidebarProbe.isRequested { OrchestratorSidebarProbe.runAndExit() }
         if RepoOrchestratorProbe.isRequested { RepoOrchestratorProbe.runAndExit() }
         if UpdateAlertProbe.isRequested { UpdateAlertProbe.runAndExit() }

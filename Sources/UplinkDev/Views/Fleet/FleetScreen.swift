@@ -26,6 +26,7 @@ struct FleetScreen: View {
     let presets: [ModelPreset]
     let lidSentence: String
     let actions: FleetActions
+    var upcoming: [(Automation, Date)] = []
     @State private var part = FleetPart.briefing
 
     var body: some View {
@@ -35,7 +36,8 @@ struct FleetScreen: View {
                 FleetBriefingList(rows: rows, totals: totals, sinceLine: sinceLine, actions: actions)
             case .queue:
                 FleetQueueList(
-                    snapshot: snapshot, projects: projects, presets: presets, lidSentence: lidSentence, actions: actions
+                    snapshot: snapshot, projects: projects, presets: presets, lidSentence: lidSentence, actions: actions,
+                    upcoming: upcoming
                 )
             }
         }

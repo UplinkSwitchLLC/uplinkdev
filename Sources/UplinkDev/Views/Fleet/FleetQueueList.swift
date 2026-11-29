@@ -7,6 +7,7 @@ struct FleetQueueList: View {
     let presets: [ModelPreset]
     let lidSentence: String
     let actions: FleetActions
+    var upcoming: [(Automation, Date)] = []
     @State private var isAdding = false
 
     private var tasks: [QueuedTask] { snapshot.queue.tasks }
@@ -24,6 +25,13 @@ struct FleetQueueList: View {
                         if halt.stopsTheNight {
                             Button(FleetBriefing.resumeTitle) { actions.resume() }
                         }
+                    }
+                }
+            }
+            if !upcoming.isEmpty {
+                Section("Automations before the morning") {
+                    ForEach(upcoming, id: \.0.id) { automation, date in
+                        LabeledContent(automation.name, value: date.formatted(date: .omitted, time: .shortened))
                     }
                 }
             }

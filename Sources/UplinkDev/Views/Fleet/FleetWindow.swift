@@ -33,7 +33,8 @@ struct FleetView: View {
             projects: fleet.projects,
             presets: fleet.presets,
             lidSentence: FleetBriefing.lidSentence(preventsSleep: preventsSleep, lidHeld: lidEnabled),
-            actions: actions
+            actions: actions,
+            upcoming: AutomationModel.shared.tonight
         )
         .onAppear { fleet.isShowing = true }
         .onDisappear { fleet.isShowing = false }

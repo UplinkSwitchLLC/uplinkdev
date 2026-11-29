@@ -136,6 +136,11 @@ when that chat could already run shell commands unasked (Bypass permissions, or 
 project has Run commands without asking on); keeps the existing approval for a harness that asks; and
 refuses with a sentence saying how to allow it otherwise. Table tested for every kind and mode.
 
+## Scheduled automations
+
+An automation adds a task to this queue on a schedule, marked with the automation's id; such a task
+starts even outside the time window. `docs/AUTOMATIONS.md` has the rest.
+
 ## Bridge tools
 
 `queue_add`, `queue_list`, `queue_cancel` (`docs/BRIDGE.md`). The owner's client may always add; a
@@ -165,7 +170,7 @@ run again, remove, live state per task, and the settings.
 
 | Key | Holds |
 | --- | --- |
-| `queue.tasks` | JSON array of `QueuedTask`, in queue order |
+| `queue.tasks` | JSON array of `QueuedTask`, in queue order; `automation` names the automation that added a task |
 | `queue.settings` | `QueueSettings`: `maxConcurrent` (1 to 8, default 2), `window` (start and end hour, optional), `failureBreaker` (default 3), `spendCeiling` (dollars, optional), `movesOnLimit` (default true), `ownerWait` (seconds, default 600), `countingSince` (when the owner last resumed; the breaker and the spend count from it), `lastSeen` |
 | `queue.result.<id>` | `QueuedTaskResult`: workspace, chat, attempts with exit status and output tail, review, costs, diff stat, pull request, notes |
 

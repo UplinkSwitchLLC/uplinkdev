@@ -131,6 +131,7 @@ extension AppModel {
             QueueAddTool(runner: Self.queueRunner),
             QueueListTool(runner: Self.queueRunner),
             QueueCancelTool(runner: Self.queueRunner),
+            AutomationRunNowTool(keeper: Self.automationKeeper),
             ComputerWindowsTool(computer, desk),
             ComputerScreenshotTool(computer, desk),
             ComputerTreeTool(computer, desk),
@@ -146,6 +147,10 @@ extension AppModel {
 
     nonisolated static let queueRunner: QueueRunnerReaching = {
         await MainActor.run { FleetModel.shared.runner }
+    }
+
+    nonisolated static let automationKeeper: AutomationKeeperReaching = {
+        await MainActor.run { AutomationModel.shared.keeper }
     }
 
     nonisolated static let reviewPass: ReviewPassReaching = {

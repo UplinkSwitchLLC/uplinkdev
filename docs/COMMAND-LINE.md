@@ -70,6 +70,8 @@ the owner's token is never sent to a socket named by the environment.
 | `queue list`, `queue add`, `queue cancel` | `queue_list`, `queue_add`, `queue_cancel` | none; prompt; task |
 | `review start`, `review status`, `review stop` | `review_start`, `review_status`, `review_stop` | workspace; review; review |
 | `ref list`, `ref add`, `ref rm`, `ref find` | `reference_list`, `reference_add`, `reference_remove`, `reference_find` | workspace; workspace, reference; workspace, reference; reference |
+| `auto list`, `auto runs`, `auto add`, `auto rm`, `auto run` | `automation_list`, `automation_runs`, `automation_create`, `automation_delete`, `automation_run_now` | none; automation; none (named arguments); automation; automation |
+| `auto enable`, `auto disable` | `automation_update` with `enabled` true or false | automation |
 | `wait` | `workspace_status`, repeatedly | workspace |
 | `tools` | `tools/list` | |
 | `call <tool>` | any tool | |

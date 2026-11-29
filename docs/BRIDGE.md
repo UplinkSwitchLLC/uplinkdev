@@ -457,6 +457,12 @@ places: the listing, the dispatch and the gate.
 | `reference_add` | Link a URL or key to a workspace; normalised, credentials refused, a duplicate is a no-op, at most 50. A workspace caller only on its own workspace | ✓ | ✓ |
 | `reference_remove` | Remove a link; an absent one is a no-op. A workspace caller only on its own workspace | ✓ | ✓ |
 | `reference_find` | The workspaces linked to a URL, a key or `#N`/`!N`, active first and archived marked, in the caller's profile or another it may read through `BridgeProfileReach`, quoted as untrusted | ✓ | ✓ |
+| `automation_list` | The scheduled automations in the caller's profile (or a reachable one named by `profile`): name, project, prompt, schedule in words, time zone, switch, next and last run, last outcome. See `docs/AUTOMATIONS.md` | ✓ | ✓ |
+| `automation_runs` | One automation's run history, newest first: queued with the task id, missed, skipped with the reason, or failed | ✓ | ✓ |
+| `automation_create` | Schedule an agent: name, project, prompt, schedule, time zone, launch, base branch, verify command, draft request, grace. Owner only, because it starts agents unattended | | ✓ |
+| `automation_update` | Change any of those fields, or switch it on or off. Owner only | | ✓ |
+| `automation_delete` | Delete an automation and its history; tasks already queued stay. Owner only | | ✓ |
+| `automation_run_now` | Add the automation's task to the queue now, outside its schedule and the queue's hours. Owner only | | ✓ |
 | `computer_windows` | The windows of apps the owner ticked for this workspace that computer use may touch, by number, app, title and frame, fenced as untrusted. Served only while the workspace's computer use switch is on. See `docs/COMPUTER-USE.md` | ✓ | |
 | `computer_screenshot` | A picture of one of those windows, and only that window | ✓ | |
 | `computer_tree` | That window's Accessibility tree, each element with an `ax:` id good until the next action, fenced as untrusted. A password field never gives its value | ✓ | |
@@ -1424,7 +1430,8 @@ was determined.
 
 The queue tools follow the same split: `queue_add`, `queue_list` and `queue_cancel` are app-side
 handlers over the `QueueRunner` the Fleet model starts, and every write goes through the runner into
-`Sources/Core/Queue`, never from the tool's own file.
+`Sources/Core/Queue`, never from the tool's own file. The automation tools are in `BridgeToolbox.standard`
+except `automation_run_now`, an app-side handler over the `AutomationKeeper` the automation model starts.
 
 ### Computer use, and the apps it never reaches
 
@@ -1454,7 +1461,7 @@ So `BridgeToolApproval` names the tools UplinkDev answers for itself:
 
 | Self-approved | Not |
 | --- | --- |
-| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel`, `reference_list`, `reference_add`, `reference_remove`, `reference_find` | everything else |
+| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel`, `reference_list`, `reference_add`, `reference_remove`, `reference_find`, `automation_list`, `automation_runs` | everything else |
 
 It is a list rather than "anything with our prefix", so a tool added later is opted in by somebody
 thinking about it rather than by inheriting a decision made before it existed.
@@ -1627,6 +1634,8 @@ worktree, so it asks like a shell command. `review_start` is not: it starts an a
 The four `reference_` tools are on it because they read or label a workspace and start nothing; a
 workspace caller changes only its own, and naming another profile still asks, as `reference_list` and
 `reference_find` are among the crossing tools.
+`automation_list` and `automation_runs` are on it because they read and change nothing; the four tools
+that change an automation are the owner's alone and are never served to a workspace.
 
 A self-approved ask still leaves a settled row in the transcript, saying what happened and who let
 it through. "Allowed automatically" with no reason is the thing that makes people distrust an app's
