@@ -43,7 +43,10 @@ enum WindowGroundProbe {
         let samples = [0.32, 0.42, 0.5, 0.82, 0.9, 0.96].compactMap { sample(image, x: $0, y: 0.45) }
         let stored = UserDefaults.standard.string(forKey: WindowGround.defaultsKey)
         let report: [String: JSONValue] = [
-            "ground": .string(WindowGround.shown(stored: stored, reduceTransparency: false).rawValue),
+            "ground": .string(WindowGround.shown(
+                stored: stored,
+                reduceTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+            ).rawValue),
             "windowIsOpaque": .bool(main.isOpaque),
             "samples": .array(samples.map { .array([.number($0.red), .number($0.green), .number($0.blue)]) }),
             "spread": .number(WindowGroundReading.spread(samples)),

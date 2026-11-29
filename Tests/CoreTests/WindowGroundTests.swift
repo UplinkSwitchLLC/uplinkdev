@@ -20,6 +20,16 @@ struct WindowGroundTests {
         #expect(WindowGround.allCases.filter(\.isSeeThrough) == [.frosted, .glass])
     }
 
+    @Test("full screen has nothing behind the window, so it is solid, and Increase Contrast frosts clear glass")
+    func fullScreenAndContrast() {
+        for ground in WindowGround.allCases {
+            #expect(WindowGround.shown(stored: ground.rawValue, reduceTransparency: false, isFullScreen: true) == .solid)
+        }
+        #expect(WindowGround.shown(stored: "glass", reduceTransparency: false, increaseContrast: true) == .frosted)
+        #expect(WindowGround.shown(stored: "solid", reduceTransparency: false, increaseContrast: true) == .solid)
+        #expect(WindowGround.shown(stored: nil, reduceTransparency: false, increaseContrast: true) == .frosted)
+    }
+
     @Test("Increase Contrast frosts the ground more heavily, and the frost always lets something through")
     func frosting() {
         let standard = WindowGround.frosting(increasedContrast: false)

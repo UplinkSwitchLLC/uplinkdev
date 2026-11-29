@@ -19,11 +19,12 @@ the system determine the background appearance".
 | Choice | Raw value | What it is |
 | --- | --- | --- |
 | **Frosted** (the default) | `frosted` | One `NSGlassEffectView` behind the window, with the window colour laid over it at 60 per cent (85 per cent with Increase Contrast). The desktop shows through faintly and text keeps its contrast. The toolbar has no band of its own: content scrolls under it with the soft scroll edge, and there is no title bar separator. |
-| **Clear Glass** | `glass` | The same glass with nothing over it, which is what the first pass of this work shipped. More of what is behind the window shows through, and legibility over a busy desktop is lower (measured below). |
-| **Solid** | `solid` | The plain window colour, with the system's hard toolbar band and separator. Reduce Transparency in System Settings always gives this. |
+| **Clear Glass** | `glass` | The same glass with nothing over it, which is what the first pass of this work shipped. More of what is behind the window shows through, and legibility over a busy desktop is lower (measured below). With Increase Contrast on it is drawn as Frosted. |
+| **Solid** | `solid` | The plain window colour, with the system's hard toolbar band and separator. Reduce Transparency in System Settings always gives this, and so does full screen, where there is no desktop behind the window to show. |
 
 `WindowGround` in `Sources/Core/Presentation/WindowGround.swift` holds the choices, the default, the
-frost and the footnote the setting shows. `glassWindowGround()` in
+frost, the footnote the setting shows, and `shown(stored:reduceTransparency:increaseContrast:isFullScreen:)`,
+which decides what is drawn. `glassWindowGround()` in
 `Sources/UplinkDev/Design/WindowGlass.swift` is applied once, to the main window's root view: it sets
 the window's container background, makes the window non-opaque for the two see-through choices, hides
 the toolbar background (`toolbarBackgroundVisibility(.hidden, for: .windowToolbar)`), sets the top
