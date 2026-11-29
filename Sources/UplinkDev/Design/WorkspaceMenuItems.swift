@@ -14,6 +14,7 @@ struct WorkspaceMenuItems: View {
         revealInFinderItem
         openInDefaultBrowserItem
         copyBranchItem
+        linksItem
         setupItem
         Divider()
         WorkspacePinItem(workspace: workspace, app: app)
@@ -69,6 +70,10 @@ struct WorkspaceMenuItems: View {
                 if let url = BrowserAddress.external(from: address) { NSWorkspace.shared.open(url) }
             }
         }
+    }
+
+    private var linksItem: some View {
+        MenuCommand(.links) { WorkspaceLinksModel.shared.open(workspace) }
     }
 
     private var copyBranchItem: some View {

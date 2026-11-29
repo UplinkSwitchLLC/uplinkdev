@@ -49,6 +49,10 @@ final class SearchPanelModel {
         self.scope = HomeScope.settle(scope, searching: true)
         Task { archived = await app.archivedWorkspaces() }
         Task {
+            await WorkspaceLinksModel.shared.refresh()
+            rebuild(app: app)
+        }
+        Task {
             await ModelPresetLibrary.shared.load(from: app.store)
             if let store = app.store { recency = await LaunchRecency.load(from: store) }
             rebuild(app: app)
@@ -144,7 +148,9 @@ final class SearchPanelModel {
                     activeProfile: app.activeProfileID,
                     reach: reach,
                     presets: recency.ordered(presets),
-                    defaultPreset: presets.defaultID
+                    defaultPreset: presets.defaultID,
+                    references: WorkspaceLinksModel.shared.stored,
+                    jiraSite: WorkspaceLinksModel.shared.jiraSite
                 )
         case .commands:
             let sections = SearchPanelCommands.sections(SearchPanelCommands.rank(field.query))

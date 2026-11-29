@@ -66,6 +66,7 @@ the owner's token is never sent to a socket named by the environment.
 | `merge` | `workspace_merge` | workspace |
 | `queue list`, `queue add`, `queue cancel` | `queue_list`, `queue_add`, `queue_cancel` | none; prompt; task |
 | `review start`, `review status`, `review stop` | `review_start`, `review_status`, `review_stop` | workspace; review; review |
+| `ref list`, `ref add`, `ref rm`, `ref find` | `reference_list`, `reference_add`, `reference_remove`, `reference_find` | workspace; workspace, reference; workspace, reference; reference |
 | `wait` | `workspace_status`, repeatedly | workspace |
 | `tools` | `tools/list` | |
 | `call <tool>` | any tool | |
@@ -87,6 +88,8 @@ uplinkdev start --project uplinkdev --agent codex fix the flaky LoginShellProbe 
 uplinkdev say tidy-fjord run the tests again --notify-when-done
 uplinkdev wait tidy-fjord --timeout 1800 && uplinkdev read --json tidy-fjord <chat id>
 uplinkdev queue add --project relayswitch --verify "npm test" bump the dependencies
+uplinkdev ref add tidy-fjord https://gitlab.com/group/project/-/merge_requests/12
+uplinkdev ref find KAN-641
 uplinkdev call workspace_list '{"include_archived": true}'
 ```
 

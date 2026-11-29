@@ -41,7 +41,7 @@ public enum WorkspaceMenuSubject: Hashable, Sendable {
 
     public func allows(_ action: WorkspaceMenuAction) -> Bool {
         switch action {
-        case .copyBranchName, .copyName:
+        case .copyBranchName, .copyName, .links:
             true
 
         case .restore:
@@ -64,4 +64,5 @@ public enum WorkspaceMenuAction: String, Hashable, Sendable, CaseIterable {
     case unreadMark
     case colour
     case copyName
+    case links
 }

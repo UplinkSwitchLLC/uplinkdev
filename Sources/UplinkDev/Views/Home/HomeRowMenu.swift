@@ -19,6 +19,7 @@ struct HomeRowMenu: View {
             .disabled(app.restoring.contains(workspace.id))
             Divider()
             Button("Copy Branch Name") { Clipboard.copy(workspace.branch) }
+            MenuCommand(.links) { WorkspaceLinksModel.shared.open(workspace) }
             Divider()
             Button("Delete\u{2026}") { onDelete(workspace) }
         } else {

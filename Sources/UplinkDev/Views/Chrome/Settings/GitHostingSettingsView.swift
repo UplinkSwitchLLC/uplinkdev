@@ -36,6 +36,7 @@ struct GitHostingSettingsView: View {
                     onChoose: { choose($1, for: $0, on: host) }
                 )
             }
+            JiraSiteSettingsSection()
         }
         .settingsForm()
         .task(id: refresh) { await model.load(store: app.store, profiles: app.profiles) }

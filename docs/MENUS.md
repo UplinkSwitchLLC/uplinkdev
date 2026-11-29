@@ -119,6 +119,7 @@ contribute for free.
 | Reveal in Finder | `⇧⌘R` | a live workspace is the subject |
 | Copy Name | | live or archived |
 | Copy Branch Name | `⇧⌘C` | live or archived |
+| Links… | | live or archived; opens the links sheet, see `docs/REFERENCES.md` |
 | Run Setup / Run Setup Again | | the project has a setup script |
 | Run > (each run script) | | the project has run scripts |
 | Stop Agent | `⌘.` | a turn is running |
@@ -211,6 +212,7 @@ only by trying it.
 | Reveal in Finder | yes | `⇧⌘R` |
 | Open in Default Browser | **no** | none |
 | Copy Branch Name | yes | `⇧⌘C` |
+| Links… | yes | none |
 | Run Setup / Run Setup Again | yes | none |
 | Pin / Unpin, disabled on the orchestrator | **no** | none |
 | Make Orchestrator / Stop Being Orchestrator | **no** | none |
@@ -219,8 +221,8 @@ only by trying it.
 | Rename | yes | none |
 | Archive | yes | `⇧⌘⌫` |
 
-An archived row (`HomeRowMenu`) offers Open, Restore Workspace and Copy Branch Name. Restore and
-Copy Branch Name are in the menu bar; **Open, which opens an archived transcript for reading, is
+An archived row (`HomeRowMenu`) offers Open, Restore Workspace, Copy Branch Name and Links…. Restore,
+Copy Branch Name and Links… are in the menu bar; **Open, which opens an archived transcript for reading, is
 not.**
 
 ### The window's title (`WorkspaceMenuItems`, scope `.title`)

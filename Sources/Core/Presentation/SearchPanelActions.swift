@@ -6,6 +6,7 @@ public enum SearchPanelActions {
         .revealInFinder,
         .copyName,
         .copyBranchName,
+        .links,
         .pin,
         .unreadMark,
         .rename,
@@ -37,6 +38,7 @@ public enum SearchPanelActions {
         case .unreadMark: .unreadMark
         case .colour: .colour
         case .copyName: .copyName
+        case .links: .links
         }
     }
 

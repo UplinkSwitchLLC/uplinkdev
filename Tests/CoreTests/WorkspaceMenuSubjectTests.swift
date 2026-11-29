@@ -84,6 +84,7 @@ struct WorkspaceMenuSubjectTests {
         #expect(!subject.allows(.unreadMark))
         #expect(!subject.allows(.colour))
         #expect(subject.allows(.copyName))
+        #expect(subject.allows(.links))
         #expect(subject.liveID == nil)
         #expect(subject.archivedID == live)
         #expect(subject.id == live)
@@ -96,7 +97,7 @@ struct WorkspaceMenuSubjectTests {
 
         let bothAllow = WorkspaceMenuAction.allCases
             .filter { live.allows($0) && archived.allows($0) }
-        #expect(bothAllow == [.copyBranchName, .copyName])
+        #expect(bothAllow == [.copyBranchName, .copyName, .links])
 
         let neitherAllows = WorkspaceMenuAction.allCases
             .filter { !live.allows($0) && !archived.allows($0) }

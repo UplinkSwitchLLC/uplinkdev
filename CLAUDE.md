@@ -24,6 +24,7 @@ was drawn from, which is a page to open in a browser rather than to read here.
 `docs/ORCHESTRATION.md` is a lead starting workers, running their tests and having another model review them.
 `docs/QUEUE.md` is the overnight queue: what it runs unattended, what it never does, and the Fleet window.
 `docs/COMMAND-LINE.md` is the `uplinkdev` command, the bridge executable under another name, driving the app from a shell.
+`docs/REFERENCES.md` is the links on a workspace: issues, requests and Jira keys, and finding a workspace by one.
 
 ## Three targets, and the line between them
 
@@ -331,7 +332,7 @@ subjects so that "this is a view's decision, moved" stays visible.
 `Sources/UplinkDev` is grouped the same way, by **pane rather than by kind**. `Views/` holds one
 directory per region of the window (`Sidebar`, `Center`, `Inspector`, `Home`, `Transcript`,
 `Terminal`, `Chrome`, `Tabs`) and one per thing that gets a window or a sheet of its own
-(`Archive`, `Code`, `DocumentPreview`, `Markdown`, `Oceans`, `OpenIn`, `RepoSettings`, `Spend`), and the
+(`Archive`, `Code`, `DocumentPreview`, `Links`, `Markdown`, `Oceans`, `OpenIn`, `RepoSettings`, `Spend`), and the
 two that outgrew a single directory are split by what they are for rather than by what they are:
 `Center/Composer`, `Center/Panes`, `Center/Attachments`, `Center/Browser`, `Center/Canvas`, `Center/NewWorkspace`; `Chrome/Window`,
 `Chrome/Settings`, `Chrome/MenuBar`, `Chrome/App`, `Chrome/Feedback`, `Chrome/Notices`.

@@ -9,14 +9,14 @@ struct SearchPanelActionsTests {
         let rows = SearchPanelActions.rows(for: .live(WorkspaceID("w1")))
         #expect(rows.map(\.item.action) == [
             .openInEditor, .revealInFinder, .copyName, .copyBranchName,
-            .pin, .unreadMark, .renameWorkspace, .archive,
+            .links, .pin, .unreadMark, .renameWorkspace, .archive,
         ])
     }
 
     @Test("an archived workspace is offered what Home offers it and nothing more")
     func anArchivedWorkspace() {
         let rows = SearchPanelActions.rows(for: .archived(WorkspaceID("w1")))
-        #expect(rows.map(\.item.action) == [.copyName, .copyBranchName, .restore])
+        #expect(rows.map(\.item.action) == [.copyName, .copyBranchName, .links, .restore])
     }
 
     @Test("the action list is one section with no heading")

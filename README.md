@@ -80,6 +80,8 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
   `call` for any bridge tool drive the running app from a shell or a script, as its owner, on this
   Mac only. UplinkDev menu, Install Command Line Tool.
 - **GitHub, GitLab and Bitbucket.** Requests, checks and job logs through `gh`, `glab` and `bkt`.
+- **Links on a workspace.** Issues, pull and merge requests, Jira and Linear keys, and the key in
+  the branch name, opened from the workspace; paste a link or a key into Quick Search to find it again.
 - **Computer use, gated.** An agent can see and act in another app's window only after the owner
   turns it on for that workspace and ticks the apps. A fixed list of apps is never reachable, an
   indicator shows while it is on, and `⌘⎋` stops it everywhere. Before and after pictures of a page
@@ -149,6 +151,7 @@ Working with several agents:
 - [docs/COMMAND-LINE.md](docs/COMMAND-LINE.md): the `uplinkdev` command, which drives the app from a shell
 - [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md): leads, workers and the review loop
 - [docs/QUEUE.md](docs/QUEUE.md): the overnight queue and the Fleet window
+- [docs/REFERENCES.md](docs/REFERENCES.md): links from a workspace to its issues, requests and Jira keys
 - [docs/CHAT-SEGMENTS.md](docs/CHAT-SEGMENTS.md): one chat run by several agents in turn, and the hand-off
 - [docs/SIDE-CONVERSATIONS.md](docs/SIDE-CONVERSATIONS.md): side conversations
 - [docs/COMPUTER-USE.md](docs/COMPUTER-USE.md), [docs/VISUAL-CHECKS.md](docs/VISUAL-CHECKS.md): computer use and before and after pictures

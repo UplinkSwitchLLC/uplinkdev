@@ -93,6 +93,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.revealInFinder, in: .workspace, "Reveal in Finder", key: .init("r", .command, .shift), availability: .needsWorkspaceSubject),
         MenuBarItem(.copyName, in: .workspace, "Copy Name", availability: .needsWorkspaceSubject),
         MenuBarItem(.copyBranchName, in: .workspace, "Copy Branch Name", key: .init("c", .command, .shift), availability: .needsWorkspaceSubject),
+        MenuBarItem(.links, in: .workspace, "Links…", availability: .needsWorkspaceSubject),
         MenuBarItem(.runSetup, in: .workspace, "Run Setup", availability: .absentWhenUnavailable),
         MenuBarItem(.runScripts, in: .workspace, "Run", availability: .absentWhenUnavailable),
         MenuBarItem(.stopAgent, in: .workspace, "Stop Agent", key: .command("."), availability: .sometimes),
@@ -185,6 +186,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     case revealInFinder
     case copyName
     case copyBranchName
+    case links
     case runSetup
     case runScripts
     case stopAgent

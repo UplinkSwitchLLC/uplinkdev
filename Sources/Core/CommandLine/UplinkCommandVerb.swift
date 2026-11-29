@@ -39,6 +39,10 @@ public struct UplinkCommandVerb: Sendable, Hashable {
         UplinkCommandVerb(["review", "start"], tool: "review_start", positional: ["workspace"], summary: "have another model review a workspace"),
         UplinkCommandVerb(["review", "status"], tool: "review_status", positional: ["review"], summary: "how a review is going"),
         UplinkCommandVerb(["review", "stop"], tool: "review_stop", positional: ["review"], summary: "stop a review"),
+        UplinkCommandVerb(["ref", "list"], tool: "reference_list", positional: ["workspace"], summary: "the issues, requests and keys linked to a workspace"),
+        UplinkCommandVerb(["ref", "add"], tool: "reference_add", positional: ["workspace", "reference"], summary: "link a URL or a key such as KAN-641 to a workspace"),
+        UplinkCommandVerb(["ref", "rm"], tool: "reference_remove", positional: ["workspace", "reference"], summary: "remove a link from a workspace"),
+        UplinkCommandVerb(["ref", "find"], tool: "reference_find", positional: ["reference"], summary: "the workspaces linked to a URL or a key"),
     ]
 
     public static func longest(matching arguments: [String]) -> UplinkCommandVerb? {

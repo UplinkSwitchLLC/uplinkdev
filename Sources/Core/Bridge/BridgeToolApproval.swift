@@ -39,6 +39,10 @@ public enum BridgeToolApproval {
         "review_stop",
         "queue_list",
         "queue_cancel",
+        "reference_list",
+        "reference_add",
+        "reference_remove",
+        "reference_find",
     ]
 
     public static func isSelfApproved(toolName: String) -> Bool {
@@ -54,6 +58,7 @@ public enum BridgeToolApproval {
 
     public static let crossingTools = [
         "project_list", "workspace_list", "workspace_say", "chat_list", "chat_read", "workspace_diff", ProfileListTool.name,
+        ReferenceListTool.name, ReferenceFindTool.name,
     ]
 
     public static var claudeCrossingPermissions: [String: [String]] {

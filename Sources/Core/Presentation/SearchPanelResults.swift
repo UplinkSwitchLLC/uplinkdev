@@ -13,7 +13,9 @@ public enum SearchPanelResults {
         activeProfile: ProfileID = .initial,
         reach: SearchPanelReach = .live,
         presets: [ModelPreset] = [],
-        defaultPreset: ModelPresetID? = nil
+        defaultPreset: ModelPresetID? = nil,
+        references: [WorkspaceID: [WorkspaceReference]] = [:],
+        jiraSite: String? = nil
     ) -> SearchPanelListing {
         let needle = WorkspaceSearch.needle(query)
         guard !needle.isEmpty else { return .empty }
@@ -23,6 +25,9 @@ public enum SearchPanelResults {
         for repo in repos { byID[repo.id] = repo }
 
         let reachable = Set(reach.projects(repos).map(\.id))
+        let linked = WorkspaceReferenceFinder.matches(
+            query, among: workspaces + archived, stored: references, jiraSite: jiraSite
+        )
 
         var counts = HomeScopeCounts()
         var live: [SearchPanelWorkspaceHit] = []
@@ -34,6 +39,7 @@ public enum SearchPanelResults {
             guard reachable.contains(workspace.repoID) else { return }
             let hit = FuzzyMatch.hit(workspace.name, query: needle)
             let field = WorkspaceSearch.match(workspace: workspace, repo: repo, needle: needle)
+                ?? linked[workspace.id]?.label
             guard hit != nil || field != nil else { return }
             let found = SearchPanelWorkspaceHit(
                 workspace: workspace,

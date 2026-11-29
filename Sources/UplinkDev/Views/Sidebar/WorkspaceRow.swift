@@ -81,6 +81,17 @@ struct WorkspaceRow: View {
 
                     Spacer(minLength: Metrics.spacingSmall)
 
+                    if let key = WorkspaceLinksModel.shared.firstJiraKey(for: workspace) {
+                        Text(key)
+                            .font(Typo.micro)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .foregroundStyle(isEmphasized ? Palette.textInverted : Palette.textTertiary)
+                            .opacity(isHovered ? 0 : 1)
+                            .help("Linked to \(key)")
+                            .accessibilityLabel("Linked to \(key)")
+                    }
+
                     if workspace.pinned {
                         Image(systemName: "pin.fill")
                             .font(Typo.micro)

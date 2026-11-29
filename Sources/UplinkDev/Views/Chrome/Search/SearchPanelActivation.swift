@@ -84,6 +84,8 @@ enum SearchPanelWorkspaceCommands {
             Task { await app.archive(workspace) }
         case .restore:
             Task { await app.restore(workspace) }
+        case .links:
+            WorkspaceLinksModel.shared.open(workspace)
         case .colour:
             break
         }

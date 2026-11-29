@@ -450,6 +450,10 @@ places: the listing, the dispatch and the gate.
 | `queue_add` | Add a task to the overnight queue: project, prompt, preset or harness, base branch, dependencies, a verification command, retries, a review pass and, for the owner alone, a draft pull request. From a workspace only an orchestrator may call it, capped by `ChildPermissionCeiling`. See `docs/QUEUE.md` | ✓ | ✓ |
 | `queue_list` | The queue's tasks with state, attempts, verification, cost and pull request; a workspace sees only the tasks it added | ✓ | ✓ |
 | `queue_cancel` | Cancel a queued task; a running agent is stopped and its dependants are blocked. A workspace may cancel only what it added | ✓ | ✓ |
+| `reference_list` | A workspace's links (issues, requests, Jira and Linear keys), own by default, keys read from the branch name marked inferred; another workspace under `BridgeReadTarget`, quoted as untrusted. See `docs/REFERENCES.md` | ✓ | ✓ |
+| `reference_add` | Link a URL or key to a workspace; normalised, credentials refused, a duplicate is a no-op, at most 50. A workspace caller only on its own workspace | ✓ | ✓ |
+| `reference_remove` | Remove a link; an absent one is a no-op. A workspace caller only on its own workspace | ✓ | ✓ |
+| `reference_find` | The workspaces linked to a URL, a key or `#N`/`!N`, active first and archived marked, in the caller's profile or another it may read through `BridgeProfileReach` | ✓ | ✓ |
 | `computer_windows` | The windows of apps the owner ticked for this workspace that computer use may touch, by number, app, title and frame, fenced as untrusted. Served only while the workspace's computer use switch is on. See `docs/COMPUTER-USE.md` | ✓ | |
 | `computer_screenshot` | A picture of one of those windows, and only that window | ✓ | |
 | `computer_tree` | That window's Accessibility tree, each element with an `ax:` id good until the next action, fenced as untrusted. A password field never gives its value | ✓ | |
@@ -1447,7 +1451,7 @@ So `BridgeToolApproval` names the tools UplinkDev answers for itself:
 
 | Self-approved | Not |
 | --- | --- |
-| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel` | everything else |
+| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel`, `reference_list`, `reference_add`, `reference_remove`, `reference_find` | everything else |
 
 It is a list rather than "anything with our prefix", so a tool added later is opted in by somebody
 thinking about it rather than by inheriting a decision made before it existed.
@@ -1617,6 +1621,9 @@ only saves money and sends nothing more to either agent. `workspace_run` is not:
 worktree, so it asks like a shell command. `review_start` is not: it starts an agent and spends money.
 `queue_list` and `queue_cancel` are on it for the reasons `review_status` and `review_stop` are;
 `queue_add` is not, because the task it adds will start an agent and spend money.
+The four `reference_` tools are on it because they read or label a workspace and start nothing; a
+workspace caller changes only its own, and naming another profile still asks, as `reference_list` and
+`reference_find` are among the crossing tools.
 
 A self-approved ask still leaves a settled row in the transcript, saying what happened and who let
 it through. "Allowed automatically" with no reason is the thing that makes people distrust an app's

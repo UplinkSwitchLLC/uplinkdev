@@ -29,6 +29,10 @@ public struct BridgeToolbox: Sendable {
         WorkspaceStatusTool(),
         WorkspaceRunTool(),
         TranscriptSearchTool(),
+        ReferenceListTool(),
+        ReferenceAddTool(),
+        ReferenceRemoveTool(),
+        ReferenceFindTool(),
     ])
 
     public func tools(for role: BridgeRole) -> [BridgeTool] {

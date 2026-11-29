@@ -374,6 +374,12 @@ struct AppCommands: Commands {
             }
             .disabled(workspace(for: .copyBranchName) == nil)
 
+            MenuCommand(.links) {
+                guard let workspace = workspace(for: .links) else { return }
+                WorkspaceLinksModel.shared.open(workspace)
+            }
+            .disabled(workspace(for: .links) == nil)
+
             Divider()
 
             setupItem
