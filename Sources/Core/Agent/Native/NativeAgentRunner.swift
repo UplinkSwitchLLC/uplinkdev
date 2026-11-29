@@ -42,6 +42,7 @@ public actor NativeAgentRunner: SessionRunner {
     private let pending = PendingAsks()
     private let slot = NativeTurnSlot()
     private var turnEnding = false
+    private var startingTurn = false
     private var waiting: [String: CheckedContinuation<PermissionDecision, Never>] = [:]
     private var decided: [String: PermissionDecision] = [:]
     private var sessionRules: Set<PermissionRule> = []
@@ -153,7 +154,9 @@ public actor NativeAgentRunner: SessionRunner {
         guard !wasEvicted else { throw ProviderIdleError.retired }
         guard let gateway else { throw NativeAgentRunnerError.noGateway }
         if turnEnding, let ending = slot.current { await ending.value }
-        guard !slot.isRunning else { throw NativeAgentRunnerError.turnRunning }
+        guard !slot.isRunning, !startingTurn else { throw NativeAgentRunnerError.turnRunning }
+        startingTurn = true
+        defer { startingTurn = false }
         sink.noteActivity()
         try await segment.refuseIfRetired { self.terminateNow() }
 

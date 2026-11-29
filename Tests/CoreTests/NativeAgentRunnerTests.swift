@@ -377,6 +377,21 @@ struct NativeAgentRunnerTests {
         #expect(after.last?["content"]?[0]?["text"]?.string == "And now?")
     }
 
+    @Test("two messages sent at once start one turn, and the other is refused as a turn already running")
+    func concurrentSends() async throws {
+        let fixture = try await NativeFixture("concurrent", rounds: [
+            NativeSSE.reply("msg_1", text: "One."), NativeSSE.reply("msg_2", text: "Two."),
+        ])
+        let runner = try await fixture.runner()
+        defer { runner.terminateNow() }
+        async let first: Bool = { (try? await runner.send("one")) != nil }()
+        async let second: Bool = { (try? await runner.send("two")) != nil }()
+        let started = await [first, second].filter { $0 }.count
+        await fixture.waitForResults()
+        #expect(started == 1)
+        #expect(fixture.upstream.requests.count == 1)
+    }
+
     @Test("/compact asks for a summary in a visible turn and replaces the history with it")
     func compact() async throws {
         let fixture = try await NativeFixture(
