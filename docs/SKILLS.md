@@ -76,6 +76,14 @@ draft so its first line is
 followed by whatever was typed after the command. The owner sees that line before sending and it is sent
 as written; nothing hidden is added. The agent reads the file with its own tools.
 
+## Turning plugins and skills off for UplinkDev's Claude Code chats
+
+The account's own `settings.json` decides which plugins and skills a Claude Code chat loads. A
+plugin, skill or MCP server can be switched off for the chats UplinkDev starts alone, without
+editing that file, through the setting `agents.claudeCode.launchSettings`, which is added to the
+`--settings` value of every launch. A workspace setup file writes it; see "What Claude Code chats
+load" in [WORKSPACE-SETUP.md](WORKSPACE-SETUP.md).
+
 ## Importing a Claude Code plugin from GitHub
 
 "Import Plugin from GitHub..." takes a link and does nothing until the owner chooses.

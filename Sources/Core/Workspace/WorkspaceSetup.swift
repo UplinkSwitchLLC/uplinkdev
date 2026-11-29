@@ -1,0 +1,197 @@
+import Foundation
+
+public struct WorkspaceSetup: Codable, Sendable, Equatable {
+    public struct ProfileEntry: Codable, Sendable, Equatable {
+        public var profile: String
+        public var colour: String?
+        public var symbol: String?
+        public var projects: [String]
+        public var hidden: [String]?
+
+        public init(profile: String, colour: String? = nil, symbol: String? = nil, projects: [String], hidden: [String]? = nil) {
+            self.profile = profile
+            self.colour = colour
+            self.symbol = symbol
+            self.projects = projects
+            self.hidden = hidden
+        }
+    }
+
+    public struct Server: Codable, Sendable, Equatable {
+        public var name: String
+        public var command: String?
+        public var args: [String]?
+        public var env: [String: String]?
+        public var url: String?
+        public var headers: [String: String]?
+        public var type: MCPTransportKind?
+        public var enabled: Bool?
+
+        public init(
+            name: String, command: String? = nil, args: [String]? = nil, env: [String: String]? = nil,
+            url: String? = nil, headers: [String: String]? = nil, type: MCPTransportKind? = nil, enabled: Bool? = nil
+        ) {
+            self.name = name
+            self.command = command
+            self.args = args
+            self.env = env
+            self.url = url
+            self.headers = headers
+            self.type = type
+            self.enabled = enabled
+        }
+
+        public var transport: MCPServerDefinition.Transport? {
+            if let command, !command.isEmpty, url == nil {
+                return .stdio(command: command, arguments: args ?? [], environment: env ?? [:])
+            }
+            guard let url, !url.isEmpty, command == nil else { return nil }
+            return type == .sse ? .sse(url: url, headers: headers ?? [:]) : .http(url: url, headers: headers ?? [:])
+        }
+    }
+
+    public struct Preset: Codable, Sendable, Equatable {
+        public var name: String
+        public var backend: AgentKind
+        public var model: String
+        public var effort: String
+        public var permissionMode: PermissionMode
+        public var outputStyle: String?
+        public var mcpServers: [String]?
+        public var skills: [String]?
+        public var baseBranch: String?
+        public var count: Int?
+
+        public init(
+            name: String, backend: AgentKind, model: String, effort: String, permissionMode: PermissionMode,
+            outputStyle: String? = nil, mcpServers: [String]? = nil, skills: [String]? = nil,
+            baseBranch: String? = nil, count: Int? = nil
+        ) {
+            self.name = name
+            self.backend = backend
+            self.model = model
+            self.effort = effort
+            self.permissionMode = permissionMode
+            self.outputStyle = outputStyle
+            self.mcpServers = mcpServers
+            self.skills = skills
+            self.baseBranch = baseBranch
+            self.count = count
+        }
+    }
+
+    public struct Defaults: Codable, Sendable, Equatable {
+        public var backend: AgentKind?
+        public var model: String?
+        public var effort: String?
+        public var permissionMode: PermissionMode?
+
+        public init(backend: AgentKind? = nil, model: String? = nil, effort: String? = nil, permissionMode: PermissionMode? = nil) {
+            self.backend = backend
+            self.model = model
+            self.effort = effort
+            self.permissionMode = permissionMode
+        }
+    }
+
+    public var profiles: [ProfileEntry]
+    public var removeProfiles: [String]?
+    public var activeProfile: String?
+    public var mcpServers: [Server]?
+    public var claudeCode: ClaudeLaunchSettings?
+    public var presets: [Preset]?
+    public var defaultPreset: String?
+    public var defaults: Defaults?
+    public var nativeSystemPrompt: String?
+
+    public init(
+        profiles: [ProfileEntry], removeProfiles: [String]? = nil, activeProfile: String? = nil,
+        mcpServers: [Server]? = nil, claudeCode: ClaudeLaunchSettings? = nil, presets: [Preset]? = nil,
+        defaultPreset: String? = nil, defaults: Defaults? = nil, nativeSystemPrompt: String? = nil
+    ) {
+        self.profiles = profiles
+        self.removeProfiles = removeProfiles
+        self.activeProfile = activeProfile
+        self.mcpServers = mcpServers
+        self.claudeCode = claudeCode
+        self.presets = presets
+        self.defaultPreset = defaultPreset
+        self.defaults = defaults
+        self.nativeSystemPrompt = nativeSystemPrompt
+    }
+
+    public static func read(_ data: Data) throws -> WorkspaceSetup {
+        try JSONDecoder().decode(WorkspaceSetup.self, from: data)
+    }
+
+    public var problems: [String] {
+        var problems: [String] = []
+        var seen = Set<String>()
+        for entry in profiles {
+            let folded = entry.profile.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if folded.isEmpty { problems.append("A profile has no name.") }
+            if !seen.insert(folded).inserted { problems.append("The profile \(entry.profile) is listed twice.") }
+        }
+        for name in removeProfiles ?? [] where seen.contains(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
+            problems.append("The profile \(name) is both kept and removed.")
+        }
+        for server in mcpServers ?? [] {
+            guard let transport = server.transport else {
+                problems.append("The MCP server \(server.name) needs either a command or a url, not both.")
+                continue
+            }
+            for (key, value) in transport.values
+            where MCPServerImport.looksSecret(key, in: transport.kind) && MCPServerImport.isMovable(value) {
+                problems.append(
+                    "The MCP server \(server.name) carries \(key) as a value. Write it as keychain:<reference> instead."
+                )
+            }
+        }
+        let serverNames = Set((mcpServers ?? []).map { MCPHub.folded($0.name) })
+        for preset in presets ?? [] {
+            for name in preset.mcpServers ?? [] where !serverNames.contains(MCPHub.folded(name)) {
+                problems.append("The preset \(preset.name) names the MCP server \(name), which the file does not list.")
+            }
+        }
+        if let wanted = defaultPreset, !(presets ?? []).contains(where: { $0.name == wanted }) {
+            problems.append("The default preset \(wanted) is not among the presets.")
+        }
+        return problems
+    }
+}
+
+public struct WorkspaceSetupReport: Sendable, Equatable {
+    public struct Refusal: Sendable, Equatable {
+        public var path: String
+        public var reason: String
+    }
+
+    public var profilesCreated: [String] = []
+    public var profilesRemoved: [String] = []
+    public var added: [String] = []
+    public var moved: [String] = []
+    public var shown: [String] = []
+    public var hidden: [String] = []
+    public var removed: [String] = []
+    public var refused: [Refusal] = []
+    public var serversSaved: [String] = []
+    public var presetsSaved: [String] = []
+    public var notes: [String] = []
+
+    public var lines: [String] {
+        var lines: [String] = []
+        if !profilesCreated.isEmpty { lines.append("Profiles created: " + profilesCreated.joined(separator: ", ")) }
+        if !profilesRemoved.isEmpty { lines.append("Profiles removed: " + profilesRemoved.joined(separator: ", ")) }
+        lines.append("Projects added: \(added.count)")
+        lines += added.map { "  + " + $0 }
+        lines += moved.map { "  Moved to its profile: " + $0 }
+        lines += shown.map { "  Shown again: " + $0 }
+        lines += hidden.map { "  Hidden: " + $0 }
+        lines += removed.map { "  Removed from UplinkDev, left on disk: " + $0 }
+        lines += refused.map { "  Not done: \($0.path) (\($0.reason))" }
+        if !serversSaved.isEmpty { lines.append("MCP servers written: " + serversSaved.joined(separator: ", ")) }
+        if !presetsSaved.isEmpty { lines.append("Presets written: " + presetsSaved.joined(separator: ", ")) }
+        lines += notes
+        return lines
+    }
+}

@@ -60,6 +60,7 @@ public actor AgentRunner {
     private var isFastMode = false
     private var configuredExecutable = AgentKind.claudeCode.executableName
     private var outputStyle: String?
+    private var launchSettings = ClaudeLaunchSettings()
     private let usesChrome: Bool
     private var launchedWithChrome = false
     private var chromeNoticeGiven = false
@@ -155,7 +156,8 @@ public actor AgentRunner {
         outputStyle: String? = nil,
         mcpConfigPath: String? = nil,
         orchestrates: Bool = false,
-        chrome: Bool = false
+        chrome: Bool = false,
+        launchSettings: ClaudeLaunchSettings = ClaudeLaunchSettings()
     ) -> [String] {
         let model = GatewayModelName.name(in: session.model) ?? ModelAlias.cliValue(for: session.model)
         let orchestrating = orchestrates && session.workspaceID != nil
@@ -183,7 +185,8 @@ public actor AgentRunner {
         }
         if let settings = settingsJSON(
             outputStyle: outputStyle, orchestrates: orchestrating,
-            guardsCrossing: session.workspaceID != nil && BridgeProfileReach.asksTheOwner(session.permissionMode)
+            guardsCrossing: session.workspaceID != nil && BridgeProfileReach.asksTheOwner(session.permissionMode),
+            launchSettings: launchSettings
         ) {
             arguments += ["--settings", settings]
         }
@@ -203,8 +206,11 @@ public actor AgentRunner {
         return arguments
     }
 
-    public static func settingsJSON(outputStyle: String?, orchestrates: Bool = false, guardsCrossing: Bool = false) -> String? {
-        var object: [String: Any] = [:]
+    public static func settingsJSON(
+        outputStyle: String?, orchestrates: Bool = false, guardsCrossing: Bool = false,
+        launchSettings: ClaudeLaunchSettings = ClaudeLaunchSettings()
+    ) -> String? {
+        var object = launchSettings.settingsEntries
         if let outputStyle, !OutputStyle.isDefault(outputStyle) {
             object["outputStyle"] = outputStyle.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -228,7 +234,8 @@ public actor AgentRunner {
                 outputStyle: outputStyle,
                 mcpConfigPath: mcpConfigPath,
                 orchestrates: orchestrates,
-                chrome: usesChrome
+                chrome: usesChrome,
+                launchSettings: launchSettings
             ),
             cwd: workspacePath,
             environment: AgentAccountEnvironment.apply(
@@ -296,6 +303,7 @@ public actor AgentRunner {
         awaitingSideContextAcknowledgement = sidePrompt != text
         await refreshFastMode()
         await refreshOutputStyle()
+        launchSettings = await ClaudeLaunchSettings.load(from: store)
         await refreshExecutable()
         orchestrates = await grants.isOrchestrator()
         await LoginShellPath.ready()

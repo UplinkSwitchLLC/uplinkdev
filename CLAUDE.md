@@ -20,6 +20,7 @@ bridge an agent calls back in through and which callers may call what, `docs/PRO
 built and in what order, `docs/start-from.html` for the design note the create sheet's source picker
 was drawn from, which is a page to open in a browser rather than to read here.
 `docs/GITLAB.md` is the GitLab CLI and how a merge request there is read.
+`docs/WORKSPACE-SETUP.md` is the one file that sets up profiles, hidden projects, the MCP hub, presets and what Claude Code chats load, applied without a window.
 `docs/ORCHESTRATION.md` is a lead starting workers, running their tests and having another model review them.
 `docs/QUEUE.md` is the overnight queue: what it runs unattended, what it never does, and the Fleet window.
 `docs/COMMAND-LINE.md` is the `uplinkdev` command, the bridge executable under another name, driving the app from a shell.

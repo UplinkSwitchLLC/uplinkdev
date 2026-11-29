@@ -305,3 +305,7 @@ what it added, what was already there and what it refused. It exits 2 when somet
 It writes to the database of the build that was run, and a copy of the app that is open at the time
 shows the new projects after it is restarted. `ProjectSeeder` in `Sources/Core/Workspace` is the
 whole of it.
+
+`--apply-workspace-setup <file>` does this and more from one file: hidden projects, profiles to
+remove, the order of the profiles, the MCP hub, presets and defaults. [WORKSPACE-SETUP.md](WORKSPACE-SETUP.md)
+has it.
