@@ -192,7 +192,7 @@ public struct GatewayProvider: Codable, Sendable, Hashable, Identifiable {
 
     public var modelNames: [String] {
         var seen = Set<String>()
-        return (models.map(\.model) + discovered).filter { seen.insert($0).inserted }
+        return (models.map(\.model) + (discoversModels ? discovered : [])).filter { seen.insert($0).inserted }
     }
 
     public func definition(of model: String) -> GatewayModelDefinition? {

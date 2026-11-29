@@ -1,0 +1,108 @@
+import Foundation
+
+public enum GatewayAdaptation {
+    public static let tokenLimitKeys: Set<String> = ["max_tokens", "max_completion_tokens", "max_output_tokens"]
+
+    public static let adjustable: Set<String> = tokenLimitKeys.union([
+        "temperature", "top_p", "top_k", "reasoning_effort", "reasoning", "reasoning.effort", "output_config.effort",
+        "parallel_tool_calls", "stream_options", "presence_penalty", "frequency_penalty", "seed", "logprobs",
+        "top_logprobs", "n", "user", "metadata", "service_tier", "store", "logit_bias", "prompt_cache_key",
+        "safety_identifier", "verbosity",
+    ])
+
+    public static let effortParameters = ["output_config.effort", "reasoning_effort", "reasoning.effort", "reasoning"]
+
+    public static func limitKey(in body: GatewayJSON, wire: GatewayWireProtocol) -> String? {
+        switch wire {
+        case .openAIChat:
+            ["max_completion_tokens", "max_tokens"].first { body[$0]?.int != nil }
+        case .openAIResponses:
+            body["max_output_tokens"]?.int != nil ? "max_output_tokens" : nil
+        case .anthropicMessages:
+            body["max_tokens"]?.int != nil ? "max_tokens" : nil
+        case .gemini:
+            body["generationConfig"]?["maxOutputTokens"]?.int != nil ? "generationConfig.maxOutputTokens" : nil
+        }
+    }
+
+    public static func outputLimit(in body: GatewayJSON, wire: GatewayWireProtocol) -> Int? {
+        limitKey(in: body, wire: wire).flatMap { value(at: $0, in: body)?.int }
+    }
+
+    public static func settingOutputLimit(_ limit: Int, in body: GatewayJSON, wire: GatewayWireProtocol) -> GatewayJSON {
+        let key = limitKey(in: body, wire: wire) ?? defaultLimitKey(wire)
+        return setting(key, to: .integer(limit), in: body)
+    }
+
+    static func defaultLimitKey(_ wire: GatewayWireProtocol) -> String {
+        switch wire {
+        case .openAIChat: "max_completion_tokens"
+        case .openAIResponses: "max_output_tokens"
+        case .anthropicMessages: "max_tokens"
+        case .gemini: "generationConfig.maxOutputTokens"
+        }
+    }
+
+    public static func value(at path: String, in body: GatewayJSON) -> GatewayJSON? {
+        let parts = path.split(separator: ".", maxSplits: 1).map(String.init)
+        guard let head = body[parts[0]] else { return nil }
+        return parts.count == 2 ? head[parts[1]] : head
+    }
+
+    public static func setting(_ path: String, to value: GatewayJSON?, in body: GatewayJSON) -> GatewayJSON {
+        let parts = path.split(separator: ".", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return body.setting(path, to: value) }
+        let inner = (body[parts[0]] ?? .object([])).setting(parts[1], to: value)
+        if value == nil, inner.members?.isEmpty == true { return body.setting(parts[0], to: nil) }
+        return body.setting(parts[0], to: inner)
+    }
+
+    public static func renaming(_ key: String, to name: String, in body: GatewayJSON) -> GatewayJSON {
+        guard case .object(let fields) = body, body[name] == nil else { return body }
+        return .object(fields.map { $0.key == key ? GatewayJSONField(name, $0.value) : $0 })
+    }
+
+    public static func apply(
+        _ profile: GatewayModelProfile?,
+        to body: GatewayJSON,
+        wire: GatewayWireProtocol
+    ) -> GatewayEncodedRequest {
+        guard let profile else { return GatewayEncodedRequest(body: body) }
+        var body = body
+        var notes: [String] = []
+        let model = profile.key.model
+
+        if wire == .openAIChat, let wanted = profile.tokenLimitParameter,
+           wanted.value != .maxOutputTokens, body[wanted.value.rawValue] == nil,
+           let present = limitKey(in: body, wire: wire), present != wanted.value.rawValue {
+            body = renaming(present, to: wanted.value.rawValue, in: body)
+            notes.append("Sent \(wanted.value.rawValue) in place of \(present): \(model) takes \(wanted.value.rawValue) (\(wanted.source.label)).")
+        }
+
+        if let refused = profile.refusedParameters {
+            for parameter in refused.value where adjustable.contains(parameter) && !tokenLimitKeys.contains(parameter) {
+                guard value(at: parameter, in: body) != nil else { continue }
+                body = setting(parameter, to: nil, in: body)
+                notes.append("Left out \(parameter): \(model) refuses it (\(refused.source.label)).")
+            }
+        }
+
+        if let limit = outputLimit(in: body, wire: wire) {
+            if let floor = profile.minimumOutputBudget, limit < floor.value {
+                let raised = min(floor.value, profile.maxOutputTokens?.value ?? floor.value)
+                if raised > limit {
+                    body = settingOutputLimit(raised, in: body, wire: wire)
+                    notes.append(
+                        "Raised the output limit from \(limit) to \(raised): below that \(model) spends it all on "
+                            + "reasoning and answers empty (\(floor.source.label))."
+                    )
+                }
+            } else if let ceiling = profile.maxOutputTokens, ceiling.source.rank >= GatewayFactSource.probed.rank,
+                      limit > ceiling.value {
+                body = settingOutputLimit(ceiling.value, in: body, wire: wire)
+                notes.append("Lowered the output limit from \(limit) to \(ceiling.value), the most \(model) accepts (\(ceiling.source.label)).")
+            }
+        }
+        return GatewayEncodedRequest(body: body, notes: notes)
+    }
+}

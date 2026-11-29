@@ -10,9 +10,14 @@ extension GatewayService {
 
     struct Attempt: Sendable {
         var target: GatewayResolvedTarget
-        var body: Data
+        var body: GatewayJSON
         var notes: [String]
         var repairsToolCalls = false
+    }
+
+    enum Delivery: Sendable {
+        case done
+        case empty
     }
 
     struct Exchange: Sendable {
@@ -51,7 +56,7 @@ extension GatewayService {
             day: GatewayBudgetLedger.day(of: now()), pinKey: nil, streams: streams
         )
 
-        guard let route = GatewayRouter.resolve(requested, in: configuration) else {
+        guard let route = GatewayRouter.resolve(requested, in: configuration, profiles: profiles.snapshot) else {
             let known = GatewayRouter.modelNames(in: configuration).prefix(12).joined(separator: ", ")
             await fail(exchange, responder, status: 404, kind: "not_found_error", message:
                 "No alias or provider model is called \"\(requested)\". Use an alias, or provider/model."
@@ -84,22 +89,24 @@ extension GatewayService {
         }
 
         var canonical: GatewayCanonicalRequest?
-        var last: (failure: GatewayUpstreamError, raw: Data?, target: GatewayResolvedTarget)?
-        for (index, target) in healthy.targets.enumerated() {
+        var last: (failure: GatewayUpstreamError, raw: Data?, headers: GatewayHTTPHeaders, target: GatewayResolvedTarget)?
+        if let first = healthy.targets.first { probeOnFirstUse(first) }
+        attempts: for (index, target) in healthy.targets.enumerated() {
             let mayContinue = route.failsOver && index < healthy.targets.count - 1
-            let attempt: Attempt
+            var attempt: Attempt
             let repairs = await routeHealth.writesToolCallsAsText(target.label)
             if target.provider.wire == wire {
                 var shaped = body.setting("model", to: .string(target.model))
+                var notes: [String] = []
                 if let effort = target.reasoningEffort {
                     shaped = GatewayCodecs.applying(effort: effort, to: shaped, wire: wire)
+                    notes.append("Set the reasoning effort to \(effort), as the alias \(aliasName ?? target.label) asks.")
                 }
-                var notes: [String] = []
                 if wire == .openAIChat, let counted = GatewayRepair.includingStreamUsage(shaped) {
                     shaped = counted
                     notes.append("added stream_options.include_usage, without which the provider reports no usage for a stream")
                 }
-                attempt = Attempt(target: target, body: shaped.data, notes: notes, repairsToolCalls: repairs)
+                attempt = Attempt(target: target, body: shaped, notes: notes, repairsToolCalls: repairs)
             } else {
                 if canonical == nil {
                     do {
@@ -116,46 +123,77 @@ extension GatewayService {
                     shaped.reasoning = GatewayReasoning(effort: effort, summary: shaped.reasoning?.summary)
                 }
                 let encoded = GatewayCodecs.upstream(target.provider.wire).encodeRequest(shaped, definition: target.definition)
-                attempt = Attempt(target: target, body: encoded.body.data, notes: shaped.notes + encoded.notes, repairsToolCalls: repairs)
+                attempt = Attempt(target: target, body: encoded.body, notes: shaped.notes + encoded.notes, repairsToolCalls: repairs)
             }
-            await telemetry.update(record.id) { record in
-                record.provider = target.provider.id
-                record.upstreamModel = target.model
-                record.upstreamHost = target.provider.host
-                record.upstreamWire = target.provider.wire
-                record.notes += attempt.notes.filter { !record.notes.contains($0) }
-            }
+            let adapted = GatewayAdaptation.apply(target.profile, to: attempt.body, wire: target.provider.wire)
+            attempt.body = adapted.body
+            attempt.notes += adapted.notes
+            await note(attempt.notes, on: record.id, target: target)
 
             exchange.routeGeneration = await routeHealth.generation(target.label)
-            let outcome = await send(attempt, request: request, exchange: exchange)
-            switch outcome {
-            case .answered(let response):
-                await deliver(
-                    response, attempt: attempt, exchange: exchange, client: client,
-                    body: body, canonical: canonical, responder: responder
-                )
-                return
-            case .refused(let failure, let raw, let retryAfter):
-                last = (failure, raw, target)
-                let trouble = GatewayRouteTrouble(failure, reached: raw != nil, body: raw)
-                if let trouble, let notice = await routeHealth.recordFailure(
-                    target.label, trouble: trouble, message: failure.message, retryAfter: retryAfter, at: now()
-                ) {
-                    await telemetry.update(record.id) { $0.notes.append(notice) }
-                }
-                if mayContinue, GatewayRouter.shouldFailOver(failure) || trouble == .outOfCredit {
+            var outcome = await send(attempt, request: request, exchange: exchange)
+            if case .refused(let failure, let raw, _, _) = outcome,
+               let correction = GatewayParameterRefusal.correction(
+                   status: failure.status,
+                   message: failure.message + " " + String(decoding: (raw ?? Data()).prefix(4_096), as: UTF8.self),
+                   body: attempt.body, wire: target.provider.wire
+               ),
+               let fixed = correction.applied(to: attempt.body) {
+                learn(target.key) { profile, date in correction.learn(into: &profile, at: date) }
+                attempt.body = fixed
+                await note([correction.note], on: record.id, target: target)
+                outcome = await send(attempt, request: request, exchange: exchange)
+            }
+            var retriesEmpty = true
+            while true {
+                switch outcome {
+                case .answered(let response):
+                    noteRateLimits(response.headers, for: target)
+                    let limit = GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)
+                    let holds = retriesEmpty && (limit ?? .max) <= (exchange.streams ? GatewayEmptyAnswer.holdThreshold : .max)
+                    let raised = holds ? limit.flatMap { GatewayEmptyAnswer.retryLimit(after: $0, profile: target.profile) } : nil
+                    let delivered = await deliver(
+                        response, attempt: attempt, exchange: exchange, client: client,
+                        body: body, canonical: canonical, responder: responder, holdsEmpty: raised != nil
+                    )
+                    guard case .empty = delivered, let limit, let raised else {
+                        if !retriesEmpty, let limit {
+                            learn(target.key) { profile, date in GatewayEmptyAnswer.learn(limit: limit, into: &profile, at: date) }
+                        }
+                        return
+                    }
                     let hop = GatewayHop(
                         provider: target.provider.id, model: target.model, host: target.provider.host,
-                        status: failure.status, reason: failure.message
+                        status: 200, reason: "answered empty with an output limit of \(limit)"
                     )
                     await telemetry.update(record.id) { $0.hops.append(hop) }
+                    attempt.body = GatewayAdaptation.settingOutputLimit(raised, in: attempt.body, wire: target.provider.wire)
+                    await note([GatewayEmptyAnswer.note(from: limit, to: raised, model: target.model)], on: record.id, target: target)
+                    retriesEmpty = false
+                    outcome = await send(attempt, request: request, exchange: exchange)
                     continue
+                case .refused(let failure, let raw, let retryAfter, let headers):
+                    last = (failure, raw, headers, target)
+                    let trouble = GatewayRouteTrouble(failure, reached: raw != nil, body: raw)
+                    if let trouble, let notice = await routeHealth.recordFailure(
+                        target.label, trouble: trouble, message: failure.message, retryAfter: retryAfter, at: now()
+                    ) {
+                        await telemetry.update(record.id) { $0.notes.append(notice) }
+                    }
+                    if retriesEmpty, mayContinue, GatewayRouter.shouldFailOver(failure) || trouble == .outOfCredit {
+                        let hop = GatewayHop(
+                            provider: target.provider.id, model: target.model, host: target.provider.host,
+                            status: failure.status, reason: failure.message
+                        )
+                        await telemetry.update(record.id) { $0.hops.append(hop) }
+                        continue attempts
+                    }
+                case .cancelled:
+                    await finish(exchange, status: 499, failure: "The client went away before the provider answered.")
+                    return
                 }
-            case .cancelled:
-                await finish(exchange, status: 499, failure: "The client went away before the provider answered.")
-                return
+                break attempts
             }
-            break
         }
 
         guard let last else {
@@ -163,22 +201,30 @@ extension GatewayService {
                 "No route for \"\(requested)\" could be tried." + plan.skipped.joined(separator: " "))
             return
         }
+        var headers = identity(exchange, target: last.target, json: true)
+        Self.rateLimitHeaders(from: last.headers, into: &headers)
         if last.target.provider.wire == wire, let raw = last.raw, !raw.isEmpty {
-            await responder.respond(GatewayHTTPResponse(
-                status: last.failure.status, headers: identity(exchange, target: last.target, json: true), body: raw
-            ))
+            await responder.respond(GatewayHTTPResponse(status: last.failure.status, headers: headers, body: raw))
         } else {
-            await responder.respond(.json(
-                last.failure.status, client.encodeError(last.failure), headers: identity(exchange, target: last.target, json: true)
-            ))
+            await responder.respond(.json(last.failure.status, client.encodeError(last.failure), headers: headers))
         }
         await finish(exchange, status: last.failure.status, failure: last.failure.message)
     }
 
     enum Outcome: Sendable {
         case answered(GatewayUpstreamResponse)
-        case refused(GatewayUpstreamError, raw: Data?, retryAfter: TimeInterval?)
+        case refused(GatewayUpstreamError, raw: Data?, retryAfter: TimeInterval?, headers: GatewayHTTPHeaders)
         case cancelled
+    }
+
+    func note(_ notes: [String], on record: GatewayRequestID, target: GatewayResolvedTarget) async {
+        await telemetry.update(record) { record in
+            record.provider = target.provider.id
+            record.upstreamModel = target.model
+            record.upstreamHost = target.provider.host
+            record.upstreamWire = target.provider.wire
+            record.notes += notes.filter { !record.notes.contains($0) }
+        }
     }
 
     func send(_ attempt: Attempt, request: GatewayHTTPRequest, exchange: Exchange) async -> Outcome {
@@ -186,24 +232,26 @@ extension GatewayService {
         guard let url = provider.completionURL(model: attempt.target.model, streams: exchange.streams) else {
             return .refused(GatewayUpstreamError(
                 status: 502, kind: "api_error", message: "The base URL of \(provider.title) is not an address."
-            ), raw: nil, retryAfter: nil)
+            ), raw: nil, retryAfter: nil, headers: .init())
         }
-        var headers = provider.requestHeaders(apiKey: provider.apiKeyRef.flatMap(secrets.read))
+        var headers = provider.requestHeaders(apiKey: apiKey(for: provider))
         headers["content-type"] = "application/json"
         headers["accept"] = exchange.streams ? "text/event-stream" : "application/json"
         if provider.wire == exchange.wire { forward(request.headers, into: &headers, for: provider) }
         do {
-            let response = try await upstream.send(GatewayUpstreamRequest(url: url, headers: headers, body: attempt.body))
+            let response = try await upstream.send(GatewayUpstreamRequest(url: url, headers: headers, body: attempt.body.data))
             if (200 ..< 300).contains(response.status) { return .answered(response) }
             let raw = (try? await response.collected(limit: 1024 * 1024)) ?? Data()
             let failure = GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw)
-            return .refused(failure, raw: raw, retryAfter: GatewayRouteHealth.retryAfter(response.headers, now: now()))
+            return .refused(
+                failure, raw: raw, retryAfter: GatewayRouteHealth.retryAfter(response.headers, now: now()), headers: response.headers
+            )
         } catch {
             if Task.isCancelled { return .cancelled }
             return .refused(GatewayUpstreamError(
                 status: 502, kind: "api_error",
                 message: "\(provider.title) could not be reached at \(provider.host): \(error.readableMessage)"
-            ), raw: nil, retryAfter: nil)
+            ), raw: nil, retryAfter: nil, headers: .init())
         }
     }
 
@@ -287,17 +335,17 @@ extension GatewayService {
         client: any GatewayClientCodec.Type,
         body: GatewayJSON,
         canonical: GatewayCanonicalRequest?,
-        responder: GatewayResponder
-    ) async {
+        responder: GatewayResponder,
+        holdsEmpty: Bool = false
+    ) async -> Delivery {
         let target = attempt.target
         let sameWire = target.provider.wire == exchange.wire
         let isEventStream = (response.headers["content-type"] ?? "").lowercased().contains("text/event-stream")
         if exchange.streams, isEventStream {
-            await relayStream(
+            return await relayStream(
                 response, attempt: attempt, exchange: exchange, client: client,
-                body: body, canonical: canonical, responder: responder
+                body: body, canonical: canonical, responder: responder, holdsEmpty: holdsEmpty
             )
-            return
         }
         let codec = GatewayCodecs.upstream(target.provider.wire)
         let raw: Data
@@ -308,9 +356,13 @@ extension GatewayService {
                 status: 502, kind: "api_error", message: "\(target.provider.title) stopped answering: \(error.readableMessage)"
             )), headers: identity(exchange, target: target, json: true)))
             await finish(exchange, status: 502, failure: error.readableMessage, target: target)
-            return
+            return .done
         }
         let decoded = GatewayJSON.parse(raw).flatMap { try? codec.decodeResponse($0) }
+        if holdsEmpty, let decoded, GatewayEmptyAnswer.isEmpty(decoded) {
+            await discard(decoded.usage, target: target, exchange: exchange)
+            return .empty
+        }
         if sameWire, !exchange.streams {
             if let decoded, let fixed = await sameWireRepair(decoded, attempt: attempt, exchange: exchange, client: client, body: body) {
                 let answer = client.encodeResponse(fixed.answer, request: fixed.request).data
@@ -320,7 +372,7 @@ extension GatewayService {
                     body: answer
                 ))
                 await finish(exchange, status: 200, usage: fixed.answer.usage, target: target, response: answer)
-                return
+                return .done
             }
             await responder.respond(GatewayHTTPResponse(
                 status: response.status,
@@ -329,7 +381,7 @@ extension GatewayService {
                 body: raw
             ))
             await finish(exchange, status: response.status, usage: decoded?.usage, target: target, response: raw)
-            return
+            return .done
         }
         guard let upstreamAnswer = decoded else {
             let message = "\(target.provider.title) answered with something that is not a \(target.provider.wire.label) response."
@@ -337,7 +389,7 @@ extension GatewayService {
                 status: 502, kind: "api_error", message: message
             )), headers: identity(exchange, target: target, json: true)))
             await finish(exchange, status: 502, failure: message, target: target, response: raw)
-            return
+            return .done
         }
         let shaped = canonical ?? (try? client.decodeRequest(body)) ?? GatewayCanonicalRequest(model: target.model)
         let answered = await repaired(upstreamAnswer, request: shaped, target: target, exchange: exchange)
@@ -354,7 +406,7 @@ extension GatewayService {
                 await responder.end()
             }
             await finish(exchange, status: 200, usage: answered.usage, target: target, response: out)
-            return
+            return .done
         }
         let answer = client.encodeResponse(answered, request: shaped).data
         await responder.respond(GatewayHTTPResponse(
@@ -363,6 +415,12 @@ extension GatewayService {
             body: answer
         ))
         await finish(exchange, status: 200, usage: answered.usage, target: target, response: answer)
+        return .done
+    }
+
+    func discard(_ usage: GatewayUsage, target: GatewayResolvedTarget, exchange: Exchange) async {
+        guard !usage.isEmpty, let price = target.price else { return }
+        await spend.charge(price.cost(of: usage.tokenUsage).total, to: exchange.caller, day: exchange.day)
     }
 
     func relayStream(
@@ -372,8 +430,9 @@ extension GatewayService {
         client: any GatewayClientCodec.Type,
         body: GatewayJSON,
         canonical: GatewayCanonicalRequest?,
-        responder: GatewayResponder
-    ) async {
+        responder: GatewayResponder,
+        holdsEmpty: Bool
+    ) async -> Delivery {
         let target = attempt.target
         var relay = GatewayRelayRepair(
             client: exchange.wire, upstream: target.provider.wire,
@@ -403,10 +462,26 @@ extension GatewayService {
             return out
         }
 
-        do {
-            var headers = responseHeaders(from: response.headers, exchange: exchange, target: target, contentType: "text/event-stream")
-            headers["cache-control"] = "no-cache"
+        var headers = responseHeaders(from: response.headers, exchange: exchange, target: target, contentType: "text/event-stream")
+        headers["cache-control"] = "no-cache"
+        var holding = holdsEmpty
+        var begun = false
+        var pending = Data()
+
+        func open() async throws {
+            guard !begun else { return }
+            begun = true
             try await responder.begin(status: 200, headers: headers)
+            holding = false
+            guard !pending.isEmpty else { return }
+            if !relay.translates { lastRelayed = Data((lastRelayed + pending).suffix(2)) }
+            try await responder.send(pending)
+            if captures { captured.append(pending) }
+            pending = Data()
+        }
+
+        do {
+            if !holding { try await open() }
             for try await chunk in response.body {
                 var events: [GatewayStreamEvent] = []
                 for line in parser.append(chunk) {
@@ -416,6 +491,14 @@ extension GatewayService {
                 meter.add(events, at: .now)
                 let passed = relay.pass(events)
                 let out = relay.translates ? translated(passed) : chunk
+                if holding {
+                    pending.append(out)
+                    if events.contains(where: GatewayEmptyAnswer.isContent) || meter.failure != nil
+                        || pending.count > GatewayEmptyAnswer.holdBytes {
+                        try await open()
+                    }
+                    continue
+                }
                 guard !out.isEmpty else { continue }
                 if !relay.translates { lastRelayed = Data((lastRelayed + out).suffix(2)) }
                 try await responder.send(out)
@@ -440,6 +523,12 @@ extension GatewayService {
         }
         tail += decoder.finish()
         meter.add(tail, at: .now)
+        if holding, broke == nil, meter.failure == nil, !tail.contains(where: GatewayEmptyAnswer.isContent),
+           GatewayEmptyAnswer.spentOnLimit(stop: meter.stop, usage: meter.usage) {
+            await discard(meter.usage, target: target, exchange: exchange)
+            return .empty
+        }
+        if !begun { try? await open() }
         let passed = relay.pass(tail)
         let ending = relay.finish(cleanly: broke == nil && meter.failure == nil, usage: meter.usage)
         if relay.translates {
@@ -470,5 +559,6 @@ extension GatewayService {
             firstToken: meter.firstToken,
             response: captures ? captured : nil
         )
+        return .done
     }
 }

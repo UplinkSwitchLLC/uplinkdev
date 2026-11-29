@@ -19,23 +19,14 @@ public enum GatewayModelDiscoveryError: Error, Equatable, Sendable {
 
 public enum GatewayModelDiscovery {
     public static func names(in body: GatewayJSON, wire: GatewayWireProtocol) -> [String]? {
-        let rows = body["data"]?.items ?? body["models"]?.items ?? body.items
-        guard let rows else { return nil }
-        var seen = Set<String>()
-        var out: [String] = []
-        for row in rows {
-            guard var name = row["id"]?.string ?? row["name"]?.string ?? row.string else { continue }
-            if wire == .gemini, name.hasPrefix("models/") { name.removeFirst("models/".count) }
-            if !name.isEmpty, seen.insert(name).inserted { out.append(name) }
-        }
-        return out
+        GatewayModelCatalogue.models(in: body, wire: wire)?.map(\.model)
     }
 
     public static func fetch(
         _ provider: GatewayProvider,
         apiKey: String?,
         upstream: any GatewayUpstream
-    ) async throws -> [String] {
+    ) async throws -> [GatewayDiscoveredModel] {
         guard let url = provider.modelsURL else { throw GatewayModelDiscoveryError.badAddress }
         var headers = provider.requestHeaders(apiKey: apiKey)
         headers["accept"] = "application/json"
@@ -45,9 +36,9 @@ public enum GatewayModelDiscovery {
             let failure = GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw)
             throw GatewayModelDiscoveryError.refused(status: response.status, message: failure.message)
         }
-        guard let body = GatewayJSON.parse(raw), let names = names(in: body, wire: provider.wire) else {
+        guard let body = GatewayJSON.parse(raw), let models = GatewayModelCatalogue.models(in: body, wire: provider.wire) else {
             throw GatewayModelDiscoveryError.unreadable
         }
-        return names
+        return models
     }
 }

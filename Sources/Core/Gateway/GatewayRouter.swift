@@ -6,14 +6,21 @@ public struct GatewayResolvedTarget: Sendable, Hashable {
     public var provider: GatewayProvider
     public var model: String
     public var reasoningEffort: String?
+    public var profile: GatewayModelProfile?
 
-    public init(provider: GatewayProvider, model: String, reasoningEffort: String? = nil) {
+    public init(provider: GatewayProvider, model: String, reasoningEffort: String? = nil, profile: GatewayModelProfile? = nil) {
         self.provider = provider
         self.model = model
         self.reasoningEffort = reasoningEffort
+        self.profile = profile
     }
 
-    public var definition: GatewayModelDefinition? { provider.definition(of: model) }
+    public var key: GatewayProfileKey { GatewayProfileKey(provider: provider.id, model: model) }
+
+    public var definition: GatewayModelDefinition? {
+        let manual = provider.definition(of: model)
+        return profile.map { $0.definition(over: manual) } ?? manual
+    }
 
     public var label: String { "\(provider.id.rawValue)/\(model)" }
 
@@ -39,6 +46,20 @@ public struct GatewayRoute: Sendable, Hashable {
 }
 
 public enum GatewayRouter {
+    public static func resolve(
+        _ model: String,
+        in configuration: GatewayConfiguration,
+        profiles: GatewayProfiles
+    ) -> GatewayRoute? {
+        guard var route = resolve(model, in: configuration) else { return nil }
+        route.targets = route.targets.map { target in
+            var target = target
+            target.profile = profiles[target.key]
+            return target
+        }
+        return route
+    }
+
     public static func resolve(_ model: String, in configuration: GatewayConfiguration) -> GatewayRoute? {
         let name = model.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return nil }

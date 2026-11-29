@@ -144,13 +144,14 @@ enum GatewayFixtures {
     static func service(
         _ configuration: GatewayConfiguration,
         secrets: [String: String] = [:],
-        spend: GatewaySpend = GatewaySpend()
+        spend: GatewaySpend = GatewaySpend(),
+        profiles: GatewayProfileBook = GatewayProfileBook()
     ) async -> GatewayService {
         var configuration = configuration
         configuration.port = 0
         let service = GatewayService(
             configuration: configuration, secrets: .inMemory(secrets), tokens: GatewayTokens(ownerToken: "udgw-owner"),
-            spend: spend
+            spend: spend, profiles: profiles
         )
         await service.start()
         return service

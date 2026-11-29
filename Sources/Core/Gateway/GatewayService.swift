@@ -68,9 +68,13 @@ public final class GatewayService: Sendable {
     public let secrets: GatewaySecrets
     public let spend: GatewaySpend
     public let routeHealth: GatewayRouteHealth
+    public let profiles: GatewayProfileBook
+    public let probesOnFirstUse: Bool
 
     let upstream: any GatewayUpstream
     let now: @Sendable () -> Date
+    let keys = Mutex<[String: String]>([:])
+    let probing = Mutex<Set<GatewayProfileKey>>([])
 
     private let state: Mutex<State>
     private let statusChanges = EventFanout<GatewayStatus>()
@@ -83,10 +87,14 @@ public final class GatewayService: Sendable {
         telemetry: GatewayTelemetry? = nil,
         spend: GatewaySpend = GatewaySpend(),
         routeHealth: GatewayRouteHealth = GatewayRouteHealth(),
+        profiles: GatewayProfileBook = GatewayProfileBook(),
+        probesOnFirstUse: Bool = false,
         upstream: any GatewayUpstream = URLSessionUpstream(),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.secrets = secrets
+        self.profiles = profiles
+        self.probesOnFirstUse = probesOnFirstUse
         self.tokens = tokens
         self.telemetry = telemetry ?? GatewayTelemetry(
             limit: configuration.captureLimit, capturesBodies: configuration.capturesBodies
@@ -108,7 +116,9 @@ public final class GatewayService: Sendable {
             secrets: secrets,
             tokens: GatewayTokens(ownerToken: GatewayTokens.ownerToken(in: secrets)),
             spend: await GatewaySpend.stored(in: store),
-            routeHealth: await GatewayRouteHealth.stored(in: store)
+            routeHealth: await GatewayRouteHealth.stored(in: store),
+            profiles: await GatewayProfileBook.stored(in: store),
+            probesOnFirstUse: true
         )
     }
 
@@ -189,6 +199,7 @@ public final class GatewayService: Sendable {
         await inTurn { [weak self] in
             guard let self else { return }
             state.withLock { $0.configuration = configuration }
+            forgetKeys()
             await telemetry.configure(limit: configuration.captureLimit, capturesBodies: configuration.capturesBodies)
             await bind()
         }
@@ -288,11 +299,11 @@ public final class GatewayService: Sendable {
                          message: GatewayTranslationError.invalidJSON.message)
             return
         }
-        let route = GatewayRouter.resolve(body["model"]?.string ?? "", in: configuration)
+        let route = GatewayRouter.resolve(body["model"]?.string ?? "", in: configuration, profiles: profiles.snapshot)
         if let target = route?.targets.first, target.provider.wire == .anthropicMessages,
            let messages = target.provider.completionURL(model: target.model, streams: false),
            let url = URL(string: messages.absoluteString + "/count_tokens") {
-            var headers = target.provider.requestHeaders(apiKey: target.provider.apiKeyRef.flatMap(secrets.read))
+            var headers = target.provider.requestHeaders(apiKey: apiKey(for: target.provider))
             headers["content-type"] = "application/json"
             forward(request.headers, into: &headers, for: target.provider)
             let forwarded = GatewayUpstreamRequest(

@@ -90,7 +90,7 @@ extension GatewayService {
         let workspace = session.workspaceID ?? WorkspaceID("chat.\(session.id.rawValue)")
         guard let environment = environment(for: workspace) else { return nil }
         let configuration = configuration
-        let target = GatewayRouter.resolve(name, in: configuration)?.targets.first
+        let target = GatewayRouter.resolve(name, in: configuration, profiles: profiles.snapshot)?.targets.first
         return GatewayLaunch(
             environment: environment, model: name, offered: GatewayRouter.modelNames(in: configuration),
             definition: target?.definition, price: target?.price
