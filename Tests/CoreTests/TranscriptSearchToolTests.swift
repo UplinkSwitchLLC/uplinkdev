@@ -54,11 +54,31 @@ struct TranscriptSearchToolTests {
         #expect(project.isError)
     }
 
-    @Test("an empty query and an unknown project are refused")
+    @Test("an empty query and an unknown project are refused, without repeating stored names")
     func refusals() async throws {
         let (store, _, _, _) = try await seed()
         #expect(await call(["query": .string(" ")], as: .owner, store: store).isError)
-        #expect(await call(["query": .string("zarquon"), "project": .string("nowhere")], as: .owner, store: store).isError)
+        let unknown = await call(["query": .string("zarquon"), "project": .string("nowhere")], as: .owner, store: store)
+        #expect(unknown.isError)
+        #expect(!unknown.text.contains("billing"))
+    }
+
+    @Test("the scope is applied before the index's own limit, so better hits elsewhere cannot hide a workspace's own")
+    func scopeBeforeLimit() async throws {
+        let (store, fjord, skerry, session) = try await seed()
+        let elsewhere = try #require(try await store.sessions(workspaceID: skerry.id).first)
+        for index in 0..<30 {
+            try await store.appendNext(
+                sessionID: elsewhere.id, kind: .assistantText,
+                payload: Data("{\"text\":\"zarquon zarquon zarquon \(index)\"}".utf8)
+            )
+        }
+        let scoped = try await store.searchTranscripts("zarquon", limit: 5, within: [fjord.id])
+        #expect(scoped.map(\.workspaceID) == [fjord.id])
+        #expect(try await store.searchTranscripts("zarquon", within: []).isEmpty)
+        let identity = BridgeIdentity(sessionID: session.id, workspaceID: fjord.id, role: .workspace)
+        let result = await call(["query": .string("zarquon")], as: identity, store: store)
+        #expect(result.text.contains("\(session.id.rawValue):"))
     }
 
     @Test("the command line names it search, with the query as the rest of the line")

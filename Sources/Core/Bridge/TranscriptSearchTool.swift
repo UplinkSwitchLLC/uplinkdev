@@ -21,8 +21,10 @@ public struct TranscriptSearchTool: BridgeToolHandling {
 
             From a workspace it searches that workspace's own chats only. The owner's clients search \
             every workspace in their profile, or the profile named by profile, or every profile with \
-            'all' once those are open to them; project narrows it to one project. Pass a chat id and \
-            the workspace to chat_read to read around a match, from cursor seq.
+            'all' once those are open to them, each row then naming its profile; project narrows it to \
+            one project. Each match carries a cursor: pass it with its chat id, the workspace and the \
+            profile to chat_read to read on from that message. An archived workspace's matches are \
+            snippets only, since chat_read reads live workspaces.
 
             The answer arrives between untrusted content markers, because every snippet was written \
             by an agent or a person working in that workspace. Read only.
@@ -56,20 +58,25 @@ public struct TranscriptSearchTool: BridgeToolHandling {
         }
         let limit = min(max(request.param("limit")?.intValue ?? Self.defaultLimit, 1), Self.maximumLimit)
         do {
-            let allowed: (Workspace) -> Bool
+            let allowed: @Sendable (Workspace) -> Bool
+            let profiles: [Profile]
             switch try await scope(request, as: identity, store: store) {
             case .refused(let sentence): return .failure(sentence)
-            case .keeping(let keep): allowed = keep
+            case .keeping(let keep, let reached):
+                allowed = keep
+                profiles = reached
             }
-            let found = try await store.searchTranscripts(query)
+            let every = try await store.workspaces(includeArchived: true)
+            let kept = Dictionary(uniqueKeysWithValues: every.filter(allowed).map { ($0.id, $0) })
+            let found = try await store.searchTranscripts(query, within: Set(kept.keys))
             let projects = Dictionary(uniqueKeysWithValues: try await store.repos().map { ($0.id, $0) })
             var rows: [JSONValue] = []
-            for group in found {
-                guard rows.count < limit,
-                      let workspace = try await store.workspace(id: group.workspaceID),
-                      allowed(workspace)
-                else { continue }
-                rows.append(Self.row(group, workspace: workspace, project: projects[workspace.repoID]))
+            for group in found.prefix(limit) {
+                guard let workspace = kept[group.workspaceID] else { continue }
+                let project = projects[workspace.repoID]
+                let row = Self.row(group, workspace: workspace, project: project)
+                let owner = profiles.first { $0.id == project?.profileID }
+                rows.append(owner.map { BridgeProfileReach.tagged(row, profile: $0) } ?? row)
             }
             let answer: JSONValue = .object([
                 "query": .string(query),
@@ -84,7 +91,7 @@ public struct TranscriptSearchTool: BridgeToolHandling {
     }
 
     enum Scope {
-        case keeping(@Sendable (Workspace) -> Bool)
+        case keeping(@Sendable (Workspace) -> Bool, profiles: [Profile])
         case refused(String)
     }
 
@@ -96,7 +103,7 @@ public struct TranscriptSearchTool: BridgeToolHandling {
                 return .refused("From a workspace, transcript_search reads that workspace's own chats, so it takes no profile or project.")
             }
             guard let own = identity.workspaceID else { return .refused("This connection has no workspace of its own.") }
-            return .keeping { $0.id == own }
+            return .keeping({ $0.id == own }, profiles: [])
         }
         let choice: BridgeProfileChoice
         switch try await BridgeProfileReach.choice(request, allowsEvery: true, for: .talk, as: identity, store: store) {
@@ -108,15 +115,16 @@ public struct TranscriptSearchTool: BridgeToolHandling {
             ? try await BridgeProfileScope.repos(for: identity, store: store)
             : choice.profiles.flatMap { ProfileScope.repos(every, in: $0.id) }
         if let named = request.stringParam("project")?.trimmingCharacters(in: .whitespacesAndNewlines), !named.isEmpty {
-            let outcome = BridgeProjectLookup.find(named, in: projects)
-            guard case .found(let project) = outcome else {
-                return .refused(BridgeProjectLookup.refusal(for: named, outcome: outcome, projects: projects)
-                    ?? "UplinkDev has no project called '\(WorkspaceMessage.oneLine(named))' there.")
+            guard case .found(let project) = BridgeProjectLookup.find(named, in: projects) else {
+                return .refused(
+                    "No project called '\(WorkspaceMessage.oneLine(named))' can be searched there, or the name is "
+                        + "shared. Call project_list with the same profile for its ids."
+                )
             }
             projects = [project]
         }
         let ids = Set(projects.map(\.id))
-        return .keeping { ids.contains($0.repoID) }
+        return .keeping({ ids.contains($0.repoID) }, profiles: choice.profiles)
     }
 
     static func row(_ group: TranscriptWorkspaceMatches, workspace: Workspace, project: Repo?) -> JSONValue {
@@ -125,12 +133,14 @@ public struct TranscriptSearchTool: BridgeToolHandling {
             "workspace": .string(workspace.name),
             "project": .string(project?.name ?? ""),
             "archived": .bool(workspace.state == .archived),
+            "readable_with_chat_read": .bool(workspace.state != .archived),
             "matched_messages": .integer(group.total),
             "matches": .array(group.matches.prefix(matchesPerWorkspace).map { match in
                 .object([
                     "chat_id": .string(match.sessionID.rawValue),
                     "chat": .string(match.sessionTitle),
                     "seq": .integer(match.seq),
+                    "cursor": .string("\(match.sessionID.rawValue):\(match.seq):0"),
                     "kind": .string(match.kind.rawValue),
                     "at": .string(match.createdAt.formatted(.iso8601)),
                     "snippet": .string(snippet(match.snippet)),

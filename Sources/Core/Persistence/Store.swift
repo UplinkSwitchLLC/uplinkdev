@@ -2283,9 +2283,15 @@ public actor Store {
 
     public func searchTranscripts(
         _ query: String,
-        limit: Int = TranscriptSearch.candidateLimit
+        limit: Int = TranscriptSearch.candidateLimit,
+        within workspaces: Set<WorkspaceID>? = nil
     ) throws -> [TranscriptWorkspaceMatches] {
         guard let expression = TranscriptSearch.matchExpression(for: query) else { return [] }
+        if let workspaces, workspaces.isEmpty { return [] }
+        let scoped = workspaces.map { Array($0).map { SQLValue.text($0.rawValue) } } ?? []
+        let narrowing = scoped.isEmpty
+            ? ""
+            : " AND s.workspace_id IN (" + Array(repeating: "?", count: scoped.count).joined(separator: ", ") + ")"
 
         let rows = try db.query(
             """
@@ -2296,14 +2302,12 @@ public actor Store {
             FROM message_search ms
             JOIN messages m ON m.id = ms.rowid
             JOIN sessions s ON s.id = m.session_id
-            WHERE message_search MATCH ?
+            WHERE message_search MATCH ?\(narrowing)
             ORDER BY score
             LIMIT ?
             """,
-            [
-                .text(TranscriptSearch.openMark), .text(TranscriptSearch.closeMark),
-                .text(expression), .int(Int64(limit)),
-            ]
+            [.text(TranscriptSearch.openMark), .text(TranscriptSearch.closeMark), .text(expression)]
+                + scoped + [.int(Int64(limit))]
         )
 
         let matches = rows.map { row in
@@ -2327,10 +2331,10 @@ public actor Store {
             FROM message_search ms
             JOIN messages m ON m.id = ms.rowid
             JOIN sessions s ON s.id = m.session_id
-            WHERE message_search MATCH ?
+            WHERE message_search MATCH ?\(narrowing)
             GROUP BY s.workspace_id
             """,
-            [.text(expression)]
+            [.text(expression)] + scoped
         ) {
             totals[WorkspaceID(row.string("workspace_id") ?? "")] = Int(row.int("c") ?? 0)
         }
