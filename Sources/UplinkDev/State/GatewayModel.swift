@@ -24,6 +24,9 @@ final class GatewayModel {
     private(set) var revision = 0
     private(set) var activeWorkspaces: Set<WorkspaceID> = []
     private(set) var ownerToken = ""
+    private(set) var profiles = GatewayProfiles()
+    private(set) var probeReports: [GatewayProfileKey: GatewayProbeReport] = [:]
+    private(set) var probing: Set<GatewayProfileKey> = []
 
     @ObservationIgnored private(set) var service: GatewayService?
     @ObservationIgnored private var store: Store?
@@ -42,10 +45,19 @@ final class GatewayModel {
         configuration = service.configuration
         ownerToken = service.tokens.ownerToken
         keyed = Set(configuration.providers.filter { service.secrets.has($0.apiKeyRef) }.map(\.id))
+        profiles = service.profiles.snapshot
         isLoaded = true
         await service.start()
         status = service.status
         await refreshSpend()
+        watching.append(Task { [weak self] in
+            for await snapshot in service.profiles.updates() {
+                self?.profiles = snapshot
+            }
+        })
+        watching.append(Task { [weak self] in
+            await self?.refreshAll()
+        })
         watching.append(Task { [weak self] in
             for await status in service.statusUpdates() {
                 self?.status = status
@@ -79,6 +91,7 @@ final class GatewayModel {
         status = GatewayStatus(preferredPort: configuration.port)
         await service?.spend.flush()
         await service?.routeHealth.flush()
+        await service?.profiles.flush()
     }
 
     func dismissSaveFailure() {
@@ -110,6 +123,7 @@ final class GatewayModel {
             let reference = provider.apiKeyRef ?? GatewaySecrets.reference(for: provider.id)
             do {
                 try service?.secrets.write(reference, key)
+                service?.forgetKeys()
                 provider.apiKeyRef = reference
                 keyed.insert(provider.id)
             } catch {
@@ -123,12 +137,19 @@ final class GatewayModel {
                 configuration.providers.append(provider)
             }
         }
+        let saved = provider
+        let applying = saving
+        Task {
+            await applying?.value
+            await refresh(saved)
+        }
     }
 
     func delete(_ provider: GatewayProvider) {
         if let reference = provider.apiKeyRef { try? service?.secrets.delete(reference) }
         keyed.remove(provider.id)
         discovery[provider.id] = nil
+        service?.profiles.forget(provider: provider.id)
         change { configuration in
             configuration.providers.removeAll { $0.id == provider.id }
         }
@@ -136,6 +157,7 @@ final class GatewayModel {
 
     func forgetKey(of provider: GatewayProvider) {
         if let reference = provider.apiKeyRef { try? service?.secrets.delete(reference) }
+        service?.forgetKeys()
         keyed.remove(provider.id)
     }
 
@@ -156,10 +178,9 @@ final class GatewayModel {
     func testAndFetch(_ provider: GatewayProvider, key: String?) async -> Discovery {
         guard let service else { return .failed("The gateway is not running.") }
         discovery[provider.id] = .asking
-        let secret = key.flatMap { $0.isEmpty ? nil : $0 } ?? provider.apiKeyRef.flatMap(service.secrets.read)
         let outcome: Discovery
         do {
-            let names = try await GatewayModelDiscovery.fetch(provider, apiKey: secret, upstream: URLSessionUpstream())
+            let names = try await service.discover(provider, apiKey: key).map(\.model)
             if configuration.provider(provider.id) != nil {
                 change { configuration in
                     guard let index = configuration.providers.firstIndex(where: { $0.id == provider.id }) else { return }
@@ -178,6 +199,36 @@ final class GatewayModel {
     }
 
     private(set) var lastDiscovered: [GatewayProviderID: [String]] = [:]
+
+    func refresh(_ provider: GatewayProvider) async {
+        guard provider.isEnabled, provider.discoversModels, discovery[provider.id] != .asking else { return }
+        _ = await testAndFetch(provider, key: nil)
+    }
+
+    func refreshAll() async {
+        for provider in configuration.providers { await refresh(provider) }
+    }
+
+    func catalogue(of provider: GatewayProviderID) -> GatewayCatalogueStatus? {
+        profiles.catalogues[provider]
+    }
+
+    func models(of provider: GatewayProvider) -> [GatewayModelRow] {
+        GatewayModelRow.rows(for: provider, profiles: profiles)
+    }
+
+    func probe(_ provider: GatewayProvider, model: String) async {
+        guard let service else { return }
+        let key = GatewayProfileKey(provider: provider.id, model: model)
+        guard probing.insert(key).inserted else { return }
+        let report = await service.probe(provider, model: model)
+        probeReports[key] = report
+        probing.remove(key)
+    }
+
+    func editProfile(_ key: GatewayProfileKey, _ change: (inout GatewayModelProfile) -> Void) {
+        service?.profiles.edit(key, change)
+    }
 
     func regenerateOwnerToken() {
         guard let service else { return }
@@ -208,8 +259,17 @@ final class GatewayModel {
     }
 
     #if DEBUG
-    func seed(_ configuration: GatewayConfiguration, status: GatewayStatus, keyed: Set<GatewayProviderID>, spentToday: Double) {
+    func seed(
+        _ configuration: GatewayConfiguration,
+        status: GatewayStatus,
+        keyed: Set<GatewayProviderID>,
+        spentToday: Double,
+        profiles: GatewayProfiles = .init(),
+        reports: [GatewayProfileKey: GatewayProbeReport] = [:]
+    ) {
         self.configuration = configuration
+        self.profiles = profiles
+        probeReports = reports
         self.status = status
         self.keyed = keyed
         self.spentToday = spentToday

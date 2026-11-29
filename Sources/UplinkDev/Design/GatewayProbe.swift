@@ -59,6 +59,41 @@ enum GatewayProbe {
         )
     }
 
+    private static var profiles: GatewayProfiles {
+        let date = Date(timeIntervalSince1970: 1_795_900_000)
+        var profiles = GatewayProfiles()
+        profiles.edit(GatewayProfileKey(provider: lab.id, model: "local-9b")) { profile in
+            profile.set(\.contextWindow, 131_072, from: .declared, at: date)
+            profile.set(\.maxOutputTokens, 16_384, from: .learned, at: date)
+            profile.set(\.minimumOutputBudget, 256, from: .probed, at: date)
+            profile.set(\.tokenLimitParameter, .maxTokens, from: .learned, at: date)
+            profile.refuse("temperature", from: .learned, at: date)
+            profile.set(\.tools, true, from: .probed, at: date)
+            profile.set(\.toolCalls, .field, from: .probed, at: date)
+            profile.set(\.parallelToolCalls, false, from: .probed, at: date)
+            profile.set(\.reasoning, GatewayReasoningControl(parameter: "reasoning_effort"), from: .probed, at: date)
+            profile.set(\.streamUsage, true, from: .probed, at: date)
+            profile.set(\.inputPrice, 0.1, from: .owner, at: date)
+            profile.set(\.outputPrice, 0.4, from: .owner, at: date)
+            profile.probedAt = date
+        }
+        profiles.edit(GatewayProfileKey(provider: lab.id, model: "embed-small")) { profile in
+            profile.set(\.contextWindow, 8_192, from: .declared, at: date)
+        }
+        profiles.catalogues[lab.id] = GatewayCatalogueStatus(provider: lab.id, fetchedAt: date, count: 3)
+        profiles.catalogues[relay.id] = GatewayCatalogueStatus(provider: relay.id, fetchedAt: date, count: 2, failure: "The provider answered 401: invalid x-api-key")
+        return profiles
+    }
+
+    private static var reports: [GatewayProfileKey: GatewayProbeReport] {
+        let key = GatewayProfileKey(provider: lab.id, model: "local-9b")
+        return [key: GatewayProbeReport(key: key, results: [
+            GatewayProbeResult(name: "Output limit", outcome: .passed, detail: "Ran out of output at 16 tokens, having spent them on reasoning; answered with 256."),
+            GatewayProbeResult(name: "Forced tool call", outcome: .passed, detail: "The call arrived in the API's tool field."),
+            GatewayProbeResult(name: "Parallel tool calls", outcome: .failed, detail: "1 call came back where two were asked for."),
+        ], requests: 8, finishedAt: Date(timeIntervalSince1970: 1_795_900_000))]
+    }
+
     private static var records: [GatewayRequestRecord] {
         let workspace = GatewayCaller.workspace(WorkspaceID("w1"))
         var first = GatewayRequestRecord(
@@ -126,6 +161,23 @@ enum GatewayProbe {
                     draft: GatewayProviderDraft(provider: lab, taken: [], hasKey: true), onSave: { _, _ in }, onCancel: {}
                 )
             )),
+            Scene(name: "models", size: CGSize(width: 640, height: 640), view: AnyView(
+                GatewayModelsSheet(providerID: lab.id, onDone: {})
+            )),
+            Scene(name: "models-failed", size: CGSize(width: 640, height: 400), view: AnyView(
+                GatewayModelsSheet(providerID: relay.id, onDone: {})
+            )),
+            Scene(name: "profile-editor", size: CGSize(width: 480, height: 600), view: AnyView(
+                GatewayProfileEditor(
+                    row: GatewayModelRow.row(
+                        for: GatewayProfileKey(provider: lab.id, model: "local-9b"), provider: lab,
+                        profile: profiles[GatewayProfileKey(provider: lab.id, model: "local-9b")]
+                    ),
+                    profile: profiles[GatewayProfileKey(provider: lab.id, model: "local-9b")]
+                        ?? GatewayModelProfile(key: GatewayProfileKey(provider: lab.id, model: "local-9b")),
+                    wire: lab.wire, onSave: { _ in }, onCancel: {}
+                )
+            )),
             Scene(name: "alias-editor", size: CGSize(width: 520, height: 640), view: AnyView(
                 GatewayAliasEditor(
                     draft: GatewayAliasDraft(alias: configuration.aliases[0]), providers: configuration.providers,
@@ -155,7 +207,9 @@ enum GatewayProbe {
             configuration,
             status: GatewayStatus(state: .running(port: 41_415), preferredPort: 41_414),
             keyed: [lab.id, relay.id],
-            spentToday: 3.4172
+            spentToday: 3.4172,
+            profiles: profiles,
+            reports: reports
         )
         var written = 0
         var wanted = 0

@@ -122,9 +122,12 @@ struct GatewayTargetFields: View {
                 Text(provider.title).tag(provider.id)
             }
         }
-        TextField("Model", text: $target.model, prompt: Text("the id the provider expects"))
-        if !offered.isEmpty {
-            Picker("From its list", selection: $target.model) {
+        if offered.isEmpty {
+            TextField("Model", text: $target.model, prompt: Text("the id the provider expects"))
+            Text("This provider lists no models the gateway could read, so the id is typed.")
+                .settingsFootnote()
+        } else {
+            Picker("Model", selection: $target.model) {
                 if !offered.contains(target.model) {
                     Text(target.model.isEmpty ? "Choose\u{2026}" : target.model).tag(target.model)
                 }

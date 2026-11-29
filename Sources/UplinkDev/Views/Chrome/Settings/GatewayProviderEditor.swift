@@ -115,7 +115,10 @@ struct GatewayProviderEditor: View {
                 } header: {
                     Text("Models defined here")
                 } footer: {
-                    Text("Define a model to give it a price, a context window and what it can do. A model with no price is not counted against a budget.")
+                    Text(
+                        "Models come from the provider's own list, with what it says of each. Define one here only when the "
+                            + "provider has no list, or its list cannot be read, or to set a value by hand. A model with no price is not counted against a budget."
+                    )
                         .settingsFootnote()
                 }
             }
@@ -255,10 +258,15 @@ struct GatewayModelEditor: View {
         VStack(spacing: 0) {
             Form {
                 Section("Model") {
-                    TextField("Model id", text: $definition.model, prompt: Text("the id the provider expects"))
-                    if !offered.isEmpty {
-                        Picker("From the provider's list", selection: $definition.model) {
-                            Text("Typed above").tag(offered.contains(definition.model) ? "" : definition.model)
+                    if offered.isEmpty {
+                        TextField("Model id", text: $definition.model, prompt: Text("the id the provider expects"))
+                        Text("This provider lists no models the gateway could read, so the id is typed.")
+                            .settingsFootnote()
+                    } else {
+                        Picker("Model", selection: $definition.model) {
+                            if !offered.contains(definition.model) {
+                                Text(definition.model.isEmpty ? "Choose\u{2026}" : definition.model).tag(definition.model)
+                            }
                             ForEach(offered, id: \.self) { name in
                                 Text(name).tag(name)
                             }

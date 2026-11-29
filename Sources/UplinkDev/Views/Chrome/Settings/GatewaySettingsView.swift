@@ -6,6 +6,7 @@ struct GatewaySettingsView: View {
 
     @State private var editingProvider: GatewayProviderDraft?
     @State private var editingAlias: GatewayAliasDraft?
+    @State private var showingModels: GatewayModelsDraft?
     @State private var portText = ""
 
     private var gateway: GatewayModel { .shared }
@@ -38,6 +39,9 @@ struct GatewaySettingsView: View {
             } onCancel: {
                 editingProvider = nil
             }
+        }
+        .sheet(item: $showingModels) { draft in
+            GatewayModelsSheet(providerID: draft.provider) { showingModels = nil }
         }
         .sheet(item: $editingAlias) { draft in
             GatewayAliasEditor(draft: draft, providers: gateway.configuration.providers) { alias in
@@ -108,7 +112,7 @@ struct GatewaySettingsView: View {
         } header: {
             Text("Providers")
         } footer: {
-            Text("Keys are kept in the Keychain. Everything else about a provider is kept with the app's settings.")
+            Text("Keys are kept in the Keychain. Everything else about a provider is kept with the app's settings. Each provider's models are read from its own list when the gateway starts and when the provider is saved; Models shows what is known of each one and where that came from.")
                 .settingsFootnote()
         }
     }
@@ -126,10 +130,19 @@ struct GatewaySettingsView: View {
                     .font(Typo.caption)
                     .foregroundStyle(Palette.textSecondary)
                     .lineLimit(1)
+                if let failure = gateway.catalogue(of: provider.id)?.failure {
+                    Label("Its model list could not be read: \(failure)", systemImage: "exclamationmark.triangle")
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.negative)
+                        .lineLimit(2)
+                }
             }
             Spacer(minLength: Metrics.spacing)
+            Button("Models\u{2026}") { showingModels = GatewayModelsDraft(provider: provider.id) }
             Menu {
                 Button("Edit\u{2026}") { edit(provider) }
+                Button("Refresh Models") { Task { await gateway.refresh(provider) } }
+                    .disabled(!provider.discoversModels || !provider.isEnabled)
                 Button(provider.isEnabled ? "Turn Off" : "Turn On") {
                     gateway.change { configuration in
                         guard let index = configuration.providers.firstIndex(where: { $0.id == provider.id }) else { return }
