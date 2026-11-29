@@ -2,8 +2,7 @@ import Foundation
 
 extension Git {
     public static func captureSnapshot(in worktree: String, sessionID: SessionID) async throws -> GitSnapshot {
-        try await validateSnapshotWorktree(worktree)
-        let gitDirectory = try await check(["rev-parse", "--absolute-git-dir"], in: worktree).trimmed
+        let gitDirectory = try await snapshotGitDirectory(worktree)
         let indexPath = (gitDirectory as NSString).appendingPathComponent("index")
         let snapshot = GitSnapshot(sessionID: sessionID, indexWasPresent: FileManager.default.fileExists(atPath: indexPath))
         let temporary = (gitDirectory as NSString).appendingPathComponent("uplinkdev-snapshot-\(snapshot.id)")
@@ -29,7 +28,6 @@ extension Git {
         do {
             _ = try await snapshotCommand(["update-index", "--no-split-index"], in: worktree, index: savedIndex)
             let rawIndex = try await snapshotCommand(["hash-object", "-w", "--", savedIndex], in: worktree).trimmed
-            _ = try await snapshotCommand(["update-ref", snapshot.rawIndexRef, rawIndex], in: worktree)
             try FileManager.default.copyItem(atPath: savedIndex, toPath: workIndex)
             let listing = try await snapshotBytes(["ls-files", "-s", "-z"], in: worktree, index: workIndex)
             let paths = pathsByStage(listing)
@@ -45,13 +43,12 @@ extension Git {
                 _ = try await snapshotBytes(["update-index", "--force-remove", "-z", "--stdin"],
                                             in: worktree, index: cleanIndex, stdin: paths.unmerged)
             }
-            for (index, ref) in [(stagedIndex, snapshot.indexRef), (workIndex, snapshot.worktreeRef)] {
-                let tree = try await snapshotCommand(["write-tree"], in: worktree, index: index).trimmed
-                let commit = try await snapshotCommand(
-                    ["commit-tree", tree, "-m", "UplinkDev workspace snapshot"], in: worktree, index: index
-                ).trimmed
-                _ = try await snapshotCommand(["update-ref", ref, commit], in: worktree, index: index)
-            }
+            async let staged = snapshotCommit(of: stagedIndex, in: worktree)
+            async let working = snapshotCommit(of: workIndex, in: worktree)
+            let (stagedCommit, workingCommit) = try await (staged, working)
+            let updates = [(snapshot.rawIndexRef, rawIndex), (snapshot.indexRef, stagedCommit), (snapshot.worktreeRef, workingCommit)]
+                .map { "update \($0.0) \($0.1)\n" }.joined()
+            _ = try await snapshotBytes(["update-ref", "--stdin"], in: worktree, stdin: Data(updates.utf8))
             return snapshot
         } catch {
             await Task.detached { try? await deleteSnapshot(snapshot, in: worktree) }.value
@@ -165,9 +162,25 @@ extension Git {
 
     public static func deleteSnapshot(_ snapshot: GitSnapshot, in worktree: String) async throws {
         try validateSnapshot(snapshot)
-        for ref in [snapshot.worktreeRef, snapshot.indexRef, snapshot.rawIndexRef] {
-            _ = try await snapshotCommand(["update-ref", "-d", ref], in: worktree)
-        }
+        let deletions = [snapshot.worktreeRef, snapshot.indexRef, snapshot.rawIndexRef].map { "delete \($0)\n" }.joined()
+        _ = try await snapshotBytes(["update-ref", "--stdin"], in: worktree, stdin: Data(deletions.utf8))
+    }
+
+    private static func snapshotCommit(of index: String, in worktree: String) async throws -> String {
+        let tree = try await snapshotCommand(["write-tree"], in: worktree, index: index).trimmed
+        return try await snapshotCommand(
+            ["commit-tree", tree, "-m", "UplinkDev workspace snapshot"], in: worktree, index: index
+        ).trimmed
+    }
+
+    private static func snapshotGitDirectory(_ worktree: String) async throws -> String {
+        guard FileManager.default.fileExists(atPath: worktree) else { throw SnapshotFailure("The workspace no longer exists.") }
+        let lines = try await check(["rev-parse", "--show-toplevel", "--absolute-git-dir"], in: worktree).trimmed
+            .split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
+        guard lines.count == 2,
+              URL(fileURLWithPath: lines[0]).resolvingSymlinksInPath().path == URL(fileURLWithPath: worktree).resolvingSymlinksInPath().path
+        else { throw SnapshotFailure("The workspace is not the root of its Git checkout.") }
+        return lines[1]
     }
 
     private static func pathsByStage(_ listing: Data) -> (merged: Data, unmerged: Data) {
