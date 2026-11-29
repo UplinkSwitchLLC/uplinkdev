@@ -57,8 +57,56 @@ model, and nothing is written, launched or requested.
 4. That repeats until the model stops without a tool call, the round limit is reached, the owner
    presses Stop, or a request fails.
 
-When several calls arrive in one reply and every one of them only reads (`read_file`, `glob`,
-`grep`, `todo_write`, `git_status`, `git_diff`, `git_log`), they run at the same time. Otherwise they run in the order the model gave them.
+When several calls arrive in one reply, `NativeToolSchedule` splits them into batches in the order
+the model gave them. Reads (`read_file`, `glob`, `grep`, `git_status`, `git_diff`, `git_log`, and
+`todo_write`, which touches no file) and edits or writes (`edit_file`, `write_file`) join one batch and run at the same time as long as no two of them touch the same
+resolved path (a `glob`, `grep` or git read over a folder counts as touching everything inside it, and a
+write inside it starts a new batch). `run_tests`, `diagnostics`, `git_commit`, `web_fetch` and
+`web_search` run alone. `shell_exec`, `delete_file`, bridge and hub tools, a call whose
+arguments are not JSON, a path the scope refuses, and any call the permission mode would ask about
+or refuse each run alone, after everything before them has finished. Every call, in a batch or alone,
+goes through the same `NativeToolPolicy` check, so concurrency never widens the permission mode.
+Results go back to the model in the order it gave the calls, whatever order they finished in.
+
+### The output limit
+
+The output limit sent is the model's own, `GatewayLaunch.definition.maxOutputTokens`, when the
+gateway knows it, and 8,192 when it does not. When the chat has an effort, its thinking budget
+(`GatewayReasoning.budget(forEffort:)`) is fitted inside that limit with room left for the answer
+(`NativeOutputBudget`); with no known limit the request is raised to the budget plus 4,096, as
+before.
+
+### Empty and cut off replies
+
+`NativeReplyShape` reads every reply before anything is recorded:
+
+- an empty reply (no text and no tool call, which from a reasoning model usually means the thinking
+  used the whole budget),
+- a reply stopped at the output limit with text and no tool call,
+- a reply stopped at the output limit holding a tool call, which is taken to be cut off and is
+  never run.
+
+Each is asked again once, with the output limit raised to the model's maximum, or, when the limit
+is already the maximum or the maximum is not known, with the thinking budget halved so the answer
+has more room (with no thinking budget and no known maximum there is nothing to raise). The chat
+shows one line saying what happened and what is
+being sent next. The discarded reply is not recorded and its tokens are still counted. If the second
+reply has the same trouble, or nothing could be raised, the turn ends as failed with a sentence
+saying so; a cut off text reply is kept as far as it got.
+
+### How full the window is
+
+When the usage the provider reports for a round reaches 80 per cent of
+`GatewayLaunch.definition.contextWindow`, the chat shows one line, once per turn, saying how full the
+window is and that `/compact` will summarise it. Nothing is ever cut, dropped or summarised on its
+own. When the provider says the prompt is too long (`NativeContextGauge.isOverflow`), the turn ends
+with the provider's sentence followed by the same advice.
+
+### Notices in the chat
+
+Everything the agent adapts on its own is shown as a `notice` row holding a `NativeNotice`
+(`type: native_notice`, a subject of `servers`, `retry` or `context`, and the sentence), drawn by
+`NativeNoticeRowView`. A notice row carries no conversation key, so it is never sent to the model.
 
 The turn ends with a `result` row: usage summed over every round, cost from the price the runner
 was given for the model, the number of rounds as `num_turns`, and `total_cost_usd`. A provider
@@ -106,7 +154,12 @@ what a rebuilt conversation sends back.
 | `mcp__uplinkdev__<name>` | the bridge tool's own schema | the same name, as any MCP call is shown |
 
 Limits, each of which the model is told in the tool's description and sees a note about when it is
-reached:
+reached. The figures below are the standard ones, used for a window of 256,000 tokens or more and when
+the window is not known. For a smaller window `NativeToolLimits.fitting(contextWindow:)` scales them
+down (a read to the window in bytes, about a quarter of it in tokens; grep and shell output to a
+quarter of that), and the descriptions sent say the limits actually in force: a 32,000 token model
+reads 500 lines and 32,000 bytes at a time, lists 250 paths, and sees 200 grep lines in 8,000 bytes
+and 8,000 characters of shell output.
 
 - `read_file` returns numbered lines, at most 2,000 lines and 256,000 bytes at a time, with any line
   longer than 2,000 characters cut. A binary file is reported by its size and not read.
@@ -199,9 +252,29 @@ The workspace bridge: when the chat has one, the runner starts the bridge shim i
 process, launched through `AgentLaunch` with `AgentAccountEnvironment.apply(launching: .native, ...)`
 and the bridge's three variables, and speaks MCP to it over stdio (`initialize`,
 `notifications/initialized`, `tools/list`, `tools/call`, one JSON-RPC message per line). Its tools
-are offered as `mcp__uplinkdev__<name>` with their schemas passed through untouched. If the shim
-cannot be started, the turn goes on without those tools; if it stops later, each call to it fails
-with a sentence the model sees.
+are offered as `mcp__uplinkdev__<name>` with their schemas passed through untouched. If it stops
+later, each call to it fails with a sentence the model sees.
+
+The owner's MCP hub servers (`MCPInjection.native`) are offered the same way as
+`mcp__<server>__<tool>`, over stdio or HTTP.
+
+### Connecting, and not waiting on a dead server
+
+`NativeMCPServers` holds the bridge and every hub server. All of them are started at once, the moment
+the runner is made, not one after another inside the first send. Each turn takes a snapshot before
+its first request and waits only for servers still starting, and only until
+`NativeMCPClient.connectDeadline` (12 seconds) after they began; that deadline is apart from the
+120 second watchdog on every call (`NativeMCPClient.requestTimeout`). Then:
+
+- a server that answered has its tools offered for the whole turn;
+- a server still starting keeps starting in the background and its tools are offered from the next
+  message, never in the middle of a turn, so the tool definitions (and the prompt cache over them)
+  stay the same for every round of a turn;
+- a server that failed is started again at the beginning of the next message.
+
+The chat shows one line naming every server that is not available and why, for example "Not
+available for this message: notes (still starting; its tools join from the next message)". The same
+line is not repeated while nothing changes. Nothing about it is added to the model's prompt.
 
 ## Approvals
 
@@ -263,9 +336,19 @@ so the on state shows untinted.
 ## The system prompt
 
 The default is about ten lines: who the agent is, to use the tools, read before editing, run the
-project's checks, say what it did. It is `NativeSystemPrompt.defaultText`, and the owner's own text
-replaces it when stored under the settings key `native.systemPrompt`. What is sent is exactly the
-stored text, a blank line, and one generated line naming the working directory and the date.
+project's checks, say what it did. It is `NativeSystemPrompt.defaultText`.
+
+Each model family has a variant of its own, resolved by `NativeSystemPrompt.resolved(model:owner:variants:)`
+from the model's name (`family(forModel:)`: Claude, GPT, Gemini, DeepSeek, Qwen, GLM, Kimi, Mistral,
+Llama, Grok, or any other). The default variant of every family is the default text; for DeepSeek,
+Qwen, Mistral and Llama, families known to write tool calls out as text, it has one more line:
+"Make every tool call through the tool call field of your reply. A call written out as text is not
+run." The owner edits any family's variant in Settings, beside the system prompt, and it is stored as
+JSON (family to text) under `native.systemPromptVariants`. The owner's own text under
+`native.systemPrompt` overrides every variant.
+
+What is sent is exactly the resolved text, a blank line, and one generated line naming the working
+directory and the date.
 
 Nothing else is ever added: no hidden reminders, no truncation, no rewording of the owner's
 messages. The one text the app puts in front of a message is the hand-off delta when the chat came
@@ -274,6 +357,17 @@ is stored verbatim in the `native_prompt` row, so what the model was sent can al
 
 The round limit is the settings key `native.maxRounds`, 200 unless the owner sets another, between
 1 and 10,000.
+
+## Settings
+
+| Key | What it holds |
+| --- | --- |
+| `native.systemPrompt` | The owner's system prompt, sent to every model. Absent means the family variants apply. |
+| `native.systemPromptVariants` | JSON object of family (`claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `glm`, `kimi`, `mistral`, `llama`, `grok`, `other`) to the variant text. A family that is absent uses its default variant. |
+| `native.maxRounds` | The round limit of a turn. |
+
+The output limit and the context window are not settings of the agent: they come from the gateway's
+model definition (`contextWindow`, `maxOutputTokens`), filled by the owner or by provider discovery.
 
 ## Prompt caching
 

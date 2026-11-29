@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Core
 
@@ -17,13 +18,18 @@ struct GatewayLiveTests {
         var token: String { service.tokens.token(for: workspace) }
     }
 
-    private func live() async throws -> Live {
+    private static var liveModel: String {
+        ProcessInfo.processInfo.environment["UD_GATEWAY_LIVE_MODEL"] ?? "gpt-6.1-sol"
+    }
+
+    private func live(model: String = GatewayLiveTests.liveModel) async throws -> Live {
         let environment = ProcessInfo.processInfo.environment
-        let base = try #require(environment["UD_GATEWAY_LIVE_BASE"], "name the provider's base URL")
-        let model = environment["UD_GATEWAY_LIVE_MODEL"] ?? "gpt-6.1-sol"
+        let given = try #require(environment["UD_GATEWAY_LIVE_BASE"], "name the provider's base URL")
         let keyFile = try #require(environment["UD_GATEWAY_LIVE_KEY_FILE"], "name a file holding the provider's key")
         let key = try String(contentsOfFile: keyFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        let provider = GatewayFixtures.provider("real", wire: .openAIChat, base: base)
+        let anthropic = model.hasPrefix("claude")
+        let base = anthropic && given.hasSuffix("/v1") ? String(given.dropLast(3)) : given
+        let provider = GatewayFixtures.provider("real", wire: anthropic ? .anthropicMessages : .openAIChat, base: base)
         let alias = GatewayModelAlias(alias: "live", primary: GatewayRouteTarget(provider: provider.id, model: model))
         var configuration = GatewayConfiguration(providers: [provider], aliases: [alias])
         configuration.capturesBodies = true
@@ -343,6 +349,99 @@ struct GatewayLiveTests {
         let records = await live.service.telemetry.records(for: workspace.id)
         #expect(records.count >= 2, "a tool turn is at least two requests")
         #expect(records.allSatisfy { $0.clientWire == .anthropicMessages })
+    }
+
+    @Test("the built-in agent reads two files, edits one, runs python and answers in one line, through the gateway", .tags(.subprocess))
+    func nativeAgentSmallTask() async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let store = try makeTestStore("gateway-live-native-task")
+        let directory = TestScratch.unique("gateway-live-native-task")
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        try Data("alpha=1\n".utf8).write(to: URL(filePath: directory + "/a.txt"))
+        try Data("beta=2\n".utf8).write(to: URL(filePath: directory + "/b.txt"))
+        let repo = try await store.upsert(Repo(name: "live", path: directory))
+        let workspace = try await store.upsert(Workspace(
+            repoID: repo.id, name: "live", branch: "main", path: directory, baseBranch: "main"
+        ))
+        let session = try await store.upsert(Session(
+            workspaceID: workspace.id, model: GatewayModelName.model(for: "live"), effort: "",
+            agentKind: .native, permissionMode: .bypassPermissions
+        ))
+        var gateway = try #require(live.service.launch(for: session))
+        gateway.definition = GatewayModelDefinition(model: "live", contextWindow: 128_000, maxOutputTokens: 8_000)
+        let runner = NativeAgentRunner(
+            workspacePath: directory, session: session, store: store,
+            segmentID: try await activeSegmentID(store, session), gateway: gateway
+        )
+        defer { runner.terminateNow() }
+
+        let began = ContinuousClock.now
+        try await runner.send(
+            "Read a.txt and b.txt with read_file. Then use edit_file to change the line in a.txt to alpha=3, the sum of "
+                + "the two numbers. Then run python3 -c \"print(open('a.txt').read().strip())\" with shell_exec. "
+                + "Reply with only the line it printed.",
+            recording: nil
+        )
+        await waitUntil("the turn ended", within: .seconds(240)) {
+            ((try? await store.messages(sessionID: session.id)) ?? []).contains { $0.kind == .result }
+        }
+        let elapsed = began.duration(to: .now)
+
+        let rows = try await store.messages(sessionID: session.id)
+        let trace = rows.map(\.kind.rawValue).joined(separator: ",")
+        let names = rows.filter { $0.kind == .toolUse }.compactMap { row -> String? in
+            if case .toolUse(let use)? = AgentEvent.decode(line: String(decoding: row.payload, as: UTF8.self)) { return use.name }
+            return nil
+        }
+        let result = rows.last { $0.kind == .result }.flatMap { JSONValue.parse($0.payload) }
+        let notices = rows.filter { $0.kind == .notice }.compactMap { NativeNotice.decode($0.payload)?.message }
+        let records = await live.service.telemetry.records(for: workspace.id)
+        let usage = result?["usage"]
+        print("LIVE-NATIVE model=\(Self.liveModel) rounds=\(result?["num_turns"]?.intValue ?? 0) requests=\(records.count) "
+            + "seconds=\(elapsed.components.seconds) input=\(usage?["input_tokens"]?.intValue ?? 0) "
+            + "cacheRead=\(usage?["cache_read_input_tokens"]?.intValue ?? 0) output=\(usage?["output_tokens"]?.intValue ?? 0) "
+            + "tools=\(names) notices=\(notices) result=\(result?["result"]?.stringValue?.prefix(200) ?? "")")
+        #expect(result?["is_error"]?.boolValue == false, "rows: \(trace)")
+        #expect(names.filter { $0 == "Read" }.count >= 2, "tools: \(names)")
+        #expect(names.contains("Edit") || names.contains("Write"), "tools: \(names)")
+        #expect(names.contains("Bash"), "tools: \(names)")
+        #expect((try? String(contentsOfFile: directory + "/a.txt", encoding: .utf8))?.contains("alpha=3") == true)
+        #expect(result?["result"]?.stringValue?.contains("alpha=3") == true)
+        #expect(records.allSatisfy { $0.clientWire == .anthropicMessages })
+    }
+
+    @Test("an output limit too small for a thinking model leaves it empty, and the built-in agent asks once more with the model's most")
+    func nativeAgentEmptyRetried() async throws {
+        let live = try await live(model: ProcessInfo.processInfo.environment["UD_GATEWAY_LIVE_THINKING_MODEL"] ?? "gpt-6-luna")
+        defer { live.service.stop() }
+        let directory = TestScratch.unique("gateway-live-native-empty")
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        let gateway = try #require(live.service.launch(for: Session(
+            workspaceID: live.workspace, model: GatewayModelName.model(for: "live"), effort: "", agentKind: .native
+        )))
+        let notices = Mutex<[NativeNotice]>([])
+        let loop = NativeAgentLoop(
+            client: NativeModelClient(gateway: gateway, upstream: NativeAgentRunner.sharedUpstream),
+            toolbox: NativeToolbox(scope: NativeWorktreeScope(workspacePath: directory)),
+            transcript: NativeTranscript(conversationKey: "live", model: gateway.model, cwd: directory),
+            settings: NativeTurnSettings(
+                model: gateway.model, system: NativeSystemPrompt.defaultText, maxOutputTokens: 16, outputCeiling: 4_000
+            ),
+            emit: { _ in },
+            approve: { _, _ in .deny("no tools in this test") },
+            notify: { notice in notices.withLock { $0.append(notice) } }
+        )
+        var start = NativeConversation()
+        start.appendUser("Think about it, then reply with the single word pong.")
+        let report = await loop.run(start, tools: false)
+        let seen = notices.withLock { $0 }
+        print("LIVE-NATIVE-RETRY requests=\(report.requests) rounds=\(report.rounds) ms=\(report.durationMS) "
+            + "output=\(report.usage.outputTokens) notices=\(seen.map(\.message)) ending=\(report.ending) text=\(report.finalText.prefix(80))")
+        #expect(report.requests == 2)
+        #expect(seen.map(\.subject) == [.retry])
+        #expect(report.ending == .finished)
+        #expect(report.finalText.lowercased().contains("pong"))
     }
 
     @Test("the real kilo CLI runs a turn over ACP through the gateway, given as an inline provider", .tags(.subprocess))
