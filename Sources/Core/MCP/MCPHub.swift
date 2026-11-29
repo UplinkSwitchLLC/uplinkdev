@@ -73,6 +73,14 @@ public struct MCPHub: Codable, Equatable, Sendable {
         try await store.setSetting(Self.key, encoded())
     }
 
+    public static func update(in store: Store, _ edit: @escaping @Sendable (inout MCPHub) -> Void) async throws -> MCPHub {
+        decode(try await store.updateSetting(key) { raw in
+            var current = decode(raw)
+            edit(&current)
+            return current.encoded()
+        })
+    }
+
     public static func servers(for workspaceID: WorkspaceID?, in store: Store) async -> [MCPServerDefinition] {
         let hub = await load(from: store)
         guard !hub.servers.isEmpty else { return [] }

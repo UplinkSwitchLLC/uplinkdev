@@ -84,13 +84,13 @@ final class MCPHubModel {
                 return
             }
         }
-        change { $0.save(stored) }
+        change { [stored] in $0.save(stored) }
     }
 
     func setEnabled(_ server: MCPServerDefinition, _ isEnabled: Bool) {
         var changed = server
         changed.isEnabled = isEnabled
-        change { $0.save(changed) }
+        change { [changed] in $0.save(changed) }
     }
 
     func delete(_ server: MCPServerDefinition) {
@@ -174,12 +174,7 @@ final class MCPHubModel {
         hub = next
         Task {
             do {
-                let raw = try await store.updateSetting(MCPHub.key) { raw in
-                    var current = MCPHub.decode(raw)
-                    edit(&current)
-                    return current.encoded()
-                }
-                hub = MCPHub.decode(raw)
+                hub = try await MCPHub.update(in: store, edit)
                 saveFailure = nil
             } catch {
                 hub = previous
