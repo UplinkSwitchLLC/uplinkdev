@@ -68,6 +68,17 @@ struct GatewayStreamRepairTests {
         #expect(repair.notes.isEmpty)
     }
 
+    @Test("a call shown inside a code fence that streamed out earlier is still an example")
+    func streamedFenceStaysText() {
+        var repair = GatewayStreamRepair(tools: tools)
+        var out = repair.repair([.textDelta("Like this:\n```\n")])
+        out += repair.repair([.textDelta(#"<tool_call>{"name": "read_file", "arguments": {}}</tool_call>"# + "\n```")])
+        out += repair.repair([.finish(.endTurn)])
+        #expect(text(out) == "Like this:\n```\n" + #"<tool_call>{"name": "read_file", "arguments": {}}</tool_call>"# + "\n```")
+        #expect(!repair.convertedText)
+        #expect(out.last == .finish(.endTurn))
+    }
+
     @Test("with no tools declared, text is never held")
     func noToolsNoHolding() {
         var repair = GatewayStreamRepair(tools: [])
@@ -176,6 +187,13 @@ struct GatewayStreamTailTests {
         )
         #expect(closing.events.map(\.event) == ["content_block_stop", "message_delta", "message_stop"])
         #expect(GatewayJSON.parse(closing.events[1].data)?["delta"]?["stop_reason"]?.string == "end_turn")
+    }
+
+    @Test("what is appended starts on a fresh event, whatever the provider's last bytes were", arguments: [
+        ("data: {}\n\n", ""), ("data: {}\n", "\n"), ("data: {\"a\":1}", "\n\n"), ("", ""),
+    ])
+    func separator(relayed: String, expected: String) {
+        #expect(GatewayStreamTail.separator(after: Data(relayed.utf8)) == Data(expected.utf8))
     }
 
     @Test("a Responses stream with no response.completed gets one carrying the answer")

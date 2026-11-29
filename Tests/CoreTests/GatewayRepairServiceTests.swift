@@ -98,6 +98,25 @@ struct GatewayRepairServiceTests {
         #expect(sent?["stream_options"]?["include_usage"]?.bool == true)
     }
 
+    @Test("a request for several choices is relayed as written, since a repair would keep only the first")
+    func manyChoicesAreNotRepaired() async throws {
+        let plain = #"{"id":"c1","object":"chat.completion","created":1,"model":"qwen","choices":[{"index":0,"message":{"role":"assistant","content":"\#(Self.hermesText)"},"finish_reason":"stop"},{"index":1,"message":{"role":"assistant","content":"other"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":4}}"#
+        let upstream = try await MockUpstreamServer.start { _, _ in .json(200, plain) }
+        defer { upstream.stop() }
+        let provider = GatewayFixtures.provider("lab", wire: .openAIChat, base: upstream.baseURL + "/v1")
+        let service = await GatewayFixtures.service(GatewayConfiguration(providers: [provider]))
+        defer { service.stop() }
+        let body = Self.request(streams: false).replacingOccurrences(of: #""stream":false"#, with: #""stream":false,"n":2"#)
+
+        let reply = try await GatewayTestClient.send(service, "POST", "/v1/chat/completions", token: "udgw-owner", body: body)
+
+        #expect(reply.text == plain)
+        #expect(reply.json?["choices"]?.items?.count == 2)
+        let record = try #require(await service.telemetry.all().first)
+        #expect(record.notes.contains(GatewayService.manyChoices(try #require(GatewayJSON.parse(body)))))
+        #expect(!(await service.routeHealth.writesToolCallsAsText("lab/qwen")))
+    }
+
     @Test("a same protocol stream cut before its finish is closed by the gateway, and missing usage is named")
     func sameWireStreamClosed() async throws {
         let events = [

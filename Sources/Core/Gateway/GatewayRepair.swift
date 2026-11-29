@@ -85,6 +85,14 @@ public enum GatewayRepair {
         return Response(response: repaired, notes: notes, convertedText: !converted.isEmpty)
     }
 
+    public static func repairableTools(_ request: GatewayCanonicalRequest) -> [GatewayTool] {
+        request.toolChoice == GatewayToolChoice.none ? [] : request.tools
+    }
+
+    public static func choices(_ body: GatewayJSON) -> Int {
+        body["n"]?.int ?? 1
+    }
+
     static func repairedArguments(_ arguments: String, name: String, notes: inout [String]) -> String {
         let repaired = Self.arguments(arguments)
         if !repaired.isValid {

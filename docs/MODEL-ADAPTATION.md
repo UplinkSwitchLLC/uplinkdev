@@ -17,7 +17,7 @@ on a stream of canonical events, `GatewayStreamTail` closes a relayed stream, an
 | What the model got wrong | What the gateway does |
 | --- | --- |
 | Tool call arguments that are not valid JSON | Repairs only a code fence around the JSON, trailing commas, Python `True`/`False`/`None` outside strings, unescaped control characters inside strings, and one missing final `}` when the rest parses. Anything else is passed on unchanged and noted as invalid, so the harness reports the error to the model. A cut that lost more than the last brace (an answer stopped at its token limit) is never closed up into a call that runs half its edits. |
-| A tool call written as text | Hermes and Qwen `<tool_call>{"name":…,"arguments":…}</tool_call>`, Qwen's `<function=name><parameter=key>…</parameter></function>` (values typed by the tool's schema), Llama's `<function=name>{…}</function>`, `<|tool_call|>[…]`, Mistral's `[TOOL_CALLS][…]` and `[TOOL_CALLS]name[ARGS]{…}`, and a bare `{"name":…,"arguments":…}` that is the whole answer. Converted **only when the name is a tool the request declared**; the span is taken out of the visible text and nothing else is. A span that names an undeclared tool, or whose arguments do not parse, stays text. |
+| A tool call written as text | Hermes and Qwen `<tool_call>{"name":…,"arguments":…}</tool_call>`, Qwen's `<function=name><parameter=key>…</parameter></function>` (values typed by the tool's schema), Llama's `<function=name>{…}</function>`, `<|tool_call|>[…]`, Mistral's `[TOOL_CALLS][…]` and `[TOOL_CALLS]name[ARGS]{…}`, and a bare `{"name":…,"arguments":…}` that is the whole answer. Converted **only when the name is a tool the request declared**; the span is taken out of the visible text and nothing else is. A span that names an undeclared tool, or whose arguments do not parse, stays text, and a `<tool_call>` wrapper converts only when everything inside it is a declared call; otherwise the whole wrapper stays as written. A marker inside a Markdown code fence or inline code is an example and is never converted, and nothing is converted when the request said `tool_choice: none`. |
 | A missing or repeated call id | A stable id is made from the answer's id and the call's position (`call_` and 24 hex digits), so the same answer gets the same ids and the tool results the client sends back match them. The first call to use a repeated id keeps it. |
 | Tool calls with stop reason `stop` / `end_turn` | The stop reason becomes tool use, so a client that waits for it runs the calls. |
 | A stream that ends without its finish marker | On a translated stream the finish is synthesised: tool use when calls were sent, else end turn. On a relayed stream the gateway appends the client protocol's own close: Chat's `finish_reason` chunk and `[DONE]`, Anthropic's `content_block_stop` for an open block, `message_delta` and `message_stop`, Responses' `response.completed` built from the answer. A stream that broke (the connection failed, or the provider sent an error) is never dressed up as finished. |
@@ -26,6 +26,8 @@ on a stream of canonical events, `GatewayStreamTail` closes a relayed stream, an
 ### Where repairs run
 
 - **Translated routes** always repair: the answer is decoded to the canonical form anyway.
+- **A request for several choices** (`n` above one) on a same protocol route is never re-encoded,
+  since the canonical form keeps only the first; the note says so.
 - **Same protocol routes** relay the answer byte for byte, as `docs/GATEWAY.md` says. The only
   exceptions are the end-of-stream close above, which is appended after the provider's last byte,
   and models known to write tool calls as text.
@@ -73,7 +75,9 @@ route while that route is healthy.
 | timing out | `408`, `504`, or a request that timed out | after three in a row |
 | unreachable | no answer at all | after three in a row |
 
-Three in a row means 60 seconds. An answer from the route ends any cool-down and resets the count.
+Three in a row means 60 seconds. An answer from the route ends any cool-down and resets the count,
+unless a newer failure was recorded after that request was sent (a slow stream finishing after a
+fresh `429`), in which case it counts as an answer and the newer wait stands.
 Out of credit also fails over now, as a rate limit does; any other `4xx` is still the request's own
 fault, returned as it is and not counted against the route.
 

@@ -23,6 +23,7 @@ extension GatewayService {
         var day: String
         var pinKey: String?
         var streams: Bool
+        var routeGeneration: Int?
     }
 
     func complete(
@@ -125,6 +126,7 @@ extension GatewayService {
                 record.notes += attempt.notes.filter { !record.notes.contains($0) }
             }
 
+            exchange.routeGeneration = await routeHealth.generation(target.label)
             let outcome = await send(attempt, request: request, exchange: exchange)
             switch outcome {
             case .answered(let response):
@@ -260,7 +262,7 @@ extension GatewayService {
             pins.set(GatewayRouteTarget(provider: target.provider.id, model: target.model), for: key)
         }
         if failure == nil, status < 400, let target {
-            await routeHealth.recordSuccess(target.label, firstByte: wait ?? elapsed)
+            await routeHealth.recordSuccess(target.label, firstByte: wait ?? elapsed, since: exchange.routeGeneration)
         }
         await telemetry.update(exchange.record) { record in
             record.status = status
@@ -376,7 +378,7 @@ extension GatewayService {
         var relay = GatewayRelayRepair(
             client: exchange.wire, upstream: target.provider.wire,
             request: canonical ?? declaredRequest(body, client: client),
-            repairsToolCalls: attempt.repairsToolCalls, model: target.model
+            repairsToolCalls: repairsToolCalls(attempt, body: body), model: target.model
         )
         var parser = ServerSentEventParser()
         var decoder = GatewayCodecs.upstream(target.provider.wire).makeStreamDecoder()
@@ -388,6 +390,10 @@ extension GatewayService {
         let captures = await telemetry.isCapturing
         var captured = Data()
         var broke: String?
+        var lastRelayed = Data()
+        if attempt.repairsToolCalls, GatewayRepair.choices(body) > 1 {
+            await recordRepairs([Self.manyChoices(body)], learned: false, target: target, exchange: exchange)
+        }
 
         func translated(_ events: [GatewayStreamEvent]) -> Data {
             var out = Data()
@@ -411,6 +417,7 @@ extension GatewayService {
                 let passed = relay.pass(events)
                 let out = relay.translates ? translated(passed) : chunk
                 guard !out.isEmpty else { continue }
+                if !relay.translates { lastRelayed = Data((lastRelayed + out).suffix(2)) }
                 try await responder.send(out)
                 if captures, captured.count < GatewayTelemetry.bodyLimit { captured.append(out) }
             }
@@ -446,7 +453,7 @@ extension GatewayService {
                 if captures { captured.append(out) }
             }
         } else if broke == nil, !ending.closing.isEmpty {
-            let out = ending.closing.reduce(into: Data()) { $0.append($1.encoded) }
+            let out = ending.closing.reduce(into: GatewayStreamTail.separator(after: lastRelayed)) { $0.append($1.encoded) }
             try? await responder.send(out)
             if captures { captured.append(out) }
         }

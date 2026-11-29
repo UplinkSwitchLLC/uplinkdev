@@ -3,6 +3,7 @@ import Foundation
 struct GatewayRelayRepair: Sendable {
     let translates: Bool
     let request: GatewayCanonicalRequest
+    private let tools: [GatewayTool]
     private var repair: GatewayStreamRepair
     private var tail: GatewayStreamTail
     private var assembler: GatewayResponseAssembler
@@ -18,10 +19,12 @@ struct GatewayRelayRepair: Sendable {
         model: String
     ) {
         let request = request ?? GatewayCanonicalRequest(model: model)
-        let reencodes = client == upstream && repairsToolCalls && !request.tools.isEmpty
+        let tools = GatewayRepair.repairableTools(request)
+        let reencodes = client == upstream && repairsToolCalls && !tools.isEmpty
         translates = client != upstream || reencodes
         self.request = request
-        repair = GatewayStreamRepair(tools: request.tools)
+        self.tools = tools
+        repair = GatewayStreamRepair(tools: tools)
         tail = GatewayStreamTail(wire: client)
         assembler = GatewayResponseAssembler(origin: upstream, customTools: request.customToolNames)
         if reencodes {
@@ -55,7 +58,7 @@ struct GatewayRelayRepair: Sendable {
                 closing = ending.events
                 if let note = ending.note { notes.append(note) }
             }
-            if !request.tools.isEmpty, GatewayRepair.response(answer, tools: request.tools).convertedText {
+            if !tools.isEmpty, GatewayRepair.response(answer, tools: tools).convertedText {
                 writesToolCallsAsText = true
                 notes.append("the model wrote a tool call as text, which this relayed stream passed on as written")
             }

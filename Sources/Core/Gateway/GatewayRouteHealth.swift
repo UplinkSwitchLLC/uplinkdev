@@ -52,6 +52,7 @@ public struct GatewayRouteStats: Sendable, Hashable, Codable {
     public var lastFailure: String?
     public var notice: String?
     public var writesToolCallsAsText = false
+    public var failureGeneration = 0
 
     public init() {}
 
@@ -126,13 +127,19 @@ public actor GatewayRouteHealth {
         return wait > 0 ? wait : nil
     }
 
-    public func recordSuccess(_ label: String, firstByte: TimeInterval?) {
+    public func generation(_ label: String) -> Int {
+        routes[label]?.failureGeneration ?? 0
+    }
+
+    public func recordSuccess(_ label: String, firstByte: TimeInterval?, since generation: Int? = nil) {
         var stats = routes[label] ?? GatewayRouteStats()
         stats.successes += 1
-        stats.consecutiveFailures = 0
-        stats.coolingUntil = nil
-        stats.coolingFor = nil
-        stats.notice = nil
+        if generation.map({ stats.failureGeneration <= $0 }) ?? true {
+            stats.consecutiveFailures = 0
+            stats.coolingUntil = nil
+            stats.coolingFor = nil
+            stats.notice = nil
+        }
         if let firstByte {
             stats.firstByteSeconds = stats.firstByteSeconds.map { $0 * 0.7 + firstByte * 0.3 } ?? firstByte
         }
@@ -147,6 +154,7 @@ public actor GatewayRouteHealth {
         var stats = routes[label] ?? GatewayRouteStats()
         stats.failures[trouble.rawValue, default: 0] += 1
         stats.consecutiveFailures += 1
+        stats.failureGeneration += 1
         stats.lastFailure = String(message.prefix(300))
         let wait: TimeInterval? = if let retryAfter {
             min(retryAfter, Self.longestCoolDown)

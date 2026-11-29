@@ -15,26 +15,63 @@ extension GatewayRepair {
 
     static let toolCallMarkers = ["<tool_call>", "<function=", "<|tool_call|>", "[TOOL_CALLS]"]
 
-    static func textToolCalls(in text: String, tools: [GatewayTool], wholeAnswer: Bool) -> FoundCalls? {
+    static func textToolCalls(
+        in written: String, tools: [GatewayTool], wholeAnswer: Bool, after released: String = ""
+    ) -> FoundCalls? {
         guard !tools.isEmpty else { return nil }
+        let text = released + written
+        let quoted = codeSpans(in: text)
         var visible = ""
         var calls: [TextCall] = []
-        var cursor = text.startIndex
+        var cursor = text.index(text.startIndex, offsetBy: released.count)
         while let found = nextMarker(in: text, from: cursor) {
-            if let span = parseSpan(found.marker, in: text, at: found.range, tools: tools) {
+            if quoted.contains(where: { $0.contains(found.range.lowerBound) }) {
+                visible += text[cursor ..< found.range.upperBound]
+                cursor = found.range.upperBound
+            } else if let span = parseSpan(found.marker, in: text, at: found.range, tools: tools) {
                 visible += text[cursor ..< found.range.lowerBound]
                 calls += span.calls
                 cursor = span.end
             } else {
-                visible += text[cursor ..< found.range.upperBound]
-                cursor = found.range.upperBound
+                let skip = found.marker == "<tool_call>"
+                    ? text[found.range.upperBound...].range(of: "</tool_call>")?.upperBound ?? text.endIndex
+                    : found.range.upperBound
+                visible += text[cursor ..< skip]
+                cursor = skip
             }
         }
         visible += text[cursor...]
-        if calls.isEmpty, wholeAnswer, let call = bareCall(text, tools: tools) {
+        if calls.isEmpty, wholeAnswer, released.isEmpty, let call = bareCall(text, tools: tools) {
             return FoundCalls(text: "", calls: [call])
         }
         return calls.isEmpty ? nil : FoundCalls(text: visible, calls: calls)
+    }
+
+    static func codeSpans(in text: String) -> [Range<String.Index>] {
+        var spans: [Range<String.Index>] = []
+        var cursor = text.startIndex
+        while cursor < text.endIndex {
+            if text[cursor...].hasPrefix("```") {
+                let open = cursor
+                let body = text.index(cursor, offsetBy: 3)
+                let close = text.range(of: "```", range: body ..< text.endIndex)
+                let end = close?.upperBound ?? text.endIndex
+                spans.append(open ..< end)
+                cursor = end
+            } else if text[cursor] == "`" {
+                let body = text.index(after: cursor)
+                let line = text[body...].firstIndex(of: "\n") ?? text.endIndex
+                if let close = text[body ..< line].firstIndex(of: "`") {
+                    spans.append(cursor ..< text.index(after: close))
+                    cursor = text.index(after: close)
+                } else {
+                    cursor = body
+                }
+            } else {
+                cursor = text.index(after: cursor)
+            }
+        }
+        return spans
     }
 
     private static func nextMarker(in text: String, from cursor: String.Index) -> (marker: String, range: Range<String.Index>)? {
@@ -53,7 +90,7 @@ extension GatewayRepair {
             let inner = rest[rest.startIndex ..< (close?.lowerBound ?? rest.endIndex)]
             let trimmed = inner.trimmingCharacters(in: .whitespacesAndNewlines)
             let calls: [TextCall]? = if trimmed.hasPrefix("<function=") {
-                functionCalls(Substring(trimmed).dropFirst(10), tools: tools, format: "<tool_call><function=name>").map { [$0.call] }
+                wrappedFunctionCalls(Substring(trimmed), tools: tools)
             } else {
                 jsonCalls(inner, tools: tools, format: "<tool_call>")
             }
@@ -91,6 +128,18 @@ extension GatewayRepair {
         default:
             return nil
         }
+    }
+
+    private static func wrappedFunctionCalls(_ inner: Substring, tools: [GatewayTool]) -> [TextCall]? {
+        var calls: [TextCall] = []
+        var rest = inner
+        while !rest.isEmpty {
+            guard rest.hasPrefix("<function="),
+                  let parsed = functionCalls(rest.dropFirst(10), tools: tools, format: "<tool_call><function=name>") else { return nil }
+            calls.append(parsed.call)
+            rest = rest[parsed.end...].drop { $0.isWhitespace }
+        }
+        return calls.isEmpty ? nil : calls
     }
 
     private static func functionCalls(

@@ -119,6 +119,12 @@ public struct GatewayStreamTail: Sendable {
         return (events, "the stream ended without its finish marker; the gateway added " + added.joined(separator: " and "))
     }
 
+    public static func separator(after relayed: Data) -> Data {
+        let newline = UInt8(ascii: "\n")
+        if relayed.isEmpty || relayed.suffix(2) == Data([newline, newline]) { return Data() }
+        return relayed.last == newline ? Data([newline]) : Data([newline, newline])
+    }
+
     private static func anthropic(_ json: GatewayJSON) -> ServerSentEvent {
         ServerSentEvent(event: json["type"]?.string, data: json.text)
     }

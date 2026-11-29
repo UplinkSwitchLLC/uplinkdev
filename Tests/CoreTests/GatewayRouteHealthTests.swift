@@ -109,6 +109,21 @@ struct GatewayRouteHealthTests {
         #expect(stats?.notice == nil)
     }
 
+    @Test("an answer to a request sent before a newer failure counts, but does not end that failure's wait")
+    func olderSuccessKeepsNewerCoolDown() async {
+        let health = GatewayRouteHealth(timeZone: utc)
+        let first = target("a", "m")
+        let second = target("b", "m")
+        let before = await health.generation(first.label)
+        await health.recordFailure(first.label, trouble: .rateLimited, message: "x", retryAfter: 300, at: start)
+        await health.recordSuccess(first.label, firstByte: 2, since: before)
+        #expect(await health.order([first, second], at: start.addingTimeInterval(10)).targets == [second, first])
+        #expect(await health.snapshot()[first.label]?.successes == 1)
+        let after = await health.generation(first.label)
+        await health.recordSuccess(first.label, firstByte: 2, since: after)
+        #expect(await health.order([first, second], at: start.addingTimeInterval(10)).targets == [first, second])
+    }
+
     @Test("a single route is never reordered, and when every route is waiting the order stays as configured")
     func nothingBetterToTry() async {
         let health = GatewayRouteHealth(timeZone: utc)

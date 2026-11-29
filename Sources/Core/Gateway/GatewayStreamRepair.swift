@@ -12,6 +12,7 @@ public struct GatewayStreamRepair: Sendable {
     private var calls: [Int: Call] = [:]
     private var order: [Int] = []
     private var held = ""
+    private var released = ""
     private var capturing = false
     private var releasedText = false
     private var finished = false
@@ -40,6 +41,7 @@ public struct GatewayStreamRepair: Sendable {
                 held += delta
                 let release = releasable()
                 if !release.isEmpty {
+                    released += release
                     releasedText = releasedText || !release.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     out.append(.textDelta(release))
                 }
@@ -88,7 +90,9 @@ public struct GatewayStreamRepair: Sendable {
         held = ""
         var converted: [GatewayRepair.TextCall] = []
         if converting, !text.isEmpty,
-           let found = GatewayRepair.textToolCalls(in: text, tools: tools, wholeAnswer: !releasedText && order.isEmpty) {
+           let found = GatewayRepair.textToolCalls(
+               in: text, tools: tools, wholeAnswer: !releasedText && order.isEmpty, after: released
+           ) {
             text = found.text
             converted = found.calls
             convertedText = true

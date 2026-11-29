@@ -197,4 +197,35 @@ struct GatewayRepairTests {
         #expect(plain.flatMap(GatewayRepair.includingStreamUsage) == nil)
         #expect(silent.flatMap(GatewayRepair.includingStreamUsage)?.text == #"{"model":"m","stream":true,"stream_options":{"include_usage":true}}"#)
     }
+
+    @Test("a call shown inside a code fence or inline code is an example, not a call", arguments: [
+        "Like this:\n```\n<tool_call>{\"name\": \"read_file\", \"arguments\": {\"path\": \"a.txt\"}}</tool_call>\n```",
+        "Write `<tool_call>{\"name\": \"read_file\", \"arguments\": {}}</tool_call>` to call it.",
+        "```json\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"a.txt\"}}\n```",
+    ])
+    func quotedCallsStayText(text: String) {
+        let repaired = GatewayRepair.response(GatewayRepairFixtures.answer(text), tools: tools)
+        #expect(!repaired.convertedText)
+        #expect(repaired.response.parts == [.text(text)])
+    }
+
+    @Test("a request that said tool_choice none has nothing converted")
+    func toolChoiceNone() {
+        var request = GatewayCanonicalRequest(model: "m", tools: tools, toolChoice: GatewayToolChoice.none)
+        #expect(GatewayRepair.repairableTools(request).isEmpty)
+        request.toolChoice = .automatic
+        #expect(GatewayRepair.repairableTools(request) == tools)
+    }
+
+    @Test("a wrapper converts only when everything in it is a declared function; otherwise it stays as written", arguments: [
+        ("<tool_call>\n<function=read_file>\n<parameter=path>\na.txt\n</parameter>\n</function>\nand then some prose\n</tool_call>", 0),
+        ("<tool_call>\n<function=read_file>\n<parameter=path>\na.txt\n</parameter>\n</function>\n<function=delete_all>\n</function>\n</tool_call>", 0),
+        ("<tool_call>\n<function=read_file>\n<parameter=path>\na.txt\n</parameter>\n</function>\n<function=read_file>\n<parameter=path>\nb.txt\n</parameter>\n</function>\n</tool_call>", 2),
+    ])
+    func wrapperIsAllOrNothing(text: String, calls: Int) {
+        let repaired = GatewayRepair.response(GatewayRepairFixtures.answer(text), tools: tools)
+        #expect(repaired.response.parts.count(where: \.isToolCall) == calls)
+        if calls == 0 { #expect(repaired.response.parts == [.text(text)]) }
+    }
 }
+
