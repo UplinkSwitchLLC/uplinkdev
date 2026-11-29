@@ -129,7 +129,7 @@ reached:
 - `todo_write` keeps at most 50 items, each cut at 500 characters, and answers with the list as the
   model should now read it. It is held in the conversation and nowhere else: the call and its answer
   are rows like any other, so a rebuilt conversation has the list and nothing is stored beside it.
-- `run_tests` runs `scripts.test` from the project's settings files when the owner set one (the
+- `run_tests` runs `scripts.test` from the project's settings files when one is set (the
   usual layering: home files, then `.uplinkdev/settings.toml`, then `settings.local.toml`, the last
   one that sets it wins), and otherwise the first of: `swift test` for `Package.swift`; the
   lockfile's package manager (`pnpm`, `yarn`, `bun`, else `npm`) with `test` when `package.json` has
@@ -137,7 +137,10 @@ reached:
   `pytest.ini`, `pyproject.toml`, `setup.cfg` or `tox.ini` (through `uv run` or `poetry run` when
   their lockfile is there, else `python3 -m pytest`); `make test` when the Makefile has a `test`
   target. `filter` is quoted and handed to the runner's own option (`--filter`, `-run`, `-k`, `--`).
-  It runs exactly as `shell_exec` does, same shell, same stripped environment. The time limit is 600
+  It runs exactly as `shell_exec` does, same shell, same stripped environment, and it is trusted
+  exactly as much: the worktree's settings files are files the agent can write, so a test or check
+  command is treated as a shell command the agent chose. That is why both tools are in the shell's
+  permission class and the approval card shows the command that will run. The time limit is 600
   seconds unless the call asks for another, never more than 1,800. The output is kept (up to 4 MB, then
   the last 400 lines) and read by `NativeTestReport` for Swift Testing, XCTest, Jest, Vitest, cargo,
   go and pytest; what comes back is the verdict, the passed and failed counts, at most 30 failing
@@ -151,15 +154,17 @@ reached:
   worktree, duplicates dropped, errors first, at most 200 rows and 400 characters a message. A command
   that failed with nothing readable shows its tail instead.
 - `git_status`, `git_diff` and `git_log` run git with `core.fsmonitor=false`, and the last two with
-  `--no-ext-diff --no-textconv`, so none of them starts a program the repository's configuration
-  names. `git_status` lists at most 200 entries of each kind. `git_diff` returns at most 60,000
+  `--no-ext-diff --no-textconv`. What git can still start on its own is a clean or smudge filter
+  (Git LFS is the usual one), and a filter is named in git's configuration: the owner's global file,
+  or the repository's `.git/config`, which the file tools refuse to write (below). So a filter the
+  agent planted needs `shell_exec`, which asks, and the ones that run are the owner's. `git_status` lists at most 200 entries of each kind. `git_diff` returns at most 60,000
   characters. `git_log` lists 20 commits unless asked for more, at most 100. Every path given must be
   inside the worktree.
 - `git_commit` stages the paths given, or everything with `git add -A`, and commits with the message.
   It refuses an empty message (and one longer than 10,000 characters), and says so when nothing is
   staged. It never pushes, never amends, never passes `--no-verify` and never rewrites history; the
   repository's hooks run, with the same stripped environment as the shell, and a commit may take 600
-  seconds.
+  seconds. In Bypass permissions a commit with hooks runs unasked, as every tool does in that mode.
 - `web_fetch` takes http and https only, with no user name or password in the address, and GET only.
   The host is resolved first, and the call is refused when any address it resolves to is not public:
   loopback, private ranges (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7), link-local (which
@@ -169,10 +174,12 @@ reached:
   and 30 seconds; only text, JSON and XML are read; HTML is turned into plain text by `NativeHTMLText`
   (scripts, styles and the head dropped, block elements on their own lines) and cut at 60,000
   characters. The answer names the address, status and title, and the text is fenced with
-  `BridgeUntrustedText.wrap`. No cookies, cache or stored credentials are used. The check is made
-  on the names as this Mac resolves them just before the request, not on the connection itself, so a
-  name that answers differently a moment later is the one gap left; the permission mode is what
-  stands in front of it.
+  `BridgeUntrustedText.wrap`. No cookies, cache, stored credentials or system proxy are used. The
+  name is checked as this Mac resolves it just before the request, and the connection is checked
+  again afterwards: the transport reads the address it actually connected to from the task's metrics,
+  and when that address is not public (a name that answered differently a moment later, which is DNS
+  rebinding) nothing that came back is shown and the call is refused. The request itself has then
+  already been sent, so a GET did reach that address; what it answered never reaches the model.
 - `web_search` asks Brave Search (`X-Subscription-Token` with the owner's key) or the owner's SearXNG
   (`/search?format=json`), 8 results unless asked for more, at most 20, each as title, address and a
   snippet cut at 500 characters, fenced as untrusted. The provider's own address is the owner's choice,
@@ -208,6 +215,8 @@ The chat's permission mode decides, with the app's own vocabulary. Read-only too
 | Plan | refused | refused | refused | ask | ask |
 
 `todo_write`, `git_status`, `git_diff` and `git_log` never ask, like the other read-only tools.
+`todo_write` runs in plan mode too: it changes no file, only the list the model keeps in the
+conversation, which is part of planning.
 `git_commit` is an edit, but a commit runs the repository's hooks, and a hook is a program; so
 before running one unasked in Accept edits, `NativeToolbox.verdict(for:mode:)` asks git where the
 hooks are (`rev-parse --git-path hooks`, which honours `core.hooksPath`) and asks the owner instead

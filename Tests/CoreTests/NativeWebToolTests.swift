@@ -116,6 +116,30 @@ struct NativeWebToolTests {
         #expect(transport.requested.filter { $0.path().hasPrefix("/loop") }.count == NativeWebTools.redirectLimit + 1)
     }
 
+    @Test("a name that resolved public but connected to a private address is not read: the rebinding case")
+    func rebinding() async throws {
+        let transport = StubTransport([
+            "https://rebind.example/": NativeWebResponse(
+                status: 200, headers: ["content-type": "text/plain"], body: Data("secret-token".utf8),
+                remoteAddress: "169.254.169.254"
+            ),
+            "https://fine.example/": NativeWebResponse(
+                status: 200, headers: ["content-type": "text/plain"], body: Data("hello".utf8),
+                remoteAddress: "2606:4700::1111"
+            ),
+        ])
+        let tools = NativeWebTools(search: nil, transport: transport, resolver: addresses([
+            "rebind.example": [publicAddress], "fine.example": [publicAddress],
+        ]))
+        let rebound = try await tools.fetch(.object(["url": .string("https://rebind.example/")]))
+        #expect(rebound.refusal == .denied)
+        #expect(!rebound.text.contains("secret-token"))
+        #expect(try await tools.fetch(.object(["url": .string("https://fine.example/")])).text.contains("hello"))
+        #expect(NativeWebAddress.parse("fe80::1%en0") == NativeWebAddress.Address.v6([0xFE, 0x80] + Array(repeating: 0, count: 13) + [1]))
+        #expect(NativeWebAddress.connectionRefusal("::ffff:10.0.0.1", host: "h") != nil)
+        #expect(NativeWebAddress.connectionRefusal(nil, host: "h") == nil)
+    }
+
     @Test("HTML becomes readable text, a page is fenced as untrusted, and binary is not read")
     func pages() async throws {
         let html = """

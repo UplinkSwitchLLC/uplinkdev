@@ -1,16 +1,22 @@
 import Foundation
+import Synchronization
 
 public struct NativeWebResponse: Sendable, Hashable {
     public var status: Int
     public var headers: [String: String]
     public var body: Data
     public var wasCut: Bool
+    public var remoteAddress: String?
 
-    public init(status: Int, headers: [String: String] = [:], body: Data = Data(), wasCut: Bool = false) {
+    public init(
+        status: Int, headers: [String: String] = [:], body: Data = Data(), wasCut: Bool = false,
+        remoteAddress: String? = nil
+    ) {
         self.status = status
         self.headers = Dictionary(headers.map { ($0.key.lowercased(), $0.value) }) { first, _ in first }
         self.body = body
         self.wasCut = wasCut
+        self.remoteAddress = remoteAddress
     }
 
     public var contentType: String {
@@ -36,6 +42,7 @@ public final class NativeURLSessionTransport: NSObject, NativeWebTransport, Send
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         configuration.urlCredentialStorage = nil
+        configuration.connectionProxyDictionary = [:]
         let delegate = RedirectRefusal()
         session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         super.init()
@@ -63,7 +70,8 @@ public final class NativeURLSessionTransport: NSObject, NativeWebTransport, Send
     }
 
     private static func read(_ request: URLRequest, in session: URLSession, byteLimit: Int) async throws -> NativeWebResponse {
-        let (bytes, response) = try await session.bytes(for: request)
+        let peer = PeerAddress()
+        let (bytes, response) = try await session.bytes(for: request, delegate: peer)
         let http = response as? HTTPURLResponse
         var body = Data()
         var wasCut = false
@@ -79,7 +87,34 @@ public final class NativeURLSessionTransport: NSObject, NativeWebTransport, Send
         for (key, value) in http?.allHeaderFields ?? [:] {
             if let key = key as? String, let value = value as? String { fields[key] = value }
         }
-        return NativeWebResponse(status: http?.statusCode ?? 0, headers: fields, body: body, wasCut: wasCut)
+        return NativeWebResponse(
+            status: http?.statusCode ?? 0, headers: fields, body: body, wasCut: wasCut,
+            remoteAddress: await peer.address()
+        )
+    }
+
+    private final class PeerAddress: NSObject, URLSessionTaskDelegate, Sendable {
+        private struct State {
+            var address: String?
+            var isDone = false
+        }
+
+        private let state = Mutex(State())
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+            let address = metrics.transactionMetrics.last { $0.remoteAddress != nil }?.remoteAddress
+            state.withLock {
+                $0.address = address
+                $0.isDone = true
+            }
+        }
+
+        func address() async -> String? {
+            for _ in 0 ..< 40 where !state.withLock(\.isDone) {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            return state.withLock(\.address)
+        }
     }
 
     private final class RedirectRefusal: NSObject, URLSessionTaskDelegate, Sendable {

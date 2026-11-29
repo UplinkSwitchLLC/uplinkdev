@@ -44,6 +44,22 @@ public enum NativeWebAddress {
         return found
     }
 
+    public static func parse(_ text: String) -> Address? {
+        var bare = text
+        if let zone = bare.firstIndex(of: "%") { bare = String(bare[..<zone]) }
+        var v4 = in_addr()
+        if inet_pton(AF_INET, bare, &v4) == 1 { return .v4(withUnsafeBytes(of: v4) { Array($0) }) }
+        var v6 = in6_addr()
+        if inet_pton(AF_INET6, bare, &v6) == 1 { return .v6(withUnsafeBytes(of: v6) { Array($0) }) }
+        return nil
+    }
+
+    public static func connectionRefusal(_ remote: String?, host: String) -> String? {
+        guard let remote, let address = parse(remote), !isPublic(address) else { return nil }
+        return "\(host) answered from \(remote), a private, loopback, link-local or reserved address, so what it "
+            + "sent was not read. Nothing from it is shown."
+    }
+
     public static func isPublic(_ address: Address) -> Bool {
         switch address {
         case .v4(let bytes): return bytes.count == 4 && isPublicV4(bytes)

@@ -53,6 +53,9 @@ public struct NativeWebTools: Sendable {
                 url, headers: ["User-Agent": Self.userAgent, "Accept": "text/html, text/plain, application/json;q=0.9, */*;q=0.5"],
                 byteLimit: Self.byteLimit, timeout: Self.requestTimeout
             )
+            if let refusal = NativeWebAddress.connectionRefusal(response.remoteAddress, host: url.host() ?? given) {
+                return .refused(refusal)
+            }
             guard (300 ... 399).contains(response.status), let location = response.headers["location"] else {
                 return Self.page(response, from: url)
             }
