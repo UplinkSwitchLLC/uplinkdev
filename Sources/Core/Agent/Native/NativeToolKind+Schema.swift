@@ -2,16 +2,24 @@ import Foundation
 
 extension NativeToolKind {
     public static var builtInDefinitions: [GatewayTool] {
-        builtIn.compactMap(\.definition)
+        builtInDefinitions(limits: .standard)
+    }
+
+    public static func builtInDefinitions(limits: NativeToolLimits) -> [GatewayTool] {
+        builtIn.compactMap { $0.definition(limits: limits) }
     }
 
     public var definition: GatewayTool? {
+        definition(limits: .standard)
+    }
+
+    public func definition(limits: NativeToolLimits) -> GatewayTool? {
         switch self {
         case .readFile:
             GatewayTool(
                 name: modelName,
                 description: "Read a text file in the working directory. Lines come back numbered from 1. "
-                    + "At most \(NativeFileTools.readLineLimit) lines and \(NativeFileTools.readByteLimit) bytes "
+                    + "At most \(limits.readLines) lines and \(limits.readBytes) bytes "
                     + "come back at once, and a line longer than \(NativeFileTools.lineCharacterLimit) characters "
                     + "is cut; a note says so. Use offset and limit to read the rest.",
                 schema: Self.object([
@@ -57,7 +65,7 @@ extension NativeToolKind {
             GatewayTool(
                 name: modelName,
                 description: "List files whose path matches a glob such as **/*.swift, relative to path. "
-                    + "Files git ignores are left out. At most \(NativeSearchTools.globLimit) paths come back, "
+                    + "Files git ignores are left out. At most \(limits.globPaths) paths come back, "
                     + "sorted, with a note when there were more.",
                 schema: Self.object([
                     ("pattern", Self.text("The glob. ** matches any number of folders, * any part of one name.")),
@@ -69,7 +77,7 @@ extension NativeToolKind {
                 name: modelName,
                 description: "Search file contents with a regular expression. Lines come back as "
                     + "path:line:text. Files git ignores are left out. At most "
-                    + "\(NativeSearchTools.grepLineLimit) lines and \(NativeSearchTools.grepByteLimit) bytes "
+                    + "\(limits.grepLines) lines and \(limits.grepBytes) bytes "
                     + "come back, with a note when there were more.",
                 schema: Self.object([
                     ("pattern", Self.text("The regular expression.")),
@@ -89,7 +97,7 @@ extension NativeToolKind {
                     + "standard error included. The default timeout is "
                     + "\(Int(NativeShellTool.defaultTimeout.components.seconds)) seconds and the most is "
                     + "\(Int(NativeShellTool.maximumTimeout.components.seconds)). Output beyond "
-                    + "\(NativeShellTool.outputLimit) characters is cut, with a note.",
+                    + "\(limits.shellCharacters) characters is cut, with a note.",
                 schema: Self.object([
                     ("command", Self.text("The command line.")),
                     ("timeout_seconds", Self.number("How long to let it run before stopping it.")),

@@ -6,7 +6,9 @@ public enum NativeFileTools {
     public static let lineCharacterLimit = 2_000
     public static let deletedPreviewLimit = 256_000
 
-    public static func read(_ input: JSONValue, in scope: NativeWorktreeScope) throws -> NativeToolOutcome {
+    public static func read(
+        _ input: JSONValue, in scope: NativeWorktreeScope, limits: NativeToolLimits = .standard
+    ) throws -> NativeToolOutcome {
         let given = try NativeToolInput.required(input, "path")
         let url = try scope.resolve(given)
         let data = try contents(of: url, given: given)
@@ -19,7 +21,7 @@ public enum NativeFileTools {
         if lines.isEmpty { return NativeToolOutcome(text: "\(given) is empty.") }
 
         let first = max(1, NativeToolInput.integer(input, "offset") ?? 1)
-        let wanted = max(1, min(NativeToolInput.integer(input, "limit") ?? readLineLimit, readLineLimit))
+        let wanted = max(1, min(NativeToolInput.integer(input, "limit") ?? limits.readLines, limits.readLines))
         guard first <= lines.count else {
             return .failure("\(given) has \(lines.count) lines, so there is nothing from line \(first).")
         }
@@ -33,7 +35,7 @@ public enum NativeFileTools {
                 shortened += 1
             }
             let row = String(repeating: " ", count: max(0, 6 - String(number).count)) + "\(number)\t\(line)\n"
-            if out.utf8.count + row.utf8.count > readByteLimit { break }
+            if out.utf8.count + row.utf8.count > limits.readBytes { break }
             out += row
             last = number
         }

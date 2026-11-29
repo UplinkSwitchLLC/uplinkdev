@@ -148,7 +148,7 @@ struct NativeAgentRunnerTests {
         #expect(NativeAgentRunnerError.noGateway.description.contains("gateway model"))
     }
 
-    @Test("a provider error ends the turn as failed with the provider's own sentence")
+    @Test("a provider error ends the turn as failed with the provider's own sentence, and a full window adds the advice to compact")
     func providerError() async throws {
         let body = #"{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 250000 tokens > 200000 maximum"}}"#
         let fixture = try await NativeFixture("provider-error", rounds: [.status(400, body)])
@@ -158,7 +158,7 @@ struct NativeAgentRunnerTests {
         await fixture.waitForResults()
         let result = try #require(fixture.json(try await fixture.rows()).last)
         #expect(result["is_error"]?.boolValue == true)
-        #expect(result["result"]?.stringValue == "Prompt is too long: 250000 tokens > 200000 maximum.")
+        #expect(result["result"]?.stringValue == "Prompt is too long: 250000 tokens > 200000 maximum. " + NativeContextGauge.compactAdvice)
         let saved = try #require(try await fixture.store.session(id: fixture.session.id))
         #expect(saved.state == .failed)
     }

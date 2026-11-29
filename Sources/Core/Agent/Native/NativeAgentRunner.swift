@@ -27,7 +27,6 @@ public actor NativeAgentRunner: SessionRunner {
     private var session: Session
     private let store: Store
     private let gateway: GatewayLaunch?
-    private let bridge: BridgeHandle?
     private let gitHub: GitHubLogin
     private let upstream: any GatewayUpstream
     private let price: @Sendable (String) -> ModelPrice?
@@ -46,12 +45,7 @@ public actor NativeAgentRunner: SessionRunner {
     private var decided: [String: PermissionDecision] = [:]
     private var sessionRules: Set<PermissionRule> = []
     private var conversation: NativeConversation?
-    private var bridgeClient: NativeMCPClient?
-    private var bridgeTools: [NativeMCPClient.Tool] = []
-    private let mcpServers: [MCPServerLaunch]
-    private var hubConnected = false
-    private var hubConnections: [any NativeMCPConnection] = []
-    private var hubTools: [NativeHubTool] = []
+    private let servers: NativeMCPServers
     private var orchestrates = false
     private var announcedStart = false
     private var wasEvicted = false
@@ -71,15 +65,14 @@ public actor NativeAgentRunner: SessionRunner {
         makeProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = ACPClient.spawn,
         makeShellProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = NativeShellTool.spawn,
         searchBackend: NativeSearchTools.Backend? = nil,
-        clock: @escaping @Sendable () -> Date = NativeAgentRunner.systemClock
+        clock: @escaping @Sendable () -> Date = NativeAgentRunner.systemClock,
+        connectDeadline: Duration = NativeMCPClient.connectDeadline
     ) {
         self.workspacePath = workspacePath
         self.sessionID = session.id
         self.session = session
         self.store = store
         self.gateway = gateway
-        self.bridge = bridge
-        self.mcpServers = mcpServers
         self.gitHub = gitHub
         self.upstream = upstream
         self.price = price
@@ -89,6 +82,37 @@ public actor NativeAgentRunner: SessionRunner {
         self.clock = clock
         self.segment = RunnerSegment(sessionID: session.id, store: store, id: segmentID)
         self.grants = SessionGrants(store: store, workspaceID: session.workspaceID)
+        let servers = NativeMCPServers(
+            Self.sources(bridge: bridge, mcpServers: mcpServers, cwd: workspacePath, makeProcess: makeProcess),
+            deadline: connectDeadline
+        )
+        self.servers = servers
+        Task { await servers.start() }
+    }
+
+    static func sources(
+        bridge: BridgeHandle?, mcpServers: [MCPServerLaunch], cwd: String,
+        makeProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing
+    ) -> [NativeMCPServers.Source] {
+        var out: [NativeMCPServers.Source] = []
+        if let attachment = bridge?.attachment {
+            out.append(NativeMCPServers.Source(name: "the workspace bridge", isBridge: true) {
+                NativeMCPClient(
+                    launch: NativeMCPClient.launch(for: attachment, cwd: cwd, environment: Shell.environment()),
+                    makeProcess: makeProcess
+                )
+            })
+        }
+        let plan = MCPInjection.native(servers: mcpServers)
+        for skip in plan.skipped {
+            log.info("the UplinkDev Agent is not given \(skip.server, privacy: .public): \(skip.reason, privacy: .public)")
+        }
+        for server in plan.servers {
+            out.append(NativeMCPServers.Source(name: server.name, waitsForLoginPath: true) {
+                NativeMCPClient.connection(to: server, cwd: cwd, environment: Shell.environment(), makeProcess: makeProcess)
+            })
+        }
+        return out
     }
 
     public nonisolated var events: AsyncStream<AgentEvent> { sink.stream() }
@@ -163,9 +187,10 @@ public actor NativeAgentRunner: SessionRunner {
         await save(session)
         if sidePrompt != text { try? await store.acknowledgeSideConversationContext(sessionID: sessionID) }
 
-        let loop = await makeLoop(gateway: gateway, transcript: transcript)
         slot.start(Task { [weak self] in
-            await self?.runTurn(loop, from: history, compacting: compacting)
+            guard let self else { return }
+            let loop = await self.makeLoop(gateway: gateway, transcript: transcript)
+            await self.runTurn(loop, from: history, compacting: compacting)
         })
     }
 
@@ -216,10 +241,12 @@ public actor NativeAgentRunner: SessionRunner {
     }
 
     private func makeLoop(gateway: GatewayLaunch, transcript: NativeTranscript) async -> NativeAgentLoop {
-        await connectBridge()
+        let connected = await servers.snapshot()
+        if let notice = connected.notice { await notify(NativeNotice(.servers, notice)) }
         let system = NativeSystemPrompt.rendered(
-            await NativeSystemPrompt.stored(in: store), workingDirectory: workspacePath, date: clock()
+            await NativeSystemPrompt.active(forModel: gateway.model, in: store), workingDirectory: workspacePath, date: clock()
         )
+        let window = gateway.definition?.contextWindow
         let settings = NativeTurnSettings(
             model: gateway.model,
             system: system,
@@ -227,17 +254,19 @@ public actor NativeAgentRunner: SessionRunner {
             maxRounds: await NativeRoundLimit.stored(in: store),
             permissionMode: permissionMode,
             price: price(gateway.model) ?? gateway.price,
-            maxOutputTokens: gateway.definition?.maxOutputTokens
+            outputCeiling: gateway.definition?.maxOutputTokens,
+            contextWindow: window
         )
         let toolbox = NativeToolbox(
             scope: NativeWorktreeScope(workspacePath: workspacePath),
             environment: await shellEnvironment(),
-            bridge: bridgeClient,
-            bridgeTools: bridgeTools,
-            hubTools: hubTools,
+            bridge: connected.bridge,
+            bridgeTools: connected.bridgeTools,
+            hubTools: connected.hubTools,
             makeShellProcess: makeShellProcess,
             searchBackend: searchBackend,
-            web: await NativeWebTools.load(from: store, secrets: .keychain())
+            web: await NativeWebTools.load(from: store, secrets: .keychain()),
+            limits: NativeToolLimits.fitting(contextWindow: window)
         )
         return NativeAgentLoop(
             client: NativeModelClient(gateway: gateway, upstream: upstream),
@@ -247,7 +276,8 @@ public actor NativeAgentRunner: SessionRunner {
             emit: { [weak self] event in await self?.emit(event) },
             approve: { [weak self] call, input in
                 await self?.ask(call, input: input) ?? .deny(PermissionDecision.stoppedMessage)
-            }
+            },
+            notify: { [weak self] notice in await self?.notify(notice) }
         )
     }
 
@@ -370,52 +400,14 @@ public actor NativeAgentRunner: SessionRunner {
         )))
     }
 
-    private func connectBridge() async {
-        await connectHub()
-        guard let bridge, bridgeClient == nil else { return }
-        let client = NativeMCPClient(
-            launch: NativeMCPClient.launch(for: bridge.attachment, cwd: workspacePath, environment: Shell.environment()),
-            makeProcess: makeProcess
-        )
-        bridgeClient = client
-        do {
-            bridgeTools = try await client.tools()
-        } catch {
-            Self.log.error("the workspace bridge offered no tools: \(error.readableMessage, privacy: .public)")
-            bridgeTools = []
-        }
-    }
-
     private func stopBridge() async {
-        await bridgeClient?.stop()
-        bridgeClient = nil
-        bridgeTools = []
-        for connection in hubConnections { await connection.stop() }
-        hubConnections = []
-        hubTools = []
-        hubConnected = false
+        await servers.stop()
     }
 
-    private func connectHub() async {
-        guard !hubConnected else { return }
-        hubConnected = true
-        let plan = MCPInjection.native(servers: mcpServers)
-        for skip in plan.skipped {
-            Self.log.info("the UplinkDev Agent is not given \(skip.server, privacy: .public): \(skip.reason, privacy: .public)")
-        }
-        if !plan.servers.isEmpty { await LoginShellPath.ready() }
-        for server in plan.servers {
-            guard let connection = NativeMCPClient.connection(
-                to: server, cwd: workspacePath, environment: Shell.environment(), makeProcess: makeProcess
-            ) else { continue }
-            hubConnections.append(connection)
-            do {
-                let offered = try await connection.tools().map { NativeHubTool(server: server.name, tool: $0, connection: connection) }
-                hubTools += offered.filter(\.isOfferable)
-            } catch {
-                Self.log.error("\(server.name, privacy: .public) offered no tools: \(error.readableMessage, privacy: .public)")
-            }
-        }
+    private func notify(_ notice: NativeNotice) async {
+        let stored = await persist(kind: .notice, payload: notice.payload)
+        if let stored { announced.deposit(stored) }
+        sink.yield(.unknown(notice.payload), messageSeq: stored?.seq)
     }
 
     private func shellEnvironment() async -> [String: String] {

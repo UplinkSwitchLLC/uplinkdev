@@ -3,22 +3,24 @@ import Foundation
 public struct NativeToolbox: Sendable {
     public let scope: NativeWorktreeScope
     public let environment: [String: String]
-    public let bridge: NativeMCPClient?
+    public let bridge: (any NativeMCPConnection)?
     public let bridgeTools: [NativeMCPClient.Tool]
     public let hubTools: [NativeHubTool]
     public let makeShellProcess: @Sendable (AgentLaunch) -> any AgentProcessing
     public let searchBackend: NativeSearchTools.Backend?
     public let web: NativeWebTools?
+    public let limits: NativeToolLimits
 
     public init(
         scope: NativeWorktreeScope,
         environment: [String: String] = [:],
-        bridge: NativeMCPClient? = nil,
+        bridge: (any NativeMCPConnection)? = nil,
         bridgeTools: [NativeMCPClient.Tool] = [],
         hubTools: [NativeHubTool] = [],
         makeShellProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = NativeShellTool.spawn,
         searchBackend: NativeSearchTools.Backend? = nil,
-        web: NativeWebTools? = nil
+        web: NativeWebTools? = nil,
+        limits: NativeToolLimits = .standard
     ) {
         self.scope = scope
         self.environment = environment
@@ -28,10 +30,11 @@ public struct NativeToolbox: Sendable {
         self.makeShellProcess = makeShellProcess
         self.searchBackend = searchBackend
         self.web = web
+        self.limits = limits
     }
 
     public var definitions: [GatewayTool] {
-        NativeToolKind.builtInDefinitions + (web?.kinds ?? []).compactMap(\.definition)
+        NativeToolKind.builtInDefinitions(limits: limits) + (web?.kinds ?? []).compactMap(\.definition)
             + bridgeTools.map(\.definition) + hubTools.map(\.definition)
     }
 
@@ -116,15 +119,16 @@ public struct NativeToolbox: Sendable {
         let input = call.input
         do {
             switch kind {
-            case .readFile: return try NativeFileTools.read(input, in: scope)
+            case .readFile: return try NativeFileTools.read(input, in: scope, limits: limits)
             case .editFile: return try NativeFileTools.edit(input, in: scope)
             case .writeFile: return try NativeFileTools.write(input, in: scope)
             case .deleteFile: return try NativeFileTools.delete(input, in: scope)
-            case .glob: return try await NativeSearchTools.glob(input, in: scope)
-            case .grep: return try await NativeSearchTools.grep(input, in: scope, backend: searchBackend)
+            case .glob: return try await NativeSearchTools.glob(input, in: scope, limits: limits)
+            case .grep: return try await NativeSearchTools.grep(input, in: scope, backend: searchBackend, limits: limits)
             case .shellExec:
                 return try await NativeShellTool.run(
-                    input, cwd: scope.root, environment: environment, makeProcess: makeShellProcess
+                    input, cwd: scope.root, environment: environment, makeProcess: makeShellProcess,
+                    outputLimit: limits.shellCharacters
                 )
             case .todoWrite: return try NativeTodoTool.run(input)
             case .runTests:

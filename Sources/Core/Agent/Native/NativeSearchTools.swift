@@ -14,7 +14,9 @@ public enum NativeSearchTools {
         case swift
     }
 
-    public static func glob(_ input: JSONValue, in scope: NativeWorktreeScope) async throws -> NativeToolOutcome {
+    public static func glob(
+        _ input: JSONValue, in scope: NativeWorktreeScope, limits: NativeToolLimits = .standard
+    ) async throws -> NativeToolOutcome {
         let pattern = try NativeToolInput.required(input, "pattern")
         let base = try scope.resolve(NativeToolInput.string(input, "path") ?? ".")
         guard let matcher = globExpression(pattern) else {
@@ -22,9 +24,9 @@ public enum NativeSearchTools {
         }
         let matches = await files(under: base, in: scope).filter { matches(matcher, $0) }.sorted()
         guard !matches.isEmpty else { return NativeToolOutcome(text: "No files match \(pattern).") }
-        var out = matches.prefix(globLimit).joined(separator: "\n")
-        if matches.count > globLimit {
-            out += "\n[Showed \(globLimit) of \(matches.count) paths. Narrow the pattern or the path to see the rest.]"
+        var out = matches.prefix(limits.globPaths).joined(separator: "\n")
+        if matches.count > limits.globPaths {
+            out += "\n[Showed \(limits.globPaths) of \(matches.count) paths. Narrow the pattern or the path to see the rest.]"
         }
         return NativeToolOutcome(text: out)
     }
@@ -36,7 +38,8 @@ public enum NativeSearchTools {
     }
 
     public static func grep(
-        _ input: JSONValue, in scope: NativeWorktreeScope, backend chosen: Backend? = nil
+        _ input: JSONValue, in scope: NativeWorktreeScope, backend chosen: Backend? = nil,
+        limits: NativeToolLimits = .standard
     ) async throws -> NativeToolOutcome {
         let pattern = try NativeToolInput.required(input, "pattern")
         let target = try scope.resolve(NativeToolInput.string(input, "path") ?? ".")
@@ -65,19 +68,20 @@ public enum NativeSearchTools {
             lines = try await searched("git", arguments, in: scope)
         case .swift:
             lines = try await swiftSearch(
-                pattern: pattern, target: target, glob: glob, ignoringCase: ignoringCase, context: context, in: scope
+                pattern: pattern, target: target, glob: glob, ignoringCase: ignoringCase, context: context, in: scope,
+                lineLimit: limits.grepLines
             )
         }
-        return bounded(lines, pattern: pattern)
+        return bounded(lines, pattern: pattern, limits: limits)
     }
 
-    static func bounded(_ lines: [String], pattern: String) -> NativeToolOutcome {
+    static func bounded(_ lines: [String], pattern: String, limits: NativeToolLimits = .standard) -> NativeToolOutcome {
         guard !lines.isEmpty else { return NativeToolOutcome(text: "No matches for \(pattern).") }
         var out = ""
         var shown = 0
-        for line in lines.prefix(grepLineLimit) {
+        for line in lines.prefix(limits.grepLines) {
             let cut = line.count > NativeFileTools.lineCharacterLimit ? String(line.prefix(NativeFileTools.lineCharacterLimit)) : line
-            if out.utf8.count + cut.utf8.count + 1 > grepByteLimit { break }
+            if out.utf8.count + cut.utf8.count + 1 > limits.grepBytes { break }
             out += (shown == 0 ? "" : "\n") + cut
             shown += 1
         }
@@ -101,7 +105,8 @@ public enum NativeSearchTools {
     }
 
     private static func swiftSearch(
-        pattern: String, target: URL, glob: String?, ignoringCase: Bool, context: Int, in scope: NativeWorktreeScope
+        pattern: String, target: URL, glob: String?, ignoringCase: Bool, context: Int, in scope: NativeWorktreeScope,
+        lineLimit: Int
     ) async throws -> [String] {
         let expression: NSRegularExpression
         do {
@@ -127,7 +132,7 @@ public enum NativeSearchTools {
                     let mark = neighbour == index ? ":" : "-"
                     out.append("\(shownPath)\(mark)\(neighbour + 1)\(mark)\(lines[neighbour])")
                 }
-                if out.count > grepLineLimit { return out }
+                if out.count > lineLimit { return out }
             }
         }
         return out

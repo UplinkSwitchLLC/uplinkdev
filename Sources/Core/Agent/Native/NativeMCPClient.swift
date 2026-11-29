@@ -19,6 +19,7 @@ public actor NativeMCPClient: NativeMCPConnection {
 
     public static let protocolVersion = "2025-06-18"
     public static let requestTimeout = Duration.seconds(120)
+    public static let connectDeadline = Duration.seconds(12)
     public static let pageLimit = 20
 
     private let launch: AgentLaunch

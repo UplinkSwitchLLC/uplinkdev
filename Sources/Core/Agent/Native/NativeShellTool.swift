@@ -36,7 +36,8 @@ public enum NativeShellTool {
         _ input: JSONValue,
         cwd: String,
         environment: [String: String],
-        makeProcess: @Sendable (AgentLaunch) -> any AgentProcessing = NativeShellTool.spawn
+        makeProcess: @Sendable (AgentLaunch) -> any AgentProcessing = NativeShellTool.spawn,
+        outputLimit: Int = NativeShellTool.outputLimit
     ) async throws -> NativeToolOutcome {
         let command = try NativeToolInput.required(input, "command")
         guard !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -44,7 +45,7 @@ public enum NativeShellTool {
         }
         let limit = timeout(input)
         let process = makeProcess(launch(command, cwd: cwd, environment: environment))
-        let output = NativeShellOutput()
+        let output = NativeShellOutput(limit: outputLimit)
         let lines = process.lines
         process.closeStdin()
         let ending = await withTaskCancellationHandler {
@@ -92,7 +93,7 @@ public enum NativeShellTool {
     static func outcome(_ ending: Ending, output: NativeShellOutput, limit: Duration) -> NativeToolOutcome {
         var text = output.text
         if output.dropped > 0 {
-            text += "\n[Output cut at \(outputLimit) characters; \(output.dropped) more were not shown.]"
+            text += "\n[Output cut at \(output.limit) characters; \(output.dropped) more were not shown.]"
         }
         switch ending {
         case .exited(let status):
@@ -129,6 +130,11 @@ final class NativeShellOutput: Sendable {
     }
 
     private let state = Mutex(State())
+    let limit: Int
+
+    init(limit: Int = NativeShellTool.outputLimit) {
+        self.limit = limit
+    }
 
     var text: String { state.withLock(\.text) }
     var dropped: Int { state.withLock(\.dropped) }
@@ -137,7 +143,7 @@ final class NativeShellOutput: Sendable {
         state.withLock { state in
             let piece = (state.lines == 0 ? "" : "\n") + line
             state.lines += 1
-            let room = NativeShellTool.outputLimit - state.characters
+            let room = limit - state.characters
             if room >= piece.count {
                 state.text += piece
                 state.characters += piece.count
