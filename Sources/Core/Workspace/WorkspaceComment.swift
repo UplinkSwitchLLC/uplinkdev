@@ -73,10 +73,13 @@ public enum WorkspaceCommentBook {
         return comment
     }
 
-    public static func json(_ comment: WorkspaceComment?) -> JSONValue {
+    public static func json(_ comment: WorkspaceComment?, fencingAgents: Bool = false) -> JSONValue {
         guard let comment else { return .null }
+        let text = fencingAgents && comment.by == .agent
+            ? BridgeUntrustedText.wrapSaying(comment.text, from: "the agent working in that workspace, as its comment")
+            : comment.text
         return .object([
-            "text": .string(comment.text),
+            "text": .string(text),
             "by": .string(comment.by.rawValue),
             "at": .string(comment.at.formatted(.iso8601)),
         ])

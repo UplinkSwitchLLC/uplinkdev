@@ -65,6 +65,7 @@ struct WorkspaceRow: View {
                     WorkspaceNameText(workspace, isUnread: workspace.unread)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .help(WorkspaceCommentsModel.shared.comment(for: workspace.id)?.text ?? "")
 
                     WorkspaceColourDot(
                         hex: workspace.colour,

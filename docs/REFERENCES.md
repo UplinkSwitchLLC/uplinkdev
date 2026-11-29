@@ -135,6 +135,8 @@ deleted workspace's comment goes the next time the comments are read.
   one and when, and Clear removes it.
 - An agent sets its own workspace's comment, and no other, with `workspace_comment`; the owner's
   clients name any workspace, and `uplinkdev comment <workspace> <text>` does the same from a shell.
-- The sidebar row shows a speech bubble whose tooltip is the comment, and `workspace_list` and
-  `workspace_status` carry it as `comment` (`text`, `by`, `at`, or null), so a lead reads its workers'
-  state without asking them.
+- The sidebar row shows a speech bubble when there is a comment, and hovering the workspace's name
+  shows it. `workspace_list` and `workspace_status` carry it as `comment` (`text`, `by`, `at`, or
+  null), so a lead reads its workers' state without asking them. In `workspace_list` an agent's
+  comment text arrives between untrusted content markers even for the owner's own clients, because
+  an agent wrote it.

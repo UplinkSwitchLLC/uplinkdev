@@ -70,6 +70,11 @@ struct WorkspaceCommentTests {
 
         let status = try await WorkspaceStatusReport.assemble(fjord, project: nil, store: store, pullRequest: nil)
         #expect(status["comment"]?["text"] == .string("waiting on review of !34"))
+        let listed = await WorkspaceListTool().call(
+            MCPRequest(id: .integer(2), method: "workspace_list", params: .object([:])), as: .owner, store: store
+        )
+        #expect(listed.text.contains(BridgeUntrustedText.opening))
+        #expect(listed.text.contains("owner note"))
     }
 
     @Test("the command line names it comment, with the text as the rest of the line")
