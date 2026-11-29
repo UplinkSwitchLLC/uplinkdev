@@ -28,6 +28,7 @@ public enum WorkspaceSetupSummary {
         lines.append("Claude Code launch settings: \(Counted.of(off.count, "plugin")) off, \(Counted.of(on.count, "plugin")) on, "
             + "\(Counted.of(claude.disabledSkills.count, "skill")) off, \(Counted.of(claude.deniedMCPServers.count, "MCP server")) denied")
         if !off.isEmpty { lines.append("  Plugins off: " + off.joined(separator: ", ")) }
+        if !on.isEmpty { lines.append("  Plugins on: " + on.joined(separator: ", ")) }
         if !claude.disabledSkills.isEmpty { lines.append("  Skills off: " + claude.disabledSkills.joined(separator: ", ")) }
         if !claude.deniedMCPServers.isEmpty { lines.append("  MCP servers denied: " + claude.deniedMCPServers.joined(separator: ", ")) }
         let presets = await ModelPresetList.load(from: store)

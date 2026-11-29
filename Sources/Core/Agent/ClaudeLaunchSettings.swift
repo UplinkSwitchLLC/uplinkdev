@@ -14,16 +14,21 @@ public struct ClaudeLaunchSettings: Codable, Equatable, Sendable {
     }
 
     public init(plugins: [String: Bool] = [:], disabledSkills: [String] = [], deniedMCPServers: [String] = []) {
-        self.plugins = plugins
-        self.disabledSkills = disabledSkills
-        self.deniedMCPServers = deniedMCPServers
+        self.plugins = Dictionary(
+            plugins.map { (Self.cleaned($0.key), $0.value) }.filter { !$0.0.isEmpty }, uniquingKeysWith: { _, last in last }
+        )
+        self.disabledSkills = disabledSkills.map(Self.cleaned).filter { !$0.isEmpty }
+        self.deniedMCPServers = deniedMCPServers.map(Self.cleaned).filter { !$0.isEmpty }
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        plugins = try container.decodeIfPresent([String: Bool].self, forKey: .plugins) ?? [:]
-        disabledSkills = try container.decodeIfPresent([String].self, forKey: .disabledSkills) ?? []
-        deniedMCPServers = try container.decodeIfPresent([String].self, forKey: .deniedMCPServers) ?? []
+        let plugins = try container.decodeIfPresent([String: Bool].self, forKey: .plugins) ?? [:]
+        self.init(
+            plugins: plugins,
+            disabledSkills: try container.decodeIfPresent([String].self, forKey: .disabledSkills) ?? [],
+            deniedMCPServers: try container.decodeIfPresent([String].self, forKey: .deniedMCPServers) ?? []
+        )
     }
 
     public var isEmpty: Bool {
@@ -33,12 +38,10 @@ public struct ClaudeLaunchSettings: Codable, Equatable, Sendable {
     public var settingsEntries: [String: Any] {
         var entries: [String: Any] = [:]
         if !plugins.isEmpty { entries["enabledPlugins"] = plugins }
-        let skills = disabledSkills.map(Self.cleaned).filter { !$0.isEmpty }
-        if !skills.isEmpty {
-            entries["skillOverrides"] = Dictionary(skills.map { ($0, "off") }, uniquingKeysWith: { first, _ in first })
+        if !disabledSkills.isEmpty {
+            entries["skillOverrides"] = Dictionary(disabledSkills.map { ($0, "off") }, uniquingKeysWith: { first, _ in first })
         }
-        let servers = deniedMCPServers.map(Self.cleaned).filter { !$0.isEmpty }
-        if !servers.isEmpty { entries["deniedMcpServers"] = servers.map { ["serverName": $0] } }
+        if !deniedMCPServers.isEmpty { entries["deniedMcpServers"] = deniedMCPServers.map { ["serverName": $0] } }
         return entries
     }
 

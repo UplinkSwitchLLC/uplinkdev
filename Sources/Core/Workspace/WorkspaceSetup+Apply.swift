@@ -22,17 +22,20 @@ public enum WorkspaceSetupApplier {
             listed.append(profile.id)
             try await place(entry, in: profile, manager: manager, report: &report)
         }
-        try await order(listed, store: store)
         try await remove(setup.removeProfiles ?? [], store: store, report: &report)
+        try await order(listed, store: store)
         if let wanted = setup.activeProfile {
             if let found = try await store.profiles().first(where: { matches($0.name, wanted) }) {
                 try await store.setActiveProfile(found.id)
             } else {
-                report.notes.append("The active profile \(wanted) does not exist, so the active profile is unchanged.")
+                report.refused.append(.init(path: wanted, reason: "there is no profile of that name to make active"))
             }
         }
         let hub = try await saveServers(setup.mcpServers, store: store, report: &report)
-        if let claude = setup.claudeCode { try await claude.save(to: store) }
+        if let claude = setup.claudeCode, await ClaudeLaunchSettings.load(from: store) != claude {
+            try await claude.save(to: store)
+            report.notes.append("Claude Code launch settings written.")
+        }
         try await savePresets(setup.presets, defaultName: setup.defaultPreset, hub: hub, store: store, report: &report)
         if let defaults = setup.defaults { try await save(defaults, store: store) }
         if let prompt = setup.nativeSystemPrompt { try await NativeSystemPrompt.save(prompt, in: store) }
@@ -66,12 +69,14 @@ public enum WorkspaceSetupApplier {
     ) async throws {
         let store = manager.store
         let wanted = entry.projects.map { ($0, false) } + (entry.hidden ?? []).map { ($0, true) }
+        var placed = Set<RepoID>()
         for (position, (path, hides)) in wanted.enumerated() {
             let expanded = (path as NSString).expandingTildeInPath
             do {
                 let known = Set(try await store.repos().map(\.path))
                 var repo = try await manager.addRepository(at: expanded, profileID: profile.id)
                 if !known.contains(repo.path) { report.added.append(repo.path) }
+                placed.insert(repo.id)
                 if repo.profileID != profile.id {
                     repo = try await store.move(repoID: repo.id, to: profile.id) ?? repo
                     report.moved.append(repo.path)
@@ -88,6 +93,10 @@ public enum WorkspaceSetupApplier {
             } catch {
                 report.refused.append(.init(path: expanded, reason: String(describing: error)))
             }
+        }
+        let others = try await store.repos().filter { $0.profileID == profile.id && !placed.contains($0.id) }
+        for (offset, repo) in others.enumerated() where repo.sortOrder != wanted.count + offset {
+            _ = try await store.update(repoID: repo.id) { $0.sortOrder = wanted.count + offset }
         }
     }
 
@@ -106,29 +115,31 @@ public enum WorkspaceSetupApplier {
                 report.refused.append(.init(path: profile.name, reason: refusal.sentence))
                 continue
             }
-            for repo in try await store.repos() where repo.profileID == profile.id {
+            let repos = try await store.repos().filter { $0.profileID == profile.id }
+            var busy: [WorkspaceSetupReport.Refusal] = []
+            for repo in repos {
                 let live = try await store.workspaces(repoID: repo.id).count
-                guard live == 0 else {
-                    report.refused.append(.init(
-                        path: repo.path,
-                        reason: "it has \(Counted.of(live, "active workspace")), so it stays until they are archived"
-                    ))
-                    continue
-                }
-                do {
-                    try await store.deleteRepo(id: repo.id)
-                    report.removed.append(repo.path)
-                } catch {
-                    report.refused.append(.init(path: repo.path, reason: String(describing: error)))
+                if live > 0 {
+                    busy.append(.init(path: repo.path, reason: "it has \(Counted.of(live, "active workspace"))"))
+                } else if (try? await store.requireRepoCanBeRemoved(id: repo.id)) == nil {
+                    busy.append(.init(path: repo.path, reason: "a checkpoint rewind is still pending in it"))
                 }
             }
-            do {
-                if try await store.activeProfileID() == profile.id { try await store.setActiveProfile(.initial) }
-                try await store.deleteProfile(id: profile.id)
-                report.profilesRemoved.append(profile.name)
-            } catch let refusal as ProfileDeletionRefused {
-                report.refused.append(.init(path: profile.name, reason: refusal.sentence))
+            guard busy.isEmpty else {
+                report.refused += busy
+                report.refused.append(.init(
+                    path: profile.name,
+                    reason: "nothing in it was removed, because \(Counted.of(busy.count, "project")) cannot go yet"
+                ))
+                continue
             }
+            for repo in repos {
+                try await store.deleteRepo(id: repo.id)
+                report.removed.append(repo.path)
+            }
+            if try await store.activeProfileID() == profile.id { try await store.setActiveProfile(.initial) }
+            try await store.deleteProfile(id: profile.id)
+            report.profilesRemoved.append(profile.name)
         }
     }
 
@@ -148,10 +159,11 @@ public enum WorkspaceSetupApplier {
                 report.refused.append(.init(path: server.name, reason: problems.joined(separator: " ")))
                 continue
             }
+            guard existing != definition else { continue }
             hub.save(definition)
             report.serversSaved.append(server.name)
         }
-        try await hub.save(to: store)
+        if !report.serversSaved.isEmpty { try await hub.save(to: store) }
         return hub
     }
 
@@ -160,25 +172,35 @@ public enum WorkspaceSetupApplier {
         report: inout WorkspaceSetupReport
     ) async throws {
         guard presets != nil || defaultName != nil else { return }
-        var list = await ModelPresetList.load(from: store)
+        let stored = await ModelPresetList.load(from: store)
+        var list = stored
         for wanted in presets ?? [] {
             let existing = list.presets.first { matches($0.name, wanted.name) }
-            let servers = wanted.mcpServers.map { names in
-                names.compactMap { name in hub.servers.first { MCPHub.folded($0.name) == MCPHub.folded(name) }?.id }
+            let found = (wanted.mcpServers ?? []).map { name in
+                (name, hub.servers.first { MCPHub.folded($0.name) == MCPHub.folded(name) }?.id)
             }
+            let missing = found.filter { $0.1 == nil }.map(\.0)
+            guard missing.isEmpty else {
+                report.refused.append(.init(
+                    path: wanted.name, reason: "the hub has no server named " + missing.joined(separator: ", ")
+                ))
+                continue
+            }
+            let servers = wanted.mcpServers.map { _ in found.compactMap(\.1) }
             let preset = ModelPreset(
                 id: existing?.id ?? .new(), name: wanted.name, model: wanted.model, effort: wanted.effort,
                 backend: wanted.backend, outputStyle: wanted.outputStyle ?? OutputStyle.defaultName,
                 permissionMode: wanted.permissionMode, mcpServers: servers, skills: wanted.skills,
                 baseBranch: wanted.baseBranch, count: wanted.count
             )
+            guard existing != preset else { continue }
             if existing == nil { list.add(preset) } else { list.update(preset) }
             report.presetsSaved.append(wanted.name)
         }
         if let defaultName {
             list.setDefault(list.presets.first { matches($0.name, defaultName) }?.id)
         }
-        try await list.save(to: store)
+        if list != stored { try await list.save(to: store) }
     }
 
     static func save(_ wanted: WorkspaceSetup.Defaults, store: Store) async throws {

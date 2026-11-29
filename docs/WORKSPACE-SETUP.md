@@ -16,8 +16,11 @@ preview or the dev copy never writes to the installed app's data. Quit the app f
 is open keeps what it has in memory and can write it back over the file's changes.
 
 Applying is idempotent. Running the same file twice changes nothing the second time, and the
-report says so. It exits 0 when everything was done, 2 when something was refused (and says what),
-and 1 when the file itself has a problem, in which case nothing at all is written.
+report says so: a server, preset or launch setting is written, and named, only when it differs from
+what is stored. It exits 0 when everything was done, 2 when something was refused (and says what),
+and 1 when the file itself has a problem, in which case nothing at all is written. The steps are
+not one transaction: an error from the database part way through stops the run with what was done
+so far kept, and running the file again finishes it.
 
 `WorkspaceSetup`, `WorkspaceSetupApplier` and `WorkspaceSetupSummary` in `Sources/Core/Workspace`
 are the whole of it; the command is `WorkspaceSetupCommand` in the app target.
@@ -66,14 +69,18 @@ them in `activeProfile`.
 
 Each path in `projects` is registered the way Add Project registers it and shown; each path in
 `hidden` is registered and hidden, so it is one click away under Show hidden projects. The
-projects take the profile's places in the order written. **The file wins:** a project already in
+projects take the profile's first places in the order written, and projects of that profile the
+file does not name follow them in their old order. A path may appear once in the whole file. **The file wins:** a project already in
 another profile is moved to the one the file names, through the same move as Move to Profile, so
 its account choice is cleared as [PROFILES.md](PROFILES.md) describes.
 
 `removeProfiles` takes each named profile's projects out of UplinkDev and then deletes the
-profile. Nothing on disk is touched: the repositories stay where they are. A project with an
-active workspace is not removed, and its profile stays; the report names it. Archive those
-workspaces first.
+profile. Nothing on disk is touched: the repositories stay where they are. When any project of
+the profile has an active workspace, or a checkpoint rewind pending, nothing in that profile is
+removed: the report names the projects that stop it, and the profile stays whole. Archive those
+workspaces first. Profiles are put in order after the removals, so the positions have no gap.
+`activeProfile` may not name a profile the same file removes, and naming one that does not exist
+is reported as refused.
 
 ### MCP servers
 
@@ -85,7 +92,10 @@ Servers the file does not name are left alone.
 
 **The file holds no secret.** A value whose name looks like a secret (`KEY`, `TOKEN`, `SECRET`,
 `Authorization`) must be written as `keychain:<reference>` pointing at an entry in the
-`UplinkDev Gateway` keychain service, or the whole file is refused. A server whose command reads
+`UplinkDev Gateway` keychain service, or the whole file is refused. The same holds for an argument
+such as `--api-key value` or `--token=value`, and a url carrying a user, a password or a query
+parameter named like a secret is refused outright. A server mixing the fields of the two kinds
+(`headers` on a command, `args` or `env` on a url) is refused too. A server whose command reads
 its own credential, as a wrapper script that calls `security`, needs no value at all.
 
 ### What Claude Code chats load
@@ -106,7 +116,8 @@ picks up a change on its next launch of the CLI. Terminal chats are not given th
 ### Presets and defaults
 
 Presets are written into `defaults.modelPresets` by name, keeping an existing preset's id.
-`mcpServers` names servers of the same file, and the preset stores their ids; `skills`,
+`mcpServers` names servers of the same file, and the preset stores their ids; a preset whose
+server the hub refused is not written, and the report says which; `skills`,
 `baseBranch` and `count` are as [PRESETS.md](PRESETS.md) describes. `defaultPreset` makes one the
 default for new chats. `defaults` writes the composer's defaults (`defaults.backend`, `.model`,
 `.effort`, `.permissionMode`). `nativeSystemPrompt` replaces the built-in agent's prompt
@@ -114,8 +125,9 @@ default for new chats. `defaults` writes the composer's defaults (`defaults.back
 
 ## Checked before anything is written
 
-`WorkspaceSetup.problems`: a profile listed twice or both kept and removed, a server with both or
-neither of `command` and `url`, a literal secret, a preset naming a server the file does not list,
-and a default preset that is not among the presets. The hub's own checks
+`WorkspaceSetup.problems`: a profile, project path, server or preset listed twice, a profile both
+kept and removed or both removed and made active, a server with both or neither of `command` and
+`url` or with fields of the other kind, a literal secret, a preset naming a server the file does not
+list, and a default preset that is not among the presets (names compared ignoring case). The hub's own checks
 (`MCPHub.problems(with:)`) then refuse a single server with a bad or reserved name, which the
 report lists while the rest is applied.

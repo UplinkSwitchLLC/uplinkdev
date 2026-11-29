@@ -43,10 +43,33 @@ public struct WorkspaceSetup: Codable, Sendable, Equatable {
 
         public var transport: MCPServerDefinition.Transport? {
             if let command, !command.isEmpty, url == nil {
+                guard type == nil || type == .stdio, headers == nil else { return nil }
                 return .stdio(command: command, arguments: args ?? [], environment: env ?? [:])
             }
-            guard let url, !url.isEmpty, command == nil else { return nil }
+            guard let url, !url.isEmpty, command == nil, type != .stdio, args == nil, env == nil else { return nil }
             return type == .sse ? .sse(url: url, headers: headers ?? [:]) : .http(url: url, headers: headers ?? [:])
+        }
+
+        public var literalSecrets: [String] {
+            guard let transport else { return [] }
+            var found = transport.values.compactMap { key, value in
+                MCPServerImport.looksSecret(key, in: transport.kind) && MCPServerImport.isMovable(value) ? key : nil
+            }.sorted()
+            let arguments = args ?? []
+            for (index, argument) in arguments.enumerated() {
+                let parts = argument.split(separator: "=", maxSplits: 1).map(String.init)
+                let flag = parts[0].trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+                guard argument.hasPrefix("-"), MCPServerImport.looksSecret(flag, in: .stdio) else { continue }
+                let value = parts.count == 2 ? parts[1] : (arguments.indices.contains(index + 1) ? arguments[index + 1] : "")
+                if MCPServerImport.isMovable(value), !value.hasPrefix("-") { found.append("the argument " + parts[0]) }
+            }
+            if let url, let parts = URLComponents(string: url) {
+                if parts.password != nil || parts.user != nil { found.append("a user or password in the url") }
+                for item in parts.queryItems ?? [] where MCPServerImport.looksSecret(item.name, in: .stdio) {
+                    found.append("the url parameter " + item.name)
+                }
+            }
+            return found
         }
     }
 
@@ -132,20 +155,39 @@ public struct WorkspaceSetup: Codable, Sendable, Equatable {
             if folded.isEmpty { problems.append("A profile has no name.") }
             if !seen.insert(folded).inserted { problems.append("The profile \(entry.profile) is listed twice.") }
         }
+        let removed = Set((removeProfiles ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
         for name in removeProfiles ?? [] where seen.contains(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
             problems.append("The profile \(name) is both kept and removed.")
         }
+        if let active = activeProfile, removed.contains(active.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
+            problems.append("The active profile \(active) is also one the file removes.")
+        }
+        var paths = Set<String>()
+        for path in profiles.flatMap({ $0.projects + ($0.hidden ?? []) }) {
+            let expanded = ((path as NSString).expandingTildeInPath as NSString).standardizingPath
+            if !paths.insert(expanded).inserted { problems.append("The project \(path) is listed more than once.") }
+        }
+        var serverSeen = Set<String>()
         for server in mcpServers ?? [] {
-            guard let transport = server.transport else {
-                problems.append("The MCP server \(server.name) needs either a command or a url, not both.")
+            if !serverSeen.insert(MCPHub.folded(server.name)).inserted {
+                problems.append("The MCP server \(server.name) is listed twice.")
+            }
+            guard server.transport != nil else {
+                problems.append(
+                    "The MCP server \(server.name) needs either a command or a url, with the fields of that kind only."
+                )
                 continue
             }
-            for (key, value) in transport.values
-            where MCPServerImport.looksSecret(key, in: transport.kind) && MCPServerImport.isMovable(value) {
+            for secret in server.literalSecrets {
                 problems.append(
-                    "The MCP server \(server.name) carries \(key) as a value. Write it as keychain:<reference> instead."
+                    "The MCP server \(server.name) carries \(secret) as a value. Write it as keychain:<reference>, "
+                        + "or let the command read its own credential."
                 )
             }
+        }
+        var presetSeen = Set<String>()
+        for preset in presets ?? [] where !presetSeen.insert(preset.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()).inserted {
+            problems.append("The preset \(preset.name) is listed twice.")
         }
         let serverNames = Set((mcpServers ?? []).map { MCPHub.folded($0.name) })
         for preset in presets ?? [] {
@@ -153,7 +195,8 @@ public struct WorkspaceSetup: Codable, Sendable, Equatable {
                 problems.append("The preset \(preset.name) names the MCP server \(name), which the file does not list.")
             }
         }
-        if let wanted = defaultPreset, !(presets ?? []).contains(where: { $0.name == wanted }) {
+        if let wanted = defaultPreset,
+           !(presets ?? []).contains(where: { WorkspaceSetupApplier.matches($0.name, wanted) }) {
             problems.append("The default preset \(wanted) is not among the presets.")
         }
         return problems

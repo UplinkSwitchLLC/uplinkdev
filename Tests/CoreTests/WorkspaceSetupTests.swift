@@ -85,6 +85,7 @@ struct WorkspaceSetupTests {
         #expect(again.profilesCreated.isEmpty && again.profilesRemoved.isEmpty)
         #expect(again.added.isEmpty && again.moved.isEmpty && again.shown.isEmpty && again.hidden.isEmpty)
         #expect(again.removed.isEmpty && again.refused.isEmpty)
+        #expect(again.serversSaved.isEmpty && again.presetsSaved.isEmpty && again.notes.isEmpty)
         #expect(await MCPHub.load(from: store) == hub)
         #expect(await ModelPresetList.load(from: store).presets.map(\.id) == presets.presets.map(\.id))
         #expect(try await store.profiles().count == 2)
@@ -102,7 +103,10 @@ struct WorkspaceSetupTests {
         let manager = WorkspaceManager(
             store: try makeTestStore("setup-busy"), workspacesRoot: URL(filePath: TestScratch.unique("setup-busy-root"))
         )
+        let idle = try await TempRepo()
+        defer { idle.cleanUp() }
         let old = try await manager.store.createProfile(name: "Old Ventures", colour: Accent.all[3], symbol: "briefcase")
+        _ = try await manager.addRepository(at: idle.path, profileID: old.id)
         let repo = try await manager.addRepository(at: busy.path, profileID: old.id)
         _ = try await manager.store.upsert(Workspace(repoID: repo.id, name: "work", branch: "work", path: busy.path, baseBranch: "main"))
 
@@ -113,26 +117,81 @@ struct WorkspaceSetupTests {
         #expect(report.removed.isEmpty)
         #expect(report.profilesRemoved.isEmpty)
         #expect(report.refused.map(\.path) == [real(busy.path), "Old Ventures"])
-        #expect(try await manager.store.repos().count == 1)
+        #expect(try await manager.store.repos().count == 2)
+        #expect(try await manager.store.profiles().contains { $0.name == "Old Ventures" })
+    }
+
+    @Test("projects the file does not name follow the named ones, and a missing active profile is refused")
+    func ordersTheRest() async throws {
+        let named = try await TempRepo()
+        defer { named.cleanUp() }
+        let other = try await TempRepo()
+        defer { other.cleanUp() }
+        let manager = WorkspaceManager(
+            store: try makeTestStore("setup-order"), workspacesRoot: URL(filePath: TestScratch.unique("setup-order-root"))
+        )
+        let work = try await manager.store.createProfile(name: "Work", colour: Accent.all[2], symbol: "bolt")
+        _ = try await manager.addRepository(at: other.path, profileID: work.id)
+
+        let report = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(profiles: [.init(profile: "Work", projects: [named.path])], activeProfile: "Nowhere"),
+            manager: manager
+        )
+
+        let repos = try await manager.store.repos().filter { $0.profileID == work.id }
+        #expect(repos.first { $0.path == real(named.path) }?.sortOrder == 0)
+        #expect(repos.first { $0.path == real(other.path) }?.sortOrder == 1)
+        #expect(report.refused.map(\.path) == ["Nowhere"])
+    }
+
+    @Test("a preset whose server the hub refuses is not written")
+    func presetNeedsItsServer() async throws {
+        let manager = WorkspaceManager(
+            store: try makeTestStore("setup-preset"), workspacesRoot: URL(filePath: TestScratch.unique("setup-preset-root"))
+        )
+        let report = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(
+                profiles: [],
+                mcpServers: [.init(name: "uplinkdev", url: "https://example.com/mcp")],
+                presets: [.init(name: "P", backend: .claudeCode, model: "opus", effort: "high", permissionMode: .auto, mcpServers: ["uplinkdev"])]
+            ),
+            manager: manager
+        )
+
+        #expect(report.refused.map(\.path) == ["uplinkdev", "P"])
+        #expect(await ModelPresetList.load(from: manager.store).presets.isEmpty)
+        #expect(await MCPHub.load(from: manager.store).servers.isEmpty)
     }
 
     @Test("a file carrying a secret value, an unknown server or an unknown default is refused before anything is written")
     func refusesProblems() async throws {
         let setup = WorkspaceSetup(
-            profiles: [.init(profile: "A", projects: []), .init(profile: "a", projects: [])],
-            removeProfiles: ["A"],
+            profiles: [.init(profile: "A", projects: ["~/x"], hidden: ["~/x"]), .init(profile: "a", projects: [])],
+            removeProfiles: ["A", "B"],
+            activeProfile: "b",
             mcpServers: [
                 .init(name: "jira", command: "jira-mcp", env: ["JIRA_API_TOKEN": "plain"]),
-                .init(name: "safe", command: "jira-mcp", env: ["JIRA_API_TOKEN": "keychain:jira"]),
+                .init(name: "safe", command: "jira-mcp", args: ["--token", "keychain:jira"], env: ["JIRA_API_TOKEN": "keychain:jira"]),
                 .init(name: "both", command: "x", url: "https://example.com"),
+                .init(name: "flag", command: "x", args: ["--api-key=abc"]),
+                .init(name: "link", url: "https://user:pw@example.com/mcp?token=abc"),
+                .init(name: "Link", env: ["A": "b"], url: "https://example.com/mcp"),
             ],
-            presets: [.init(name: "P", backend: .claudeCode, model: "opus", effort: "high", permissionMode: .auto, mcpServers: ["nope"])],
+            presets: [
+                .init(name: "P", backend: .claudeCode, model: "opus", effort: "high", permissionMode: .auto, mcpServers: ["nope"]),
+                .init(name: "p", backend: .claudeCode, model: "opus", effort: "high", permissionMode: .auto),
+            ],
             defaultPreset: "Q"
         )
 
         let problems = setup.problems
 
-        #expect(problems.count == 6)
+        #expect(problems.count == 14)
+        #expect(problems.contains { $0.contains("flag carries the argument --api-key") })
+        #expect(problems.contains { $0.contains("link carries a user or password") })
+        #expect(problems.contains { $0.contains("link carries the url parameter token") })
+        #expect(problems.contains { $0.contains("~/x is listed more than once") })
+        #expect(problems.contains { $0.contains("active profile b is also one the file removes") })
         #expect(problems.contains { $0.contains("jira carries JIRA_API_TOKEN") })
         #expect(!problems.contains { $0.contains("safe") })
         let manager = WorkspaceManager(
@@ -175,6 +234,7 @@ struct ClaudeLaunchSettingsTests {
 
         #expect(object["outputStyle"] as? String == "Explanatory")
         #expect(object["enabledPlugins"] as? [String: Bool] == ["figma@market": false, "seo@market": true])
+        #expect(ClaudeLaunchSettings(disabledSkills: [" ", ""]).isEmpty)
         #expect(object["skillOverrides"] as? [String: String] == ["runpod": "off"])
         #expect(object["deniedMcpServers"] as? [[String: String]] == [["serverName": "broken"]])
         #expect(AgentRunner.settingsJSON(outputStyle: nil) == nil)
