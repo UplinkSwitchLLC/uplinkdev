@@ -256,6 +256,8 @@ enum Snapshot {
         return switch arguments[index + 1] {
         case "light": NSAppearance(named: .aqua)
         case "dark": NSAppearance(named: .darkAqua)
+        case "light-contrast": NSAppearance(named: .accessibilityHighContrastAqua)
+        case "dark-contrast": NSAppearance(named: .accessibilityHighContrastDarkAqua)
         default: nil
         }
     }

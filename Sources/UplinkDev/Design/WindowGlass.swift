@@ -11,16 +11,25 @@ extension View {
 private struct WindowGroundModifier: ViewModifier {
     @AppStorage(WindowGround.defaultsKey) private var stored = WindowGround.standard.rawValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var frosting: Double {
+        WindowGround.frosting(increasedContrast: contrast == .increased)
+    }
 
     func body(content: Content) -> some View {
         let ground = WindowGround.shown(stored: stored, reduceTransparency: reduceTransparency)
-        content.containerBackground(for: .window) {
-            ZStack {
-                if !ground.isSeeThrough { Palette.windowBackground }
-                WindowBackdrop(ground: ground)
+        content
+            .scrollEdgeEffectStyle(ground.isSeeThrough ? .soft : nil, for: .top)
+            .toolbarBackgroundVisibility(ground.isSeeThrough ? .hidden : .automatic, for: .windowToolbar)
+            .containerBackground(for: .window) {
+                ZStack {
+                    if !ground.isSeeThrough { Palette.windowBackground }
+                    WindowBackdrop(ground: ground)
+                    if ground == .frosted { Palette.windowBackground.opacity(frosting) }
+                }
+                .ignoresSafeArea()
             }
-            .ignoresSafeArea()
-        }
     }
 }
 
@@ -59,13 +68,19 @@ struct WindowBackdrop: NSViewRepresentable {
                 window.isOpaque = opaque
                 window.invalidateShadow()
             }
+            let separator: NSTitlebarSeparatorStyle = opaque ? .automatic : .none
+            if window.titlebarSeparatorStyle != separator { window.titlebarSeparatorStyle = separator }
         }
 
         private static func effect(for ground: WindowGround) -> NSView? {
-            guard ground == .glass else { return nil }
-            let glass = NSGlassEffectView()
-            glass.cornerRadius = 0
-            return glass
+            switch ground {
+            case .solid:
+                return nil
+            case .glass, .frosted:
+                let glass = NSGlassEffectView()
+                glass.cornerRadius = 0
+                return glass
+            }
         }
     }
 }

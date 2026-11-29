@@ -20,9 +20,7 @@ struct SelectionActionBar: View {
         .controlSize(.regular)
         .padding(.horizontal, Metrics.spacingWide * 2)
         .frame(height: Metrics.barHeight)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Palette.border))
-        .shadow(radius: 6, y: 2)
+        .glassEffect(.regular, in: Capsule())
         .focusable(false)
         .fixedSize()
     }

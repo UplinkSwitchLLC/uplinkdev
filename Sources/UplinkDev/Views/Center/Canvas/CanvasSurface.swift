@@ -112,7 +112,7 @@ struct CanvasSurface: View {
                 .id(liveElements.map(\.rawValue))
                 .frame(width: 300)
                 .frame(maxHeight: 660)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Metrics.cornerLarge, style: .continuous))
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             }
@@ -121,7 +121,7 @@ struct CanvasSurface: View {
                     .id(frame.id.rawValue)
                     .frame(width: 300)
                     .frame(maxHeight: 460)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Metrics.cornerLarge, style: .continuous))
                     .padding(12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             }

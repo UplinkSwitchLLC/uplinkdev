@@ -96,7 +96,7 @@ struct StartingPointList: View {
                                 .padding(.top, Metrics.spacingWide)
                                 .padding(.bottom, Metrics.spacingTight)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Palette.surface)
+                                .background(.bar)
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }
