@@ -15,7 +15,8 @@ public struct ClaudeLaunchSettings: Codable, Equatable, Sendable {
 
     public init(plugins: [String: Bool] = [:], disabledSkills: [String] = [], deniedMCPServers: [String] = []) {
         self.plugins = Dictionary(
-            plugins.map { (Self.cleaned($0.key), $0.value) }.filter { !$0.0.isEmpty }, uniquingKeysWith: { _, last in last }
+            plugins.sorted { $0.key < $1.key }.map { (Self.cleaned($0.key), $0.value) }.filter { !$0.0.isEmpty },
+            uniquingKeysWith: { _, last in last }
         )
         self.disabledSkills = disabledSkills.map(Self.cleaned).filter { !$0.isEmpty }
         self.deniedMCPServers = deniedMCPServers.map(Self.cleaned).filter { !$0.isEmpty }

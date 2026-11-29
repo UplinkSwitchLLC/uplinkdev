@@ -159,7 +159,26 @@ struct WorkspaceSetupTests {
         )
 
         #expect(report.refused.map(\.path) == ["uplinkdev", "P"])
-        #expect(await ModelPresetList.load(from: manager.store).presets.isEmpty)
+        let kept = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(
+                profiles: [],
+                presets: [.init(name: "Q", backend: .claudeCode, model: "opus", effort: "high", permissionMode: .auto)],
+                defaultPreset: "Q"
+            ),
+            manager: manager
+        )
+        #expect(kept.refused.isEmpty)
+        let refused = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(
+                profiles: [],
+                mcpServers: [.init(name: "uplinkdev", url: "https://example.com/mcp")],
+                presets: [.init(name: "P", backend: .claudeCode, model: "opus", effort: "high", permissionMode: .auto, mcpServers: ["uplinkdev"])],
+                defaultPreset: "P"
+            ),
+            manager: manager
+        )
+        #expect(refused.refused.map(\.path) == ["uplinkdev", "P", "P"])
+        #expect(await ModelPresetList.load(from: manager.store).defaultPreset?.name == "Q")
         #expect(await MCPHub.load(from: manager.store).servers.isEmpty)
     }
 
@@ -173,7 +192,8 @@ struct WorkspaceSetupTests {
                 .init(name: "jira", command: "jira-mcp", env: ["JIRA_API_TOKEN": "plain"]),
                 .init(name: "safe", command: "jira-mcp", args: ["--token", "keychain:jira"], env: ["JIRA_API_TOKEN": "keychain:jira"]),
                 .init(name: "both", command: "x", url: "https://example.com"),
-                .init(name: "flag", command: "x", args: ["--api-key=abc"]),
+                .init(name: "flag", command: "x", args: ["", "=", "--api-key=abc"]),
+                .init(name: "dash", command: "x", args: ["--token=-abc", "--secret="]),
                 .init(name: "link", url: "https://user:pw@example.com/mcp?token=abc"),
                 .init(name: "Link", env: ["A": "b"], url: "https://example.com/mcp"),
             ],
@@ -186,8 +206,10 @@ struct WorkspaceSetupTests {
 
         let problems = setup.problems
 
-        #expect(problems.count == 14)
+        #expect(problems.count == 15)
         #expect(problems.contains { $0.contains("flag carries the argument --api-key") })
+        #expect(problems.contains { $0.contains("dash carries the argument --token") })
+        #expect(!problems.contains { $0.contains("dash carries the argument --secret") })
         #expect(problems.contains { $0.contains("link carries a user or password") })
         #expect(problems.contains { $0.contains("link carries the url parameter token") })
         #expect(problems.contains { $0.contains("~/x is listed more than once") })

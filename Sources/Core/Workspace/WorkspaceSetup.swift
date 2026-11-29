@@ -56,17 +56,27 @@ public struct WorkspaceSetup: Codable, Sendable, Equatable {
                 MCPServerImport.looksSecret(key, in: transport.kind) && MCPServerImport.isMovable(value) ? key : nil
             }.sorted()
             let arguments = args ?? []
-            for (index, argument) in arguments.enumerated() {
-                let parts = argument.split(separator: "=", maxSplits: 1).map(String.init)
-                let flag = parts[0].trimmingCharacters(in: CharacterSet(charactersIn: "-"))
-                guard argument.hasPrefix("-"), MCPServerImport.looksSecret(flag, in: .stdio) else { continue }
-                let value = parts.count == 2 ? parts[1] : (arguments.indices.contains(index + 1) ? arguments[index + 1] : "")
-                if MCPServerImport.isMovable(value), !value.hasPrefix("-") { found.append("the argument " + parts[0]) }
+            for (index, argument) in arguments.enumerated() where argument.hasPrefix("-") {
+                let parts = argument.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                let name = parts.first ?? argument
+                guard MCPServerImport.looksSecret(name.trimmingCharacters(in: CharacterSet(charactersIn: "-")), in: .stdio) else {
+                    continue
+                }
+                if parts.count == 2 {
+                    if MCPServerImport.isMovable(parts[1]) { found.append("the argument " + name) }
+                } else if arguments.indices.contains(index + 1) {
+                    let next = arguments[index + 1]
+                    if MCPServerImport.isMovable(next), !next.hasPrefix("-") { found.append("the argument " + name) }
+                }
             }
-            if let url, let parts = URLComponents(string: url) {
-                if parts.password != nil || parts.user != nil { found.append("a user or password in the url") }
-                for item in parts.queryItems ?? [] where MCPServerImport.looksSecret(item.name, in: .stdio) {
-                    found.append("the url parameter " + item.name)
+            if let url {
+                if let parts = URLComponents(string: url) {
+                    if parts.password != nil || parts.user != nil { found.append("a user or password in the url") }
+                    for item in parts.queryItems ?? [] where MCPServerImport.looksSecret(item.name, in: .stdio) {
+                        found.append("the url parameter " + item.name)
+                    }
+                } else {
+                    found.append("a url that cannot be read")
                 }
             }
             return found

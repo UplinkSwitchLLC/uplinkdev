@@ -121,8 +121,12 @@ public enum WorkspaceSetupApplier {
                 let live = try await store.workspaces(repoID: repo.id).count
                 if live > 0 {
                     busy.append(.init(path: repo.path, reason: "it has \(Counted.of(live, "active workspace"))"))
-                } else if (try? await store.requireRepoCanBeRemoved(id: repo.id)) == nil {
-                    busy.append(.init(path: repo.path, reason: "a checkpoint rewind is still pending in it"))
+                } else {
+                    do {
+                        try await store.requireRepoCanBeRemoved(id: repo.id)
+                    } catch WorkspaceError.recoveryPending {
+                        busy.append(.init(path: repo.path, reason: "a checkpoint rewind is still pending in it"))
+                    }
                 }
             }
             guard busy.isEmpty else {
@@ -198,7 +202,11 @@ public enum WorkspaceSetupApplier {
             report.presetsSaved.append(wanted.name)
         }
         if let defaultName {
-            list.setDefault(list.presets.first { matches($0.name, defaultName) }?.id)
+            if let id = list.presets.first(where: { matches($0.name, defaultName) })?.id {
+                list.setDefault(id)
+            } else {
+                report.refused.append(.init(path: defaultName, reason: "it was not written, so the default is unchanged"))
+            }
         }
         if list != stored { try await list.save(to: store) }
     }
