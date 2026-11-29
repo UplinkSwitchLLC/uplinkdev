@@ -118,10 +118,20 @@ public struct WorkspaceReference: Sendable, Hashable, Codable {
         "\(provider.displayName) \(kind.noun) \(label)"
     }
 
+    public var isBareKey: Bool { provider == .jira && host.isEmpty }
+
+    public func resolved(jiraSite: String?) -> WorkspaceReference {
+        guard isBareKey, let key else { return self }
+        var copy = self
+        copy.url = jiraSite.flatMap(WorkspaceReferenceSite.normalised).map { "https://\($0)/browse/\(key)" }
+        return copy
+    }
+
     func by(_ author: WorkspaceReferenceAuthor, at date: Date?) -> WorkspaceReference {
         var copy = self
         copy.addedBy = author
         copy.addedAt = date
+        if isBareKey { copy.url = nil }
         return copy
     }
 }

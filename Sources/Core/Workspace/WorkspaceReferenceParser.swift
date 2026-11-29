@@ -23,11 +23,9 @@ public enum WorkspaceReferenceParser {
         }
         if let parts = keyParts(trimmed) {
             guard let key = key(parts) else { return .failure(.notPositive) }
-            let site = context.jiraSite.flatMap(WorkspaceReferenceSite.normalised)
             return .success(WorkspaceReference(
-                provider: .jira, kind: .issue, host: site ?? "", path: "", key: key,
-                url: site.map { "https://\($0)/browse/\(key)" }
-            ))
+                provider: .jira, kind: .issue, host: "", path: "", key: key
+            ).resolved(jiraSite: context.jiraSite))
         }
         return .failure(.notAReference(trimmed))
     }
@@ -110,6 +108,11 @@ public enum WorkspaceReferenceParser {
         }
     }
 
+    private static func isPlainSegment(_ segment: String) -> Bool {
+        segment != "." && segment != ".."
+            && segment.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-._~+@:".contains($0)) }
+    }
+
     static func canonicalHost(_ host: String) -> String {
         var host = host.lowercased()
         for prefix in ["www.", "ssh."] where host.hasPrefix(prefix) {
@@ -129,7 +132,7 @@ public enum WorkspaceReferenceParser {
         let host = canonicalHost(rawHost)
         let authority = host + (components.port.map { ":\($0)" } ?? "")
         let parts = components.path.split(separator: "/").map(String.init)
-        guard parts.allSatisfy({ $0 != "." && $0 != ".." }) else { return .failure(.unknownRoute(host: host)) }
+        guard parts.allSatisfy(isPlainSegment) else { return .failure(.unknownRoute(host: host)) }
         let origin = "\(scheme)://\(authority)"
 
         if parts.count == 2, parts[0] == "browse", let found = keyParts(parts[1]) {

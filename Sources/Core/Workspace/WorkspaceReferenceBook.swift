@@ -41,7 +41,7 @@ public enum WorkspaceReferenceBook {
     ) -> [WorkspaceReference] {
         let inferred = WorkspaceReferenceInference.references(for: workspace, jiraSite: jiraSite)
             .filter { found in !stored.contains { $0.isSame(as: found) } }
-        return stored + inferred
+        return stored.map { $0.resolved(jiraSite: jiraSite) } + inferred
     }
 
     public static func references(for workspace: Workspace, in store: Store) async -> [WorkspaceReference] {

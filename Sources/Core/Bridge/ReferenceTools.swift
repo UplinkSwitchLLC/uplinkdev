@@ -150,7 +150,8 @@ public struct ReferenceListTool: BridgeToolHandling {
                 case .failure(let refusal): return .failure(refusal.sentence)
                 case .success(let found): workspace = found
                 }
-                quoted = false
+                quoted = true
+                crossed = .named(workspace)
             } else {
                 switch try await BridgeReadTarget.resolve(request, as: identity, store: store) {
                 case .failure(let trouble): return .failure(trouble.sentence(tool: Self.name))
@@ -238,7 +239,7 @@ public struct ReferenceAddTool: BridgeToolHandling {
                 return .json(.object([
                     "workspace_id": .string(workspace.id.rawValue),
                     "added": .bool(added),
-                    "reference": ReferenceToolSupport.row(saved),
+                    "reference": ReferenceToolSupport.row(saved.resolved(jiraSite: context.jiraSite)),
                     "note": .string(outcome.sentence),
                 ]))
             }
@@ -362,7 +363,7 @@ public struct ReferenceFindTool: BridgeToolHandling {
                 projects = reached.flatMap { ProfileScope.repos(every, in: $0.id) }
             }
             var forges: [RepoID: ForgeRepository] = [:]
-            if WorkspaceReferenceParser.isNumberShaped(text) {
+            if WorkspaceReferenceParser.isNumberShaped(text) || text.contains("://") {
                 let used = Set(workspaces.map(\.repoID))
                 for project in projects where used.contains(project.id) {
                     forges[project.id] = await Forge.repository(forDirectory: project.path)
@@ -401,7 +402,6 @@ public struct ReferenceFindTool: BridgeToolHandling {
                     ? "No workspace here is linked to that, archived ones included."
                     : "Active workspaces come first; archived ones are marked and have no worktree on disk."),
             ])
-            guard !reached.isEmpty || identity.role == .workspace else { return .json(answer) }
             let preamble = ReferenceToolSupport.listed("workspaces")
             return BridgeWorkspaceQuote.answer(
                 answer, preamble: reached.isEmpty ? preamble : BridgeWorkspaceQuote.fromAnotherProfile + preamble

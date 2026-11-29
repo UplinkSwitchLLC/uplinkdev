@@ -453,7 +453,7 @@ places: the listing, the dispatch and the gate.
 | `reference_list` | A workspace's links (issues, requests, Jira and Linear keys), own by default, keys read from the branch name marked inferred; another workspace under `BridgeReadTarget`, quoted as untrusted. See `docs/REFERENCES.md` | ✓ | ✓ |
 | `reference_add` | Link a URL or key to a workspace; normalised, credentials refused, a duplicate is a no-op, at most 50. A workspace caller only on its own workspace | ✓ | ✓ |
 | `reference_remove` | Remove a link; an absent one is a no-op. A workspace caller only on its own workspace | ✓ | ✓ |
-| `reference_find` | The workspaces linked to a URL, a key or `#N`/`!N`, active first and archived marked, in the caller's profile or another it may read through `BridgeProfileReach` | ✓ | ✓ |
+| `reference_find` | The workspaces linked to a URL, a key or `#N`/`!N`, active first and archived marked, in the caller's profile or another it may read through `BridgeProfileReach`, quoted as untrusted | ✓ | ✓ |
 | `computer_windows` | The windows of apps the owner ticked for this workspace that computer use may touch, by number, app, title and frame, fenced as untrusted. Served only while the workspace's computer use switch is on. See `docs/COMPUTER-USE.md` | ✓ | |
 | `computer_screenshot` | A picture of one of those windows, and only that window | ✓ | |
 | `computer_tree` | That window's Accessibility tree, each element with an `ax:` id good until the next action, fenced as untrusted. A password field never gives its value | ✓ | |

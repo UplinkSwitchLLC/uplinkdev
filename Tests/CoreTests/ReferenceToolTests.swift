@@ -109,6 +109,7 @@ struct ReferenceToolTests {
         #expect(listed.text.contains(BridgeUntrustedText.opening))
         #expect(try json(listed)["references"]?[0]?["inferred"] == .bool(true))
         let owner = await call(ReferenceListTool(), world, as: .owner, ["workspace": .string(neighbour.id.rawValue)])
+        #expect(owner.text.contains(BridgeUntrustedText.opening))
         #expect(try json(owner)["count"] == .integer(1))
     }
 
@@ -141,7 +142,7 @@ struct ReferenceToolTests {
         #expect(open.text.contains(BridgeUntrustedText.opening))
 
         let own = await call(ReferenceFindTool(), world, as: .owner, ["reference": .string("KAN-641")])
-        #expect(!own.text.contains(BridgeUntrustedText.opening))
+        #expect(own.text.contains(BridgeUntrustedText.opening))
         #expect(try json(own)["count"] == .integer(1))
     }
 
@@ -149,10 +150,12 @@ struct ReferenceToolTests {
     func findByNumber() async throws {
         let world = try await ProfileScopeWorld.make("refs-number")
         _ = try await world.store.update(workspaceID: world.homeWorkspace.id) { $0.pullRequestNumber = 12 }
-        let found = await Forge.$remoteOverride.withValue({ _ in "git@gitlab.com:uplinkswitch/uplinkdev.git" }) {
-            await call(ReferenceFindTool(), world, as: .owner, ["reference": .string("!12")])
+        for query in ["!12", "https://gitlab.com/uplinkswitch/uplinkdev/-/merge_requests/12"] {
+            let found = await Forge.$remoteOverride.withValue({ _ in "git@gitlab.com:uplinkswitch/uplinkdev.git" }) {
+                await call(ReferenceFindTool(), world, as: .owner, ["reference": .string(query)])
+            }
+            #expect(try json(found)["workspaces"]?[0]?["workspace_id"] == .string(world.homeWorkspace.id.rawValue), "\(query)")
         }
-        #expect(try json(found)["workspaces"]?[0]?["workspace_id"] == .string(world.homeWorkspace.id.rawValue))
     }
 
     @Test("the command line has a verb for each tool, with the workspace and the reference unnamed")

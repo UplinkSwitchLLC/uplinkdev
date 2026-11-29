@@ -91,6 +91,20 @@ struct WorkspaceReferenceBookTests {
         #expect(try await store.setting(WorkspaceReferenceBook.key)?.contains(gone.id.rawValue) == false)
     }
 
+    @Test("a bare key is saved without a link and takes the current Jira site when read")
+    func bareKeyFollowsTheSite() async throws {
+        let store = try makeTestStore("refs-bare")
+        let workspace = try await seed(store, branch: "main")
+        _ = try await WorkspaceReferenceSite.save("old.atlassian.net", to: store)
+        let keyed = try WorkspaceReferenceParser.parse("KAN-7", context: WorkspaceReferenceContext(jiraSite: "old.atlassian.net")).get()
+        _ = try await WorkspaceReferenceBook.add(keyed, to: workspace.id, by: .owner, in: store)
+        #expect(await WorkspaceReferenceBook.stored(for: workspace.id, in: store).first?.url == nil)
+        _ = try await WorkspaceReferenceSite.save("new.atlassian.net", to: store)
+        #expect(await WorkspaceReferenceBook.references(for: workspace, in: store).first?.url == "https://new.atlassian.net/browse/KAN-7")
+        _ = try await WorkspaceReferenceSite.save("", to: store)
+        #expect(await WorkspaceReferenceBook.references(for: workspace, in: store).first?.url == nil)
+    }
+
     @Test("the Jira site is saved normalised, blank clears it, and a bad one is refused")
     func siteSetting() async throws {
         let store = try makeTestStore("refs-site")

@@ -61,6 +61,8 @@ struct WorkspaceReferenceTests {
     @Test("routes it does not know, zero, and words are refused with a sentence")
     func refusals() {
         #expect(refusal("https://example.com/owner/repo") == .unknownRoute(host: "example.com"))
+        #expect(refusal("https://github.com/logout%3Fconfirm=1%23/repo/issues/1") == .unknownRoute(host: "github.com"))
+        #expect(refusal("https://github.com/o%20x/repo/pull/1") == .unknownRoute(host: "github.com"))
         #expect(refusal("https://github.com/owner/repo/pull/0") == .notPositive)
         #expect(refusal("https://github.com/owner/repo/pull/-3") == .notPositive)
         #expect(refusal("KAN-0") == .notPositive)

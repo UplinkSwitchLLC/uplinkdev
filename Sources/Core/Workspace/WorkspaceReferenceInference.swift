@@ -24,7 +24,7 @@ public enum WorkspaceReferenceInference {
         let context = WorkspaceReferenceContext(jiraSite: jiraSite)
         return keys(inBranch: workspace.branch).compactMap { key in
             guard case .success(let reference) = WorkspaceReferenceParser.parse(key, context: context) else { return nil }
-            return reference.by(.branch, at: nil)
+            return reference.by(.branch, at: nil).resolved(jiraSite: jiraSite)
         }
     }
 

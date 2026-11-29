@@ -33,9 +33,12 @@ archived ones included. The idea was inspired by other tools; the implementation
 ## What is accepted
 
 Only `http` and `https`. A link with a user name or a password in it is refused, never saved with
-them taken out, so nothing that held a credential is written anywhere. The query, the fragment and
-trailing slashes are dropped, `www.` is stripped, and anything after the number (`/diffs`, `/files`,
-a Linear title slug) is dropped too. At most 2,000 characters.
+them taken out, so no saved link ever held a credential. (When an agent sends one, the tool call
+itself is still in that chat's transcript, as every tool call's input is.) The query, the fragment
+and trailing slashes are dropped, `www.` is stripped, and anything after the number (`/diffs`,
+`/files`, a Linear title slug) is dropped too. A path segment may hold only letters, digits and
+`-._~+@:`, so an encoded `?`, `#` or `/` cannot turn a link into a different page once it is
+rebuilt. At most 2,000 characters.
 
 | Link | Read as |
 | --- | --- |
@@ -93,15 +96,18 @@ are refused, so a search for "login page" is never answered with a guess.
 
 Quick Search (`⌘K`) asks the same finder when what is typed is a link or a key, and shows the
 matched link under the workspace's name. `#N` is left to starting a workspace from a request there.
+Quick Search reads no git remote, so it matches saved links and branch keys; a workspace found only
+through its recorded request number is found by `reference_find`, which reads each project's remote
+for a pasted link or a number.
 
 ## Bridge tools
 
 | Tool | Who | What |
 | --- | --- | --- |
-| `reference_list` | both | a workspace's links, own by default; another through the read rules of `chat_read` (`BridgeReadTarget`), quoted as untrusted. The owner may name an archived one |
+| `reference_list` | both | a workspace's links, own by default; another through the read rules of `chat_read` (`BridgeReadTarget`), quoted as untrusted. The owner may name an archived one, and its answer is quoted too |
 | `reference_add` | both | link one; a workspace caller only on its own workspace, the owner on any in its profile |
 | `reference_remove` | both | remove one, same reach as adding |
-| `reference_find` | both | the workspaces linked to a link or key in the caller's profile, or another named by `profile` that this connection may read (`BridgeProfileReach`, purpose read). Answers to a workspace caller, and any answer from another profile, are quoted as untrusted |
+| `reference_find` | both | the workspaces linked to a link or key in the caller's profile, or another named by `profile` that this connection may read (`BridgeProfileReach`, purpose read). Every answer is quoted as untrusted, since workspace names, branches and links were written by agents |
 
 A workspace caller naming any workspace but its own is refused with the same sentence whether or
 not that workspace exists. An agent's link is recorded as added by `agent`. All four are answered
@@ -112,6 +118,7 @@ asks the owner, as every crossing tool does.
 
 Settings, Git Hosting, Issue links, one field. It is the owner's: no bridge tool writes it. It holds
 a host (and port), nothing else; a path, a user name or a password is refused. There is no default,
-since the repository is public. Clearing it leaves keys as keys with no link.
+since the repository is public. A bare key is saved without a link and given one from the site each
+time it is read, so setting, changing or clearing the site moves every bare key's link with it.
 
 Pictures of the sheet, light and dark, drawn offscreen by `--links-probe <dir>` from a debug build: `docs/previews/references/`.
