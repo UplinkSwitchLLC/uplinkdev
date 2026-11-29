@@ -175,6 +175,8 @@ struct TranscriptRowView: View, Equatable {
                 ClaudeChromeNoticeRowView(notice: chrome)
             } else if let pi = PiNotice.decode(row.payload) {
                 PiNoticeRowView(notice: pi)
+            } else if let native = NativeNotice.decode(row.payload) {
+                NativeNoticeRowView(notice: native)
             } else {
                 RateLimitRowView(payload: row.payload)
             }
