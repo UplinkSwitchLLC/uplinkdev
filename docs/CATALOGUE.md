@@ -52,7 +52,9 @@ environment values and headers can be keychain references. A secret goes to the 
 the hub stores any MCP secret (`MCPServerDefinition.storingSecret`, the `UplinkDev Gateway` service,
 reference `mcp.<server id>.env.<NAME>` or `mcp.<server id>.header.<Name>`), and the definition holds
 only `keychain:<reference>`. The app saves through `MCPHubModel.commit`, the same path as the editor's
-Save; the bridge writes the keychain first and then the hub with `Store.updateSetting`, removing the
+Save, which since this feature applies its change to the stored list inside `Store.updateSetting`
+rather than writing back the page's own copy, so a server the bridge added meanwhile is kept; the
+bridge writes the keychain first and then the hub with `Store.updateSetting`, removing the
 keychain entries again if the hub could not be written.
 
 The new server is named after the entry's id (`obsidian`, `github`, `-2` when that name is taken), is
@@ -80,7 +82,7 @@ in the repository.
 `catalogue_list` answers with every server (id, name, purpose, category, transport, launch, inputs
 with how each is passed and whether it is secret, the harnesses it suits, homepage, whether it is
 added) and every plugin (id, name, purpose, link, what it adds, whether it is installed). `category`,
-`kind` and `search` narrow it. It fetches nothing and needs no permission prompt.
+`kind` and `search` narrow it; a category is a server's, so with one given the plugins are left out. It fetches nothing and needs no permission prompt.
 
 `catalogue_add` is the owner's alone. **An agent never adds an MCP server or installs a plugin**: the
 tool is not in a workspace caller's list, and a workspace caller that calls it anyway is answered

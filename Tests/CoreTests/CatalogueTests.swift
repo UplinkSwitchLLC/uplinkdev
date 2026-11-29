@@ -235,6 +235,8 @@ struct CatalogueTests {
         #expect(await call(["id": .string("nothing-here")]).isError)
         #expect(await call(["id": .string("filesystem")]).isError)
         #expect(await call(["id": .string("filesystem"), "input": .array([.string("novalue")])]).isError)
+        let twice = await call(["id": .string("filesystem"), "input": .array([.string("folder=/a"), .string("folder=/b")])])
+        #expect(twice.isError && twice.text.contains("twice"))
 
         let listed = await CatalogueListTool().call(
             MCPRequest(id: .integer(2), method: CatalogueListTool.name, params: .object(["search": .string("deepwiki")])),

@@ -190,7 +190,9 @@ public struct CatalogueAddTool: BridgeToolHandling {
             guard let text = item.stringValue, let equals = text.firstIndex(of: "="), equals != text.startIndex else {
                 return .failure(CatalogueRefusal("Each input is written name=value."))
             }
-            values[String(text[..<equals])] = String(text[text.index(after: equals)...])
+            let name = String(text[..<equals]).trimmingCharacters(in: .whitespaces)
+            guard values[name] == nil else { return .failure(CatalogueRefusal("\(name) is given twice.")) }
+            values[name] = String(text[text.index(after: equals)...])
         }
         return .success(values)
     }
@@ -203,7 +205,12 @@ public struct CatalogueAddTool: BridgeToolHandling {
         }
         var workspace: WorkspaceID?
         if let named = request.stringParam("workspace") {
-            let everyone = (try? await store.workspaces()) ?? []
+            let everyone: [Workspace]
+            do {
+                everyone = try await store.workspaces()
+            } catch {
+                return .failure("UplinkDev could not read the workspaces: \(error.readableMessage)")
+            }
             guard case .found(let found) = BridgeWorkspaceLookup.find(named, among: everyone) else {
                 return .failure("No single workspace is called \(named).")
             }

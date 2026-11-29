@@ -128,7 +128,14 @@ final class MCPHubModel {
     func importCandidates(_ chosen: [MCPServerCandidate]) {
         do {
             let next = try MCPServerImport.importing(chosen, into: hub, secrets: .keychain())
-            change { $0 = next }
+            let added = next.servers.filter { hub.server(id: $0.id) == nil }
+            change { current in
+                for server in added {
+                    var named = server
+                    named.name = MCPServerImport.freeName(for: server.name, in: current)
+                    current.save(named)
+                }
+            }
         } catch {
             saveFailure = MCPHubWording.secretNotStored(chosen.first?.name ?? "")
         }
@@ -156,7 +163,7 @@ final class MCPHubModel {
         }
     }
 
-    private func change(_ edit: (inout MCPHub) -> Void) {
+    private func change(_ edit: @escaping @Sendable (inout MCPHub) -> Void) {
         guard isLoaded, let store else {
             saveFailure = MCPHubWording.notSaved
             return
@@ -167,7 +174,12 @@ final class MCPHubModel {
         hub = next
         Task {
             do {
-                try await next.save(to: store)
+                let raw = try await store.updateSetting(MCPHub.key) { raw in
+                    var current = MCPHub.decode(raw)
+                    edit(&current)
+                    return current.encoded()
+                }
+                hub = MCPHub.decode(raw)
                 saveFailure = nil
             } catch {
                 hub = previous
