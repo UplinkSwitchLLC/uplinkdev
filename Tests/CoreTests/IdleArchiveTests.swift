@@ -113,5 +113,18 @@ struct IdleArchiveWorktreeTests {
         #expect(!ran.isError)
         #expect(ran.text.contains("quiet"))
         #expect(!WorkspaceCleanupTool { nil }.roles.contains(.workspace))
+
+        let session = try await store.upsert(Session(workspaceID: quiet.id))
+        let agent = BridgeIdentity(sessionID: session.id, workspaceID: quiet.id, role: .workspace)
+        let dispatch = BridgeDispatch(store: store, identity: agent, toolbox: BridgeToolbox(handlers: [tool]))
+        let listed = await dispatch.respond(to: MCPRequest(id: .integer(4), method: "tools/list"))
+        let listing = listed?.line() ?? ""
+        #expect(!listing.contains(WorkspaceCleanupTool.name))
+        let called = await dispatch.respond(to: MCPRequest(
+            id: .integer(5), method: "tools/call",
+            params: .object(["name": .string(WorkspaceCleanupTool.name), "arguments": .object(["run": .bool(true)])])
+        ))
+        let answer = called?.line() ?? ""
+        #expect(answer.contains("has no tool called"))
     }
 }

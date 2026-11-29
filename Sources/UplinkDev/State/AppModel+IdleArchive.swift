@@ -41,7 +41,16 @@ extension AppModel {
                 refused.append("\(current.name): \(objection)")
                 continue
             }
-            switch await archive(current, deleteBranch: false, allowsConfirmation: false) {
+            let id = current.id
+            let stillIdle: @MainActor () -> String? = { [weak self] in
+                guard let self else { return "UplinkDev is closing." }
+                if self.workspacesOnScreen.contains(id) { return "it was opened" }
+                guard let live = self.workspaces.first(where: { $0.id == id }) else { return "it is gone" }
+                if self.isAgentMidTurn(live) { return "an agent started working in it" }
+                if live.lastActivityAt != current.lastActivityAt { return "it was used" }
+                return nil
+            }
+            switch await archive(current, deleteBranch: false, allowsConfirmation: false, lastObjection: ArchiveLastObjection(ask: stillIdle)) {
             case .archived, .requested:
                 archived.append(current.name)
                 Log.archive.info("idle archive took \(current.name, privacy: .public)")
@@ -53,4 +62,8 @@ extension AppModel {
         if let message = sweep.notice { notice = Notice(message: message, tone: .information) }
         return sweep
     }
+}
+
+struct ArchiveLastObjection {
+    let ask: @MainActor () -> String?
 }

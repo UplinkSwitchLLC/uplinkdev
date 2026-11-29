@@ -65,6 +65,7 @@ extension AppModel {
         deleteBranch: Bool? = nil,
         alwaysConfirm: Bool = false,
         allowsConfirmation: Bool = true,
+        lastObjection: ArchiveLastObjection? = nil,
         presentConfirmation: ((ArchiveConfirmationFlow.Update) -> Void)? = nil
     ) async -> WorkspaceArchiveOutcome {
         guard let manager, let repo = repo(for: workspace) else {
@@ -137,6 +138,7 @@ extension AppModel {
             measuredTip: report.branchTip,
             hazards: hazards,
             allowsConfirmation: allowsConfirmation,
+            lastObjection: lastObjection,
             presentConfirmation: presentConfirmation
         )
     }
@@ -289,6 +291,7 @@ extension AppModel {
         hazards: ArchiveHazards,
         alreadyStopped: [Subagent] = [],
         allowsConfirmation: Bool = true,
+        lastObjection: ArchiveLastObjection? = nil,
         presentConfirmation: ((ArchiveConfirmationFlow.Update) -> Void)?
     ) async -> WorkspaceArchiveOutcome {
         guard let manager else {
@@ -306,6 +309,7 @@ extension AppModel {
         )
         play(before.updates, present: presentConfirmation)
         if let refusal = before.refusal { return .refused(refusal) }
+        if let objection = lastObjection?.ask() { return .refused(objection) }
 
         guard hideFromSidebar(workspace.id) else {
             return .refused("This workspace is already being archived. Check workspace_list shortly.")
