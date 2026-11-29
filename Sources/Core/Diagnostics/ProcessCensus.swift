@@ -25,6 +25,21 @@ public enum ProcessCensus {
         return .success(WorkspacePorts.rows(sockets, attributor: attributor))
     }
 
+    @concurrent
+    public static func memory(
+        for workspaces: [Workspace], databasePath: String?, appPID: Int32 = getpid(),
+        topLimit: Int = MemorySnapshot.topLimit
+    ) async -> Result<MemorySnapshot, DiagnosticsTrouble> {
+        let sockets = (try? await ListeningSockets.scan().get()) ?? []
+        guard let attributor = await attributor(for: workspaces, databasePath: databasePath) else {
+            return .failure(.processesUnreadable)
+        }
+        return .success(MemorySnapshot.make(
+            attributor: attributor, appPID: appPID, host: HostMemory.read(), at: Date(), sockets: sockets,
+            topLimit: topLimit
+        ))
+    }
+
     static func terminalRoots(of workspaces: [Workspace], databasePath: String?) async -> [Int32: WorkspaceID] {
         guard let databasePath, !workspaces.isEmpty, let executable = Shell.which("tmux") else { return [:] }
         let command = TmuxCommand(

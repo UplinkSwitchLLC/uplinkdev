@@ -26,6 +26,7 @@ was drawn from, which is a page to open in a browser rather than to read here.
 `docs/IDLE-ARCHIVE.md` is archiving workspaces nobody has used, only when nothing would be lost.
 `docs/COMMAND-LINE.md` is the `uplinkdev` command, the bridge executable under another name, driving the app from a shell.
 `docs/REFERENCES.md` is the links on a workspace: issues, requests and Jira keys, and finding a workspace by one.
+`docs/DIAGNOSTICS.md` is listening ports and memory, each process traced to the workspace that started it.
 
 ## Three targets, and the line between them
 
@@ -314,6 +315,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     ComputerUse/    an agent seeing and acting in another app's window: the switch, the policy, the tools
     VisualCheck/    before and after pictures of a page or a window, their comparison, and the report for a description
     CommandLine/    the uplinkdev command: parsing, typed arguments, the session over the bridge socket, waiting, installing
+    Diagnostics/    this Mac's processes traced to workspaces: listening ports, memory, the host's totals
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,

@@ -37,6 +37,7 @@ and the main-actor models that watch it. Each has a document of its own.
 | Idle archive | `Workspace/IdleArchive*` | archiving active workspaces nobody has used for a chosen number of days, only when nothing would be lost, with a preview | `IDLE-ARCHIVE.md` |
 | GitLab | `Forge/GitLab*` | merge requests, pipelines and job logs through `glab`, beside GitHub and Bitbucket | `GITLAB.md` |
 | Computer use | `ComputerUse/` | an agent seeing and acting in another app's window, behind a switch per workspace that is off by default, an allow list and a kill switch | `COMPUTER-USE.md` |
+| Diagnostics | `Diagnostics/` | listening ports and the memory of every process of this user, each traced to the workspace that started it, for the inspector's Ports tab, the Resource Usage window, two bridge tools and two commands | `DIAGNOSTICS.md` |
 | Visual checks | `VisualCheck/` | before and after pictures of a page or a window, their comparison, and the report for a description | `VISUAL-CHECKS.md` |
 
 Three rules hold across all of them.

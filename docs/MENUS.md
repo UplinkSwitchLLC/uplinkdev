@@ -92,6 +92,7 @@ contribute for free.
 | Next Unread | `⇧⌘U` | something is unread |
 | Go to Home | `⇧⌘H` | not already on Home |
 | Fleet | `⌥⌘L` | always; opens the Fleet window with the overnight queue and the morning briefing |
+| Resource Usage | `⌥⌘U` | always; opens the Resource Usage window, memory by workspace with each one's processes and ports |
 | Zoom In / Zoom Out / Actual Size | `⌘+` `⌘-` `⌘0` | the focused text can zoom |
 | Enter Full Screen | `⌃⌘F` | AppKit |
 

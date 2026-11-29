@@ -35,6 +35,7 @@ public struct UplinkCommandVerb: Sendable, Hashable {
         UplinkCommandVerb(["cleanup"], tool: "workspace_cleanup", summary: "what the idle archive would archive now (--days, --run)"),
         UplinkCommandVerb(["merge"], tool: "workspace_merge", positional: ["workspace"], summary: "merge a workspace's pull or merge request"),
         UplinkCommandVerb(["ports"], tool: "workspace_ports", positional: ["workspace"], summary: "the ports listening in a workspace, or on this Mac (--all)"),
+        UplinkCommandVerb(["diagnostics", "memory"], tool: "diagnostics_memory", summary: "which workspace uses the memory (--top)"),
         UplinkCommandVerb(["queue", "list"], tool: "queue_list", summary: "the overnight queue"),
         UplinkCommandVerb(["queue", "add"], tool: "queue_add", positional: ["prompt"], summary: "add a task to the overnight queue (--project, --verify <command>)"),
         UplinkCommandVerb(["queue", "cancel"], tool: "queue_cancel", positional: ["task"], summary: "cancel a queued task"),

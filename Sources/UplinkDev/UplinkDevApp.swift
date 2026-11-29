@@ -41,6 +41,7 @@ struct UplinkDevApp: App {
         if LauncherProbe.isRequested { LauncherProbe.runAndExit() }
         if ComputerUseProbe.isRequested { ComputerUseProbe.runAndExit() }
         if VisualCheckProbe.isRequested { VisualCheckProbe.runAndExit() }
+        if DiagnosticsProbe.isRequested { DiagnosticsProbe.runAndExit() }
         #endif
         if BrowserViewportDemo.isRequested { BrowserViewportDemo.schedule() }
         CrashReportingService.shared.start()
@@ -156,5 +157,7 @@ struct UplinkDevApp: App {
         SpendScreenWindow(model: model)
 
         FleetWindow(model: model)
+
+        ResourceUsageWindow(model: model)
     }
 }

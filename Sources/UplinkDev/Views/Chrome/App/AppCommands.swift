@@ -291,6 +291,10 @@ struct AppCommands: Commands {
             MenuCommand(.fleet) {
                 openWindow(id: FleetWindow.id)
             }
+
+            MenuCommand(.resourceUsage) {
+                openWindow(id: ResourceUsageWindow.id)
+            }
         }
 
         CommandGroup(after: .sidebar) {

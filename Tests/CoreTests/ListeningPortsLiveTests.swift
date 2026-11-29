@@ -43,5 +43,11 @@ struct ListeningPortsLiveTests {
         #expect(own.confidence == .workingDirectory)
         #expect(own.browserAddress == "http://localhost:\(port)")
 
+        let memory = try await ProcessCensus.memory(for: [workspace], databasePath: nil, appPID: 1, topLimit: 50).get()
+        let traced = try #require(memory.workspaces.first { $0.workspaceID == workspace.id })
+        #expect(traced.footprint > 0)
+        let process = try #require(traced.processes.first { $0.pid == getpid() })
+        #expect(process.ports.contains(port))
+        #expect(memory.host.total > memory.host.free)
     }
 }

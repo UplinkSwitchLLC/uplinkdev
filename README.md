@@ -81,6 +81,10 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
   Mac only. UplinkDev menu, Install Command Line Tool.
 - **Idle workspaces archive themselves.** Off by default: after a chosen number of days unused, a
   workspace whose worktree is clean and pushed is archived, branch kept, restorable.
+- **Ports and memory by workspace.** The inspector's Ports tab lists what a workspace's dev servers
+  are listening on, with an open action into a browser pane, and View, Resource Usage shows which
+  workspace is using the memory. Agents and the command line read both (`uplinkdev ports`,
+  `uplinkdev diagnostics memory`).
 - **GitHub, GitLab and Bitbucket.** Requests, checks and job logs through `gh`, `glab` and `bkt`.
 - **Links on a workspace.** Issues, pull and merge requests, Jira and Linear keys, and the key in
   the branch name, opened from the workspace; paste a link or a key into Quick Search to find it again.
@@ -159,6 +163,7 @@ Working with several agents:
 - [docs/SIDE-CONVERSATIONS.md](docs/SIDE-CONVERSATIONS.md): side conversations
 - [docs/COMPUTER-USE.md](docs/COMPUTER-USE.md), [docs/VISUAL-CHECKS.md](docs/VISUAL-CHECKS.md): computer use and before and after pictures
 - [docs/GITLAB.md](docs/GITLAB.md), [docs/BITBUCKET.md](docs/BITBUCKET.md): the forges beside GitHub
+- [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md): listening ports and memory, traced to the workspace that started them
 
 The window:
 

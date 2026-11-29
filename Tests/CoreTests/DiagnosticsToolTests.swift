@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Core
 
-@Suite("workspace_ports", .tags(.persistence, .security), .scratchDirectory)
+@Suite("workspace_ports and diagnostics_memory", .tags(.persistence, .security), .scratchDirectory)
 struct DiagnosticsToolTests {
     struct World {
         let store: Store
@@ -93,12 +93,52 @@ struct DiagnosticsToolTests {
         #expect(result.text == DiagnosticsTrouble.listenersTimedOut.sentence)
     }
 
+    static func snapshot() -> MemorySnapshot {
+        MemorySnapshot(
+            app: MemoryProcess(pid: 1, name: "UplinkDev", footprint: 10), workspaces: [], unattributedAgents: [],
+            unattributedAgentCount: 0, host: HostMemory(total: 100, free: 50, pressure: .normal), collectedAt: Date()
+        )
+    }
+
+    @Test("diagnostics_memory is the owner's alone")
+    func memoryIsOwnerOnly() async throws {
+        let world = try await world()
+        let tool = DiagnosticsMemoryTool { _, _, _ in .success(Self.snapshot()) }
+        #expect(tool.roles == [.owner])
+        #expect(BridgeToolbox.standard.handler(named: DiagnosticsMemoryTool.name, for: .workspace) == nil)
+        #expect(BridgeToolbox.standard.handler(named: WorkspacePortsTool.name, for: .workspace) != nil)
+        let refused = await call(tool, [:], as: world.caller, store: world.store)
+        #expect(refused.isError)
+        let answered = await call(tool, [:], as: .owner, store: world.store)
+        #expect(!answered.isError)
+        #expect(answered.text.contains("UplinkDev"))
+        #expect(answered.text.contains(BridgeUntrustedText.opening))
+    }
+
+    @Test("top is a whole number in range and reaches the sampler")
+    func memoryTop() async throws {
+        let world = try await world()
+        let asked = Box(0)
+        let tool = DiagnosticsMemoryTool { _, _, top in
+            asked.value = top
+            return .success(Self.snapshot())
+        }
+        _ = await call(tool, ["top": .integer(3)], as: .owner, store: world.store)
+        #expect(asked.value == 3)
+        #expect(await call(tool, ["top": .integer(0)], as: .owner, store: world.store).isError)
+        #expect(await call(tool, ["top": .integer(51)], as: .owner, store: world.store).isError)
+        #expect(await call(tool, ["top": .string("x")], as: .owner, store: world.store).isError)
+    }
+
     @Test("the command line verbs name the tools")
     func verbs() throws {
         let ports = try UplinkCommandParser.parse(["ports", "tidy-fjord"]).get()
         #expect(ports.command == .call(tool: "workspace_ports", tokens: ["tidy-fjord"], positional: ["workspace"]))
         let all = try UplinkCommandParser.parse(["ports", "--all"]).get()
         #expect(all.command == .call(tool: "workspace_ports", tokens: ["--all"], positional: ["workspace"]))
+        let memory = try UplinkCommandParser.parse(["--json", "diagnostics", "memory"]).get()
+        #expect(memory.json)
+        #expect(memory.command == .call(tool: "diagnostics_memory", tokens: [], positional: []))
         let schema = WorkspacePortsTool().tool.inputSchema
         let built = try UplinkCommandArguments.build(tool: "workspace_ports", tokens: ["--all"], positional: ["workspace"], schema: schema).get()
         #expect(built["all"]?.boolValue == true)
