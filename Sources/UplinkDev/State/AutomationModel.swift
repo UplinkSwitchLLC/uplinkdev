@@ -73,38 +73,46 @@ final class AutomationModel {
 
     func save(_ draft: AutomationDraft) async -> String? {
         guard let store else { return AutomationKeeper.notReady }
-        let original = draft.id.flatMap { id in automations.first { $0.id == id } }
-        let made: Automation
-        switch draft.automation(replacing: original, now: Date()) {
-        case .failure(let refusal): return refusal.sentence
-        case .success(let built): made = built
-        }
+        let now = Date()
         do {
-            try await AutomationStore.change(in: store) { list in
-                if let index = list.firstIndex(where: { $0.id == made.id }) {
-                    list[index] = made
-                } else {
-                    list.append(made)
+            let saved = try await AutomationStore.change(in: store) { list -> Result<Automation, AutomationRefusal> in
+                let index = draft.id.flatMap { id in list.firstIndex { $0.id == id } }
+                if draft.id != nil, index == nil {
+                    return .failure(AutomationRefusal("This automation was deleted while it was open. Close the editor."))
                 }
+                let made = draft.automation(replacing: index.map { list[$0] }, now: now)
+                if case .success(let automation) = made {
+                    if let index { list[index] = automation } else { list.append(automation) }
+                }
+                return made
             }
+            await refresh()
+            if case .failure(let refusal) = saved { return refusal.sentence }
+            return nil
         } catch {
             return error.readableMessage
         }
-        await refresh()
-        return nil
     }
 
     func setEnabled(_ id: AutomationID, _ enabled: Bool) {
-        guard var draft = automations.first(where: { $0.id == id }).map(AutomationDraft.init) else { return }
-        draft.enabled = enabled
-        Task { _ = await save(draft) }
+        guard let store else { return }
+        let now = Date()
+        Task {
+            _ = try? await AutomationStore.change(in: store) { list in
+                guard let index = list.firstIndex(where: { $0.id == id }), list[index].enabled != enabled else { return }
+                list[index].enabled = enabled
+                if enabled { list[index].reschedule(after: now) }
+            }
+            await refresh()
+        }
     }
 
     func delete(_ id: AutomationID) {
         guard let store else { return }
         Task {
-            _ = try? await AutomationStore.change(in: store) { list in list.removeAll { $0.id == id } }
-            await AutomationRunLog.forget(id, in: store)
+            if (try? await AutomationStore.change(in: store) { list in list.removeAll { $0.id == id } }) != nil {
+                await AutomationRunLog.forget(id, in: store)
+            }
             await refresh()
         }
     }

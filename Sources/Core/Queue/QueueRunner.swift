@@ -29,6 +29,7 @@ public actor QueueRunner {
     var lastHalt: QueueHalt?
     var followUp: Task<Void, Never>?
     private var isLoaded = false
+    private var loading: Task<Void, Never>?
     private var recovered = false
     private var advancing = false
     private var again = false
@@ -82,9 +83,20 @@ public actor QueueRunner {
 
     func load() async {
         guard !isLoaded else { return }
+        if let loading {
+            await loading.value
+            return
+        }
+        let reading = Task { await self.readStored() }
+        loading = reading
+        await reading.value
+    }
+
+    private func readStored() async {
+        let stored = await QueueStore.load(from: store)
+        results = await QueueStore.results(for: stored, from: store)
+        queue = stored
         isLoaded = true
-        queue = await QueueStore.load(from: store)
-        results = await QueueStore.results(for: queue, from: store)
     }
 
     public func add(_ task: QueuedTask) async -> Result<QueuedTask, TaskQueueRefusal> {

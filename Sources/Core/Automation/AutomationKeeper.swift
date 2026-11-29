@@ -41,19 +41,21 @@ public actor AutomationKeeper {
         guard !automations.isEmpty else { return [] }
         let projects = (try? await store.repos()) ?? []
         let verdicts = AutomationScheduler.decide(automations, now: now, lastWake: lastWake, projects: projects)
-        let applied = await AutomationStore.advance(verdicts, in: store)
         var runs: [AutomationRun] = []
-        for verdict in verdicts where applied.contains(verdict.before.id) {
+        for verdict in verdicts {
+            guard await AutomationStore.advance([verdict], in: store).contains(verdict.before.id) else { continue }
+            let run: AutomationRun
             switch verdict.decision {
             case .notDue, .held:
                 continue
             case let .skip(occurrence, skip):
-                runs.append(AutomationRun(automationID: verdict.before.id, occurrence: occurrence, decidedAt: now, outcome: .skipped(skip)))
+                run = AutomationRun(automationID: verdict.before.id, occurrence: occurrence, decidedAt: now, outcome: .skipped(skip))
             case .run(let occurrence):
-                runs.append(await start(verdict.before, occurrence: occurrence, at: now))
+                run = await start(verdict.before, occurrence: occurrence, at: now)
             }
+            await AutomationRunLog.append([run], to: store)
+            runs.append(run)
         }
-        await AutomationRunLog.append(runs, to: store)
         return runs
     }
 

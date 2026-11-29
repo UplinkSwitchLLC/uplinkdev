@@ -64,6 +64,20 @@ struct AutomationKeeperTests {
         #expect(await AutomationRunLog.runs(of: automation.id, from: rig.store).count == 1)
     }
 
+    @Test("a task added while the queue is still loading is kept beside the stored ones")
+    func addDuringLoad() async throws {
+        let rig = try await QueueRig.make("auto-load-race")
+        let stored = QueuedTask(projectID: rig.repo.id, prompt: "Stored before launch")
+        try await QueueStore.save(TaskQueue(tasks: [stored], settings: QueueSettings(window: Self.closedWindow(at: rig.clock.now))), to: rig.store)
+        let runner = rig.restarted().runner
+        let added = QueuedTask(projectID: rig.repo.id, prompt: "Added by an automation")
+        async let first = runner.snapshot()
+        async let second = runner.add(added)
+        _ = await (first, second)
+        let ids = Set(await runner.snapshot().queue.tasks.map(\.id))
+        #expect(ids == [stored.id, added.id])
+    }
+
     @Test("a missed run is recorded without touching the queue")
     func missed() async throws {
         let (rig, keeper) = try await Self.rig("auto-missed")
@@ -158,6 +172,12 @@ struct AutomationKeeperTests {
             facts: QueueFacts(now: now, calendar: calendar)
         )
         #expect(plan.start == [scheduled.id])
+        #expect(QueuePlanner.isWorking(
+            TaskQueue(tasks: [scheduled], settings: QueueSettings(window: window)), results: [:], facts: QueueFacts(now: now, calendar: calendar)
+        ))
+        #expect(!QueuePlanner.isWorking(
+            TaskQueue(tasks: [plain], settings: QueueSettings(window: window)), results: [:], facts: QueueFacts(now: now, calendar: calendar)
+        ))
         let broken = QueuePlanner.plan(
             TaskQueue(tasks: [scheduled], settings: QueueSettings(window: window, spendCeiling: 1)),
             results: [QueuedTaskID("old"): {

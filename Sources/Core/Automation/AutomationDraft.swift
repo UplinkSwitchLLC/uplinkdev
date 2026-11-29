@@ -116,7 +116,7 @@ public struct AutomationDraft: Sendable, Equatable {
         made.name = name
         made.projectID = projectID
         made.prompt = prompt
-        made.launch = preset.map { QueuedLaunch(preset: $0) } ?? QueuedLaunch(
+        made.launch = preset != nil && preset == original?.launch.preset ? made.launch : preset.map { QueuedLaunch(preset: $0) } ?? QueuedLaunch(
             agent: agent, model: clean(model), effort: original?.launch.effort,
             permissionMode: original?.launch.permissionMode
         )

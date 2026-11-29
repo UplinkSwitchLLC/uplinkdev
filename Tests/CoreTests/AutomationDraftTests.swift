@@ -65,6 +65,11 @@ struct AutomationDraftTests {
         #expect(try draft.automation(replacing: nil, now: Self.now).get().launch == QueuedLaunch(preset: "Fast"))
         draft.preset = ""
         #expect(try draft.automation(replacing: nil, now: Self.now).get().launch == QueuedLaunch(agent: .codex, model: "gpt-5.5"))
+        var explicit = try draft.automation(replacing: nil, now: Self.now).get()
+        explicit.launch = QueuedLaunch(preset: "Fast", permissionMode: .plan)
+        var renamed = AutomationDraft(explicit)
+        renamed.name = "Renamed"
+        #expect(try renamed.automation(replacing: explicit, now: Self.now).get().launch == explicit.launch)
         draft.name = "  "
         #expect((try? draft.automation(replacing: nil, now: Self.now).get()) == nil)
     }

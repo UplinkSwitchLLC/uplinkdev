@@ -9,7 +9,7 @@ enum AutomationToolSupport {
     static func reachable(
         _ request: MCPRequest, as identity: BridgeIdentity, store: Store
     ) async throws -> Result<[Repo], BridgeProfileTrouble> {
-        switch try await BridgeProfileReach.choice(request, allowsEvery: true, for: .talk, as: identity, store: store) {
+        switch try await BridgeProfileReach.choice(request, allowsEvery: true, for: .read, as: identity, store: store) {
         case .failure(let trouble): return .failure(trouble)
         case .success(let choice):
             let reached = choice.profiles

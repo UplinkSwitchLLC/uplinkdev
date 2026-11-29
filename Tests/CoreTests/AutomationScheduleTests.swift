@@ -101,7 +101,7 @@ struct AutomationScheduleTests {
         ])
     }
 
-    @Test("when both day fields are restricted either one matching counts, and a starred field does not restrict")
+    @Test("when both day fields are restricted either one matching counts, and otherwise both must match")
     func cronDays() throws {
         let start = try Self.at("2026-11-01T00:00:00Z")
         let either = try Self.schedule("0 9 10 * 5")
@@ -111,7 +111,10 @@ struct AutomationScheduleTests {
         #expect(try Self.schedule("0 9 10 * *").next(after: start, in: Self.utc) == (try Self.at("2026-11-10T09:00:00Z")))
         #expect(try Self.schedule("0 9 * * 5").next(after: start, in: Self.utc) == (try Self.at("2026-11-06T09:00:00Z")))
         #expect(try Self.schedule("0 9 */2 * 2").upcoming(2, after: start, in: Self.utc) == [
-            try Self.at("2026-11-03T09:00:00Z"), try Self.at("2026-11-10T09:00:00Z"),
+            try Self.at("2026-11-03T09:00:00Z"), try Self.at("2026-11-17T09:00:00Z"),
+        ])
+        #expect(try Self.schedule("0 9 */2 * *").upcoming(2, after: start, in: Self.utc) == [
+            try Self.at("2026-11-01T09:00:00Z"), try Self.at("2026-11-03T09:00:00Z"),
         ])
         #expect(try Self.schedule("0 0 * * 7").next(after: start, in: Self.utc) == (try Self.at("2026-11-08T00:00:00Z")))
         #expect(try Self.schedule("0 0 31 2 *").next(after: start, in: Self.utc) == nil)

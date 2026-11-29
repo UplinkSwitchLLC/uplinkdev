@@ -61,6 +61,7 @@ public enum BridgeToolApproval {
     public static let crossingTools = [
         "project_list", "workspace_list", "workspace_say", "chat_list", "chat_read", "workspace_diff", ProfileListTool.name,
         ReferenceListTool.name, ReferenceFindTool.name,
+        AutomationListTool.name, AutomationRunsTool.name,
     ]
 
     public static var claudeCrossingPermissions: [String: [String]] {

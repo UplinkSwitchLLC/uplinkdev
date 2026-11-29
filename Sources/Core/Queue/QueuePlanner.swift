@@ -177,6 +177,10 @@ public enum QueuePlanner {
     public static func isWorking(_ queue: TaskQueue, results: [QueuedTaskID: QueuedTaskResult], facts: QueueFacts) -> Bool {
         if queue.tasks.contains(where: { $0.state.isLive }) { return true }
         guard queue.tasks.contains(where: { !$0.state.isFinished }) else { return false }
-        return halt(queue, results: results, spent: spent(results, since: queue.settings.countingSince), facts: facts) == nil
+        switch halt(queue, results: results, spent: spent(results, since: queue.settings.countingSince), facts: facts) {
+        case nil: return true
+        case .outsideWindow: return queue.tasks.contains { $0.automation != nil && !$0.state.isFinished }
+        default: return false
+        }
     }
 }

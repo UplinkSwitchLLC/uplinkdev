@@ -2,8 +2,8 @@
 
 An automation runs an agent on a schedule across the owner's projects without anybody starting it:
 a nightly dependency bump, a morning triage, a weekly audit. It is a schedule that adds a task to the
-overnight queue (`docs/QUEUE.md`), so every run gets the queue's limits, verification command, retries,
-review and morning briefing. There is no second runner. The idea was inspired by other tools.
+overnight queue (`docs/QUEUE.md`), so every run gets the queue's limits, verification command and
+morning briefing (retries and review are not set by an automation yet, see below). There is no second runner. The idea was inspired by other tools.
 
 ## Design note
 
@@ -46,7 +46,8 @@ most a week), when it was made, its next run and its last run.
 
 Cron fields take `*`, numbers, lists (`1,15`), ranges (`1-5`) and steps (`*/15`, `10-20/5`, `5/10`). Day
 of week runs 0 to 7, with both 0 and 7 meaning Sunday. When both day fields are restricted, a day
-matching either one counts, the classic cron rule; a field starting with `*` does not restrict. Names
+matching either one counts, the classic cron rule. Otherwise, as in classic cron, a day field starting
+with `*` (`*` or `*/2`) switches the rule to both fields having to match. Names
 of days and months are not read in cron fields. A schedule that cannot be read is refused with a
 sentence naming the field and why.
 
@@ -90,7 +91,8 @@ Retries are 0 and there is no review pass: an automation has no fields for them 
 ## Run now
 
 From the settings page, `automation_run_now` or `uplinkdev auto run`. It ignores the schedule, leaves
-the next run where it is, and still goes through the queue.
+the next run where it is, and still goes through the queue. It works on a switched off automation too,
+since the owner asked for that one run; a project that is gone records a skipped run and refuses.
 
 ## Bridge tools
 

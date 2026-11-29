@@ -26,12 +26,8 @@ public struct AutomationTimes: Sendable, Hashable {
 
     public func matches(day: Int, month: Int, weekday: Int) -> Bool {
         guard months.contains(month) else { return false }
-        switch (restrictsDayOfMonth, restrictsDayOfWeek) {
-        case (true, true): return daysOfMonth.contains(day) || daysOfWeek.contains(weekday)
-        case (true, false): return daysOfMonth.contains(day)
-        case (false, true): return daysOfWeek.contains(weekday)
-        case (false, false): return true
-        }
+        if restrictsDayOfMonth, restrictsDayOfWeek { return daysOfMonth.contains(day) || daysOfWeek.contains(weekday) }
+        return daysOfMonth.contains(day) && daysOfWeek.contains(weekday)
     }
 
     public func next(after date: Date, in zone: TimeZone) -> Date? {

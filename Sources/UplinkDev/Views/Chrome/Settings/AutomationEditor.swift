@@ -58,8 +58,8 @@ struct AutomationEditor: View {
                 previewRows
                 TextField("Verify with", text: $draft.verifyCommand, prompt: Text("make test"))
                 Toggle("Open a draft pull or merge request when green", isOn: $draft.opensPullRequest)
-                Stepper(value: $draft.graceMinutes, in: Automation.graceRange, step: 60) {
-                    LabeledContent("Grace", value: Counted.of(draft.graceMinutes / 60, "hour") + " late at most")
+                Stepper(value: $draft.graceMinutes, in: Automation.graceRange, step: 30) {
+                    LabeledContent("Grace", value: Counted.of(draft.graceMinutes, "minute") + " late at most")
                 }
                 Toggle("Enabled", isOn: $draft.enabled)
             }
