@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ask",
+    "prompt": "In shop/pricing.py, what does parse_price return for the input \"  $3.50 \"? Read the file, then answer with just the number.",
+    "check": "answer_contains:3.5"
+  },
+  {
+    "id": "edit",
+    "prompt": "Add a function apply_discount(amount, percent) to shop/pricing.py that returns amount reduced by percent per cent, rounded to two places. Give Cart.total in shop/cart.py an optional discount_percent argument (default 0) that applies it. Add one test for it in tests/test_shop.py, then run python3 -m unittest and make sure it passes. Reply with one line when done.",
+    "check": "tests_pass+grep:shop/pricing.py:def apply_discount"
+  },
+  {
+    "id": "refactor",
+    "prompt": "Rename the function fmt_money to format_money everywhere in this repository: its definition and every caller, tests included. Then run python3 -m unittest and make sure it passes. Reply with one line when done.",
+    "check": "tests_pass+nogrep:fmt_money"
+  },
+  {
+    "id": "fanout",
+    "prompt": "Three independent jobs; do them in parallel where you can. Add a one-sentence module docstring at the top of shop/pricing.py, of shop/cart.py and of shop/receipt.py, each describing that module. Then run python3 -m unittest once. Reply with one line when done.",
+    "check": "tests_pass+docstrings"
+  }
+]
