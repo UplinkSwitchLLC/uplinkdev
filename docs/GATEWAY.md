@@ -96,7 +96,10 @@ and optionally a reasoning effort, which then replaces whatever the client asked
 - **Failover.** A `429`, a `408`, any `5xx` or a provider that cannot be reached moves the request
   to the next route. A refusal that is the request's own fault (`400`, `401`, `403`, `404`) is
   returned as it is. Failover only ever happens before the first byte has gone to the client: a
-  stream that breaks half way ends there, and is never replayed elsewhere.
+  stream that breaks half way ends there, and is never replayed elsewhere. A provider that says it
+  is out of credit (`402`, `insufficient_quota`) moves on too, and a route that is rate limited, out
+  of credit or failing repeatedly is tried after the healthy ones until its cool-down ends
+  (`docs/MODEL-ADAPTATION.md`, Routing by what works).
 - **Sticky.** With "Keep a conversation on the provider that answered it" on, the gateway hashes
   the workspace, the alias, the system prompt and the first user message, and remembers which
   route answered. Later turns of that conversation try that route first, so the provider's prompt
@@ -141,6 +144,10 @@ What is carried across, for requests, answers and streams alike:
   total includes the cached tokens and Anthropic's does not; `GatewayUsage` holds them apart.
 - **Codex's free-form tools.** A Responses `custom` tool such as `apply_patch` is a function tool
   with one `input` string on the other side, and comes back as a `custom_tool_call`.
+
+Answers are repaired where a model got the format wrong (broken tool call arguments, tool calls
+written as text, missing ids, a stream with no finish), each repair named in the notes;
+`docs/MODEL-ADAPTATION.md` has the list and where they run.
 
 **Nothing is added, cut or summarised.** The gateway never inserts a system prompt and never
 shortens a conversation. What one protocol cannot say in another (a provider-hosted tool, a
@@ -210,6 +217,7 @@ that says the client went away. `docs/PERFORMANCE.md` has the measurements.
 | --- | --- |
 | `gateway.configuration` | providers, aliases, port, budgets, inspector switches, as JSON |
 | `gateway.spend` | dollars spent per day and workspace |
+| `gateway.routeHealth` | per route answers, failures by kind, time to first byte, cool-downs and learned repairs, written at most every five seconds (`docs/MODEL-ADAPTATION.md`) |
 
 The gateway adds no table and no migration, on purpose: this is a fork, and a migration of its own
 would take the number upstream's next migration is going to use.

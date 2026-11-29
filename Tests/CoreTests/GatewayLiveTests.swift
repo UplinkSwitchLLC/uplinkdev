@@ -94,6 +94,92 @@ struct GatewayLiveTests {
         #expect(reply.json?["stop_reason"]?.string == "tool_use")
     }
 
+    @Test("two parallel calls with a nested argument come back clean through the repair layer, and the turn with their results completes")
+    func repairedToolTurn() async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let tools = """
+            [{"name":"read_file","description":"Read a file from disk","input_schema":{"type":"object",\
+            "properties":{"path":{"type":"string"}},"required":["path"]}},\
+            {"name":"write_note","description":"Write a note with metadata","input_schema":{"type":"object",\
+            "properties":{"path":{"type":"string"},"meta":{"type":"object","properties":{"tags":{"type":"array",\
+            "items":{"type":"string"}},"priority":{"type":"integer"},"draft":{"type":"boolean"}},\
+            "required":["tags","priority","draft"]}},"required":["path","meta"]}}]
+            """
+        let ask = "Do both at once, in parallel, with the tools: read the file a.txt, and write a note at notes/todo.md "
+            + "with the tags x and y, priority 2 and draft false. Call both tools now."
+        let first = """
+            {"model":"live","max_tokens":1500,"stream":true,"tools":\(tools),\
+            "messages":[{"role":"user","content":"\(ask)"}]}
+            """
+        let reply = try await GatewayTestClient.send(
+            live.service, "POST", "/v1/messages", token: live.token, body: first, headers: ["anthropic-version": "2023-06-01"]
+        )
+        #expect(reply.status == 200, "\(reply.text.prefix(400))")
+        var decoder = AnthropicMessagesCodec.makeStreamDecoder()
+        var assembler = GatewayResponseAssembler(origin: .anthropicMessages)
+        for event in reply.events {
+            for decoded in decoder.decode(event) { assembler.add(decoded) }
+        }
+        let answer = assembler.response()
+        let calls = answer.parts.compactMap { part -> (id: String, name: String, arguments: String)? in
+            if case .toolCall(let id, let name, let arguments, _, _) = part { return (id, name, arguments) }
+            return nil
+        }
+        let notes = await live.service.telemetry.records(for: live.workspace).flatMap(\.notes)
+        #expect(Set(calls.map(\.name)) == ["read_file", "write_note"], "\(reply.text.suffix(900)) notes: \(notes)")
+        #expect(Set(calls.map(\.id)).count == calls.count && calls.allSatisfy { !$0.id.isEmpty })
+        #expect(calls.allSatisfy { GatewayJSON.parse($0.arguments)?.members != nil }, "notes: \(notes)")
+        #expect(answer.stop == .toolUse)
+        #expect(!notes.contains { $0.contains("not valid JSON") }, "notes: \(notes)")
+
+        let uses = calls.map { call in
+            GatewayJSON.fields([
+                "type": .string("tool_use"), "id": .string(call.id), "name": .string(call.name),
+                "input": GatewayJSON.parse(call.arguments) ?? .object([]),
+            ])
+        }
+        let results = calls.enumerated().map { index, call in
+            GatewayJSON.fields([
+                "type": .string("tool_result"), "tool_use_id": .string(call.id),
+                "content": .string(call.name == "read_file" ? "The file says: the password is heliotrope." : "written"),
+                "cache_control": index == calls.count - 1 ? .fields(["type": .string("ephemeral")]) : nil,
+            ])
+        }
+        let second = GatewayJSON.fields([
+            "model": .string("live"), "max_tokens": .integer(1500),
+            "tools": GatewayJSON.parse(tools),
+            "messages": .array([
+                .fields(["role": .string("user"), "content": .string(ask)]),
+                .fields(["role": .string("assistant"), "content": .array(uses)]),
+                .fields(["role": .string("user"), "content": .array(results + [
+                    .fields(["type": .string("text"), "text": .string("What password did the file name? Answer in one word.")]),
+                ])]),
+            ]),
+        ]).text
+        let done = try await GatewayTestClient.send(
+            live.service, "POST", "/v1/messages", token: live.token, body: second, headers: ["anthropic-version": "2023-06-01"]
+        )
+        #expect(done.status == 200, "\(done.text.prefix(400))")
+        let text = done.json?["content"]?.items?.compactMap { $0["text"]?.string }.joined() ?? ""
+        #expect(text.lowercased().contains("heliotrope"), "\(done.text.prefix(800))")
+        let sent = try await lastRecord(live)
+        #expect(sent.usage.inputTokens > 0)
+    }
+
+    @Test("a streamed Chat client that did not ask for usage still has its tokens counted")
+    func sameWireStreamUsage() async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let body = #"{"model":"live","stream":true,"max_tokens":2000,"messages":[{"role":"user","content":"Reply with the single word pong."}]}"#
+        let reply = try await GatewayTestClient.send(live.service, "POST", "/v1/chat/completions", token: live.token, body: body)
+        #expect(reply.status == 200, "\(reply.text.prefix(400))")
+        #expect(reply.events.last?.data == "[DONE]")
+        let record = try await lastRecord(live)
+        #expect(record.usage.output > 0, "notes: \(record.notes)")
+        #expect(record.notes.contains("added stream_options.include_usage, without which the provider reports no usage for a stream"))
+    }
+
     @Test("a Responses client streams from a Chat Completions provider")
     func responsesClient() async throws {
         let live = try await live()
