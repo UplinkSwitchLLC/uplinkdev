@@ -99,7 +99,8 @@ protocol:
 2. **Other token-limit parameter** (Chat Completions only). The same at the working limit under the
    other name, to learn whether both are accepted.
 3. **Forced tool call.** One tool, `tool_choice` required: did the call come in the tool field, as
-   text, or not at all.
+   text, or not at all. A call written as text marks the route in `GatewayRouteHealth`, so its
+   answers are repaired from then on (Repairs, below).
 4. **Parallel tool calls.** Two cities, `parallel_tool_calls` true: one call or two.
 5. **Usage in a stream.** A stream at the working limit: was usage reported.
 6. **Reasoning parameter.** Effort `low`: was the parameter accepted, and did the model reason.

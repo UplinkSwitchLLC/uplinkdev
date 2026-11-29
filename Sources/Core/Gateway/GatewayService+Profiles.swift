@@ -42,9 +42,13 @@ extension GatewayService {
     public func probe(_ provider: GatewayProvider, model: String) async -> GatewayProbeReport {
         let key = GatewayProfileKey(provider: provider.id, model: model)
         profiles.edit(key) { GatewayModelCatalogue.fillFromTables(&$0, at: now()) }
-        return await GatewayModelProbe(
+        let report = await GatewayModelProbe(
             provider: provider, model: model, apiKey: apiKey(for: provider), upstream: upstream, book: profiles, now: now
         ).run()
+        if let calls = profiles.profile(key)?.toolCalls, calls.source == .probed, calls.value == .text {
+            _ = await routeHealth.markWritesToolCallsAsText(key.label)
+        }
+        return report
     }
 
     func probeOnFirstUse(_ target: GatewayResolvedTarget) {

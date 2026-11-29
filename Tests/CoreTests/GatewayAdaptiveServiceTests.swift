@@ -248,6 +248,28 @@ struct GatewayAdaptiveServiceTests {
         #expect(launch?.definition?.maxOutputTokens == 8_000)
     }
 
+    @Test("a probe that finds tool calls written as text marks the route, so its answers are repaired")
+    func probeMarksTextToolCalls() async throws {
+        let rig = try await rig { request, _ in
+            let body = GatewayJSON.parse(request.body) ?? .null
+            if body["stream"]?.bool == true {
+                return .events([
+                    ServerSentEvent(data: #"{"id":"s","object":"chat.completion.chunk","model":"m","choices":[{"index":0,"delta":{"content":"ok"}}]}"#),
+                    ServerSentEvent(data: "[DONE]"),
+                ])
+            }
+            if body["tools"] != nil {
+                return .json(200, #"{"id":"t","object":"chat.completion","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"get_weather({\"city\":\"Paris\"})"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":9}}"#)
+            }
+            return .json(200, Self.ok)
+        }
+        defer { rig.stop() }
+        #expect(await rig.service.routeHealth.writesToolCallsAsText("lab/m") == false)
+        _ = await rig.service.probe(rig.provider, model: "m")
+        #expect(rig.profile?.toolCalls?.value == .text)
+        #expect(await rig.service.routeHealth.writesToolCallsAsText("lab/m"))
+    }
+
     @Test("the probe battery learns the minimum budget, the tool field, parallel calls, stream usage and the reasoning parameter")
     func probeBattery() async throws {
         let rig = try await rig { request, _ in
