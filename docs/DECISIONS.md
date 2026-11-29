@@ -99,7 +99,8 @@ expiry that cannot be delivered leaves the decision expired rather than reopenin
 | Caller | Lists and answers |
 | --- | --- |
 | The owner's own client, the command line, an Ask chat | Every open decision in the caller's profile (`BridgeProfileScope`) |
-| A workspace | The decisions of workspaces whose row names it as their parent, as `WorkspaceChildAuthority` reads it for `workspace_run` |
+| An orchestrator workspace | The decisions of workspaces whose row names it as their parent, as `WorkspaceChildAuthority` reads it for `workspace_run` |
+| Any other workspace | None, even for workspaces it started: only the owner or an orchestrator answers |
 | A workspace, its own decisions | Never: it reads them with `decision_status` and may withdraw them |
 
 A decision out of reach is answered exactly as one that does not exist, with the same sentence, so a

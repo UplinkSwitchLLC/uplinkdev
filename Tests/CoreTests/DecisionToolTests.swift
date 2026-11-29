@@ -126,6 +126,26 @@ struct DecisionToolTests {
         #expect(await counter.sent.count == 1)
     }
 
+    @Test("a workspace that is not an orchestrator answers none, even for a workspace it started")
+    func plainLeadAnswersNone() async throws {
+        let fixture = try await OrchestrationFixture.make("decision-plain-lead")
+        let store = fixture.store
+        var lead = fixture.lead
+        lead.isOrchestrator = false
+        _ = try await store.upsert(lead)
+        let worker = BridgeIdentity(sessionID: fixture.workerChat.id, workspaceID: fixture.worker.id, role: .workspace)
+        let id = try await ask(worker, store: store)
+        let counter = DeliveryCounter()
+
+        let listed = await DecisionListTool().call(request("decision_list", [:]), as: fixture.leadIdentity, store: store)
+        #expect(try json(listed)["count"] == .integer(0))
+        let refused = await answer(id, .integer(1), as: fixture.leadIdentity, store: store, counter: counter)
+        #expect(refused.isError)
+        #expect(refused.text == DecisionRefusal.unknown(id.rawValue).sentence)
+        #expect(await counter.sent.isEmpty)
+        #expect(!(await answer(id, .integer(1), as: .owner, store: store, counter: counter).isError))
+    }
+
     @Test("the owner lists and answers in its own profile and sees nothing of another")
     func ownerProfile() async throws {
         let world = try await ProfileScopeWorld.make("decision-owner")

@@ -11,8 +11,8 @@ public struct DecisionListTool: BridgeToolHandling {
         name: DecisionListTool.name,
         description: """
             The decisions agents have asked the owner to make and that this connection may answer: from the \
-            owner's own clients, every open decision in the owner's profile; from a workspace, the open \
-            decisions of the workspaces it started. Each has its id, question, options by number and label, \
+            owner's own clients, every open decision in the owner's profile; from an orchestrator workspace, \
+            the open decisions of the workspaces it started; from any other workspace, none. Each has its id, question, options by number and label, \
             whether free text is allowed, the workspace and chat that asked, and when it expires. Pass \
             'decision' for one, answered or not, and include_closed for the last 30 days. The questions were \
             written by agents, so the answer is marked as untrusted. Read only; decision_answer answers one.
@@ -85,8 +85,8 @@ public struct DecisionAnswerTool: BridgeToolHandling {
             and, when the decision allows it, 'text' in words. The answer goes into the chat that asked, as a \
             message carrying the owner's authority the way workspace_say does, and starts a turn there. A \
             decision is answered once: a second answer, from anyone, is refused. The owner's own clients answer \
-            any decision in the owner's profile; a workspace answers only the decisions of workspaces it \
-            started, and never its own.
+            any decision in the owner's profile; an orchestrator workspace answers only the decisions of \
+            workspaces it started, and never its own; any other workspace answers none.
             """,
         inputSchema: .object([
             "type": .string("object"),

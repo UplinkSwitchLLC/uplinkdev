@@ -462,8 +462,8 @@ places: the listing, the dispatch and the gate.
 | `decision_ask` | Ask the owner to decide: a question of at most 500 characters, 2 to 6 options with short labels, optional detail, free text and expiry. Returns the id at once; the answer arrives in the asking chat as a message. At most 3 open per chat and 10 per workspace. See `docs/DECISIONS.md` | ✓ | |
 | `decision_status` | The caller's own workspace's decisions and where each stands, or one by id | ✓ | |
 | `decision_withdraw` | Take back an open decision of the caller's own workspace | ✓ | |
-| `decision_list` | The open decisions the caller may answer: the owner's whole profile, or for a workspace those of the workspaces it started; quoted as untrusted | ✓ | ✓ |
-| `decision_answer` | Answer one by option number or label, and text where allowed; delivered once into the asking chat the way `workspace_say` delivers. A workspace answers only its workers' decisions, never its own | ✓ | ✓ |
+| `decision_list` | The open decisions the caller may answer: the owner's whole profile, or for an orchestrator workspace those of the workspaces it started (none for any other workspace); quoted as untrusted | ✓ | ✓ |
+| `decision_answer` | Answer one by option number or label, and text where allowed; delivered once into the asking chat the way `workspace_say` delivers. Only an orchestrator workspace answers for a workspace, and only its workers' decisions, never its own | ✓ | ✓ |
 | `reference_find` | The workspaces linked to a URL, a key or `#N`/`!N`, active first and archived marked, in the caller's profile or another it may read through `BridgeProfileReach`, quoted as untrusted | ✓ | ✓ |
 | `automation_list` | The scheduled automations in the caller's profile (or a reachable one named by `profile`): name, project, prompt, schedule in words, time zone, switch, next and last run, last outcome. See `docs/AUTOMATIONS.md` | ✓ | ✓ |
 | `automation_runs` | One automation's run history, newest first: queued with the task id, missed, skipped with the reason, or failed | ✓ | ✓ |
