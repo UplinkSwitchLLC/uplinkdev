@@ -10,6 +10,13 @@ the discussion live. Ideas for what should be here go to
 Everything below was built with tests and offscreen probes, and the first public releases are where
 it meets real use.
 
+- **A first walk through what was added on 2026-11-29.** Tests and offscreen pictures are the only
+  verification so far. To walk: the `uplinkdev` command (UplinkDev menu, Install Command Line Tool…);
+  Workspace, Links… and Comment…; Settings, Workspaces, Idle workspaces; the inspector's Ports tab and
+  View, Resource Usage; View, Automations…; a decision card above the composer, in the bell and in
+  Fleet (View, Open Decisions); Browse Catalogue… in Settings, MCP Servers and Skills & Plugins; and
+  the UplinkDev Agent's web tools section in Settings, Agents.
+
 - **A first walk through every pane on a real screen** ([#1](https://github.com/UplinkSwitchLLC/uplinkdev/issues/1)): Settings (Providers and Gateway, Agents,
   MCP Servers, Skills and Plugins, Launch Presets), Quick Launch (`⇧⌘N`), the Wire and Visual
   inspector tabs, the Fleet window (`⌥⌘L`), and a hand-off from the composer's agent picker.

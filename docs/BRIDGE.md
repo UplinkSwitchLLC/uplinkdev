@@ -381,7 +381,7 @@ outside the bridge is limited by what that user can read, as section 2 says of t
 
 ## 3. The tools
 
-Ninety-one, each a type of its own in `Sources/Core/Bridge/`, each carrying its own role
+Ninety-four, each a type of its own in `Sources/Core/Bridge/`, each carrying its own role
 gate. A list of handlers rather than a switch, because a switch would put every tool in three
 places: the listing, the dispatch and the gate.
 

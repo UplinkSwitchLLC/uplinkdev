@@ -231,11 +231,10 @@ An archived row (`HomeRowMenu`) offers Open, Restore Workspace, Copy Branch Name
 Copy Branch Name and Links… are in the menu bar; **Open, which opens an archived transcript for reading, is
 not.**
 
-### The window's title (`WorkspaceMenuItems`, scope `.title`)
+### The window's title
 
-Rename, Copy Name, Copy Branch Name, Open in Editor, Reveal in Finder. **Copy Name is nowhere in
-the menu bar**; the other four are. Double clicking the title renames, which is discoverable only
-from the tooltip.
+The title shows the selected workspace name. With no workspace selected, it shows the Ask conversation
+title, the new-workspace draft title, or UplinkDev's default window title.
 
 ### A project header (`ProjectMenuItems`, right click on a project)
 

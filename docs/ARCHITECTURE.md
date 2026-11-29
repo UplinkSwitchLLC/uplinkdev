@@ -55,9 +55,13 @@ the protocols themselves require the gateway to add.
 
 **The fork adds no table and no migration.** Upstream owns the schema and its numbering, and a
 migration here would take the number its next one is going to use. Everything the fork persists is
-JSON under a settings key (`gateway.configuration`, `gateway.spend`, `mcp.servers`,
-`mcp.workspace.<id>`, `agents.claudePool`, `skills.imported`, `queue.tasks`, `queue.result.<id>`, `archive.idle.days`, `automations.list`, `automations.runs`,
-`orchestration.review.<id>`, `visual.<id>`), read and written by one type in `Core` each. Secrets
+JSON under a settings key (`gateway.configuration`, `gateway.routeHealth`, `gateway.spend`,
+`mcp.servers`, `mcp.workspace.<id>`, `agents.claudePool`, `agents.custom`, `agents.claudeCode.launchSettings`,
+`agents.idleProcessMinutes`, `skills.imported`, `queue.tasks`, `queue.settings`, `queue.result.<id>`,
+`archive.retention.days`, `archive.retention.megabytes`, `archive.idle.days`, `workspace.references`,
+`workspace.comments`, `references.jiraSite`, `automations.list`, `automations.runs`, `decisions`,
+`orchestration.review.<id>`, `orchestration.reviews`, `orchestration.reviewRounds`, `native.maxRounds`, `native.systemPrompt`,
+`native.systemPromptVariants`, `native.webTools`, `native.webSearch`, `visual.<id>`), read and written by one type in `Core` each. Secrets
 are never among them: provider keys, the owner's gateway token and MCP secrets are in the Keychain.
 
 **A switch an agent must not flip is saved from exactly one view.** Computer use per workspace, a
