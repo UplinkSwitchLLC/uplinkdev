@@ -85,6 +85,12 @@ struct AutomationToolsTests {
         #expect(refused.isError)
         #expect(refused.text.contains("outside the minute field"))
 
+        let never = await AutomationCreateTool().call(request("automation_create", [
+            "name": .string("Never"), "project": .string("ember"), "prompt": .string("x"), "schedule": .string("0 0 31 2 *"),
+        ]), as: .owner, store: rig.store)
+        #expect(never.isError)
+        #expect(never.text.contains("no date in the next eight years"))
+
         let off = await AutomationUpdateTool().call(request("automation_update", [
             "automation": .string("triage"), "enabled": .bool(false), "schedule": .string("daily 06:00"),
         ]), as: .owner, store: rig.store)

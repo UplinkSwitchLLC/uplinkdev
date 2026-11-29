@@ -80,6 +80,10 @@ public enum AutomationOrder {
             }
             automation.timeZone = zone
         }
+        if fields["schedule"] != nil || fields["time_zone"] != nil,
+           automation.schedule.next(after: now, in: automation.zone) == nil {
+            return .failure(AutomationRefusal(AutomationScheduleTrouble.noDateInEightYears.sentence))
+        }
         switch launch(fields, onto: automation.launch, presets: presets) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let launch): automation.launch = launch

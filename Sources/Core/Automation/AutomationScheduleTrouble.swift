@@ -13,6 +13,7 @@ public enum AutomationScheduleTrouble: Error, Sendable, Equatable {
     case noDays
     case unknownDay(String)
     case unknownTimeZone(String)
+    case noDateInEightYears
 
     public var sentence: String {
         switch self {
@@ -40,6 +41,8 @@ public enum AutomationScheduleTrouble: Error, Sendable, Equatable {
             "'\(WorkspaceMessage.oneLine(text))' is not a day of the week. Use mon, tue, wed, thu, fri, sat or sun."
         case .unknownTimeZone(let text):
             "'\(WorkspaceMessage.oneLine(text))' is not a time zone this Mac knows. Use an identifier such as America/New_York."
+        case .noDateInEightYears:
+            "This schedule has no date in the next eight years. Please change it."
         }
     }
 }

@@ -94,7 +94,10 @@ public struct AutomationDraft: Sendable, Equatable {
 
     public func preview(after now: Date, count: Int = 3) -> Result<(line: String, next: [Date]), AutomationScheduleTrouble> {
         guard let zone = TimeZone(identifier: timeZone) else { return .failure(.unknownTimeZone(timeZone)) }
-        return schedule().map { ($0.description(in: timeZone), $0.upcoming(count, after: now, in: zone)) }
+        return schedule().flatMap { schedule in
+            guard schedule.next(after: now, in: zone) != nil else { return .failure(.noDateInEightYears) }
+            return .success((schedule.description(in: timeZone), schedule.upcoming(count, after: now, in: zone)))
+        }
     }
 
     public func automation(replacing original: Automation?, now: Date) -> Result<Automation, AutomationRefusal> {
@@ -103,13 +106,16 @@ public struct AutomationDraft: Sendable, Equatable {
         guard let name else { return .failure(AutomationRefusal("Give the automation a name.")) }
         guard let projectID else { return .failure(AutomationRefusal("Choose the project it runs in.")) }
         guard let prompt else { return .failure(AutomationRefusal("Write the prompt the agent starts with each time.")) }
-        guard TimeZone(identifier: timeZone) != nil else {
+        guard let zone = TimeZone(identifier: timeZone) else {
             return .failure(AutomationRefusal(AutomationScheduleTrouble.unknownTimeZone(timeZone).sentence))
         }
         let schedule: AutomationSchedule
         switch self.schedule() {
         case .failure(let trouble): return .failure(AutomationRefusal(trouble.sentence))
         case .success(let made): schedule = made
+        }
+        guard schedule.next(after: now, in: zone) != nil else {
+            return .failure(AutomationRefusal(AutomationScheduleTrouble.noDateInEightYears.sentence))
         }
         let preset = clean(self.preset)
         var made = original ?? Automation(name: name, projectID: projectID, prompt: prompt, schedule: schedule, createdAt: now)

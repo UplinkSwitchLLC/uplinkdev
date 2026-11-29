@@ -56,6 +56,31 @@ struct AutomationDraftTests {
         }
     }
 
+    @Test("a cron schedule with no date in the next eight years is refused")
+    func impossibleCronIsRefused() {
+        var draft = Self.draft()
+        draft.kind = .cron
+        draft.cron = "0 0 31 2 *"
+        let expected = "This schedule has no date in the next eight years. Please change it."
+        guard case .failure(let refusal) = draft.automation(replacing: nil, now: Self.now) else {
+            Issue.record("a cron schedule with no occurrence was accepted")
+            return
+        }
+        #expect(refusal.sentence == expected)
+        guard case .failure(.noDateInEightYears) = draft.preview(after: Self.now) else {
+            Issue.record("the preview did not report the schedule trouble")
+            return
+        }
+    }
+
+    @Test("a cron schedule that occurs on leap day is accepted")
+    func leapDayCronIsAccepted() throws {
+        var draft = Self.draft()
+        draft.kind = .cron
+        draft.cron = "0 0 29 2 *"
+        #expect(try draft.automation(replacing: nil, now: Self.now).get().nextRunAt != nil)
+    }
+
     @Test("a preset wins over an agent and model, and a missing name or prompt is refused")
     func launchAndRefusals() throws {
         var draft = Self.draft()
