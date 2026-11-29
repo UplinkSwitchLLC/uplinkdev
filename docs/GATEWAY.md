@@ -66,12 +66,22 @@ How the key is sent follows the protocol (`Authorization: Bearer` for both OpenA
 `bearer`, `x_api_key`, or `none` when the extra headers carry it. Extra headers are sent on every
 request and win over anything the gateway would have set.
 
-**Test & Fetch Models** asks the provider's `/models` and keeps the names. A model can also be
-defined by hand, with a context window, a maximum output, a price per million tokens for fresh
-input, cached input and output, and whether it takes tool calls and reasoning. A model with no
-price is still usable; it is shown as unpriced and is not counted against a budget. A known Claude
-or OpenAI model with no price of its own is priced from the app's own table in
-`Sources/Core/Spend/ModelPrices.swift`.
+**Models come from the provider.** The gateway reads the provider's `/models` when it starts, when
+the provider is saved, and on **Refresh** (or **Test & Fetch Models** in the editor), and keeps each
+model's id together with whatever the list says of it: the context window, the output limit, prices
+and what it can do. A list that cannot be read is shown on the provider in red and the last list
+read is kept. No screen asks for a model id to be typed: an alias, a fallback and a model definition
+pick from the provider's list, and a text field appears only for a provider with no list the gateway
+could read, saying so. A model can still be defined by hand, with a context window, a maximum
+output, a price per million tokens for fresh input, cached input and output, and whether it takes
+tool calls and reasoning; a value typed there wins over anything read. A model with no price is
+still usable; it is shown as unpriced and is not counted against a budget. A known Claude or OpenAI
+model whose list gives no price is priced from the app's own table in
+`Sources/Core/Spend/ModelPrices.swift`, and marked as such.
+
+What the gateway knows of each model, where it learned it, and how that is applied to a request is
+`docs/MODEL-ADAPTATION.md`. Settings, Providers & Gateway, **Models…** on a provider lists them,
+tests one, and edits what is known.
 
 macOS refuses plain `http` to a named host from an app. The gateway's `Info.plist` allows local
 networking, so `http://127.0.0.1:…`, `http://localhost:…`, an IP address or a `.local` name work
@@ -95,11 +105,14 @@ and optionally a reasoning effort, which then replaces whatever the client asked
 
 - **Failover.** A `429`, a `408`, any `5xx` or a provider that cannot be reached moves the request
   to the next route. A refusal that is the request's own fault (`400`, `401`, `403`, `404`) is
-  returned as it is. Failover only ever happens before the first byte has gone to the client: a
+  returned as it is, with one exception: a `400` that names a parameter the model refuses is
+  corrected and sent once more to the same route (`docs/MODEL-ADAPTATION.md`, Learning from
+  responses). Failover only ever happens before the first byte has gone to the client: a
   stream that breaks half way ends there, and is never replayed elsewhere. A provider that says it
   is out of credit (`402`, `insufficient_quota`) moves on too, and a route that is rate limited, out
   of credit or failing repeatedly is tried after the healthy ones until its cool-down ends
-  (`docs/MODEL-ADAPTATION.md`, Routing by what works).
+  (`docs/MODEL-ADAPTATION.md`, Routing by what works). The final error a client is given carries
+  the provider's `retry-after` and rate limit headers, on either path.
 - **Sticky.** With "Keep a conversation on the provider that answered it" on, the gateway hashes
   the workspace, the alias, the system prompt and the first user message, and remembers which
   route answered. Later turns of that conversation try that route first, so the provider's prompt
@@ -153,9 +166,11 @@ written as text, missing ids, a stream with no finish), each repair named in the
 shortens a conversation. What one protocol cannot say in another (a provider-hosted tool, a
 response format, a field the target has no name for) is left out and **named in the request's
 notes**, which the Wire tab shows. Two fields are added because the protocol requires them:
-`max_tokens` on an Anthropic request that had none (the model's own ceiling when known, else
-8192), and `stream_options.include_usage` on a streamed Chat Completions request, without which
-the provider reports no usage.
+`max_tokens` on an Anthropic request that had none (the model's own ceiling when known, from its
+definition or its profile, else 8192), and `stream_options.include_usage` on a streamed Chat
+Completions request, without which the provider reports no usage. Every change made to fit a model
+(a renamed token limit, a parameter it refuses, a raised output limit, an alias's effort on the
+same-protocol path) is named in the notes too.
 
 Anthropic's `anthropic-version` and `anthropic-beta` headers and OpenAI's `openai-beta` are passed
 through to a provider of the same protocol. On a same-protocol route the provider's response
@@ -218,6 +233,7 @@ that says the client went away. `docs/PERFORMANCE.md` has the measurements.
 | `gateway.configuration` | providers, aliases, port, budgets, inspector switches, as JSON |
 | `gateway.spend` | dollars spent per day and workspace |
 | `gateway.routeHealth` | per route answers, failures by kind, time to first byte, cool-downs and learned repairs, written at most every five seconds (`docs/MODEL-ADAPTATION.md`) |
+| `gateway.profiles` | what is known of each provider's model, every value with its source and date, and each provider's last list read, as JSON (`GatewayProfiles`) |
 
 The gateway adds no table and no migration, on purpose: this is a fork, and a migration of its own
 would take the number upstream's next migration is going to use.
@@ -237,7 +253,10 @@ UD_LIVE_GATEWAY=1 UD_GATEWAY_LIVE_KEY_FILE=<file holding the key> \
   ./Tools/test-core.sh GatewayLive
 ```
 
-It sends a pass-through request, a translated stream, a translated tool call and a Responses
+`GatewayLiveAdaptationTests` in the same file reads the proxy's model list in both list shapes, runs
+the probe battery on several models, and sends a request with a limit too small for a reasoning
+model and one with a limit the provider refuses, printing each profile it learned. The first suite
+sends a pass-through request, a translated stream, a translated tool call and a Responses
 request, then runs the real `claude` binary for one turn through the gateway on that model, under
 an empty config directory so the owner's own settings and hooks play no part.
 

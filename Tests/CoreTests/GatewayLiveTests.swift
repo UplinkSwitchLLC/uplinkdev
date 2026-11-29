@@ -488,3 +488,113 @@ struct GatewayLiveTests {
         #expect(records.contains { $0.status == 200 && $0.usage.output > 0 }, "records: \(notes)")
     }
 }
+
+@Suite(
+    "Gateway learning real models (UD_LIVE_GATEWAY=1, spends tokens)",
+    .tags(.agentProtocol),
+    .enabled(if: liveEnabled),
+    .serialized
+)
+struct GatewayLiveAdaptationTests {
+    private struct Live {
+        let service: GatewayService
+        let chat: GatewayProvider
+        let anthropic: GatewayProvider
+        let workspace = WorkspaceID("live-adapt")
+        var token: String { service.tokens.token(for: workspace) }
+    }
+
+    private func live() async throws -> Live {
+        let environment = ProcessInfo.processInfo.environment
+        let base = try #require(environment["UD_GATEWAY_LIVE_BASE"], "name the provider's base URL")
+        let keyFile = try #require(environment["UD_GATEWAY_LIVE_KEY_FILE"], "name a file holding the provider's key")
+        let key = try String(contentsOfFile: keyFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        let chat = GatewayFixtures.provider("real", wire: .openAIChat, base: base)
+        let anthropic = GatewayFixtures.provider("real-anthropic", wire: .anthropicMessages, base: base)
+        let service = await GatewayFixtures.service(
+            GatewayConfiguration(providers: [chat, anthropic]),
+            secrets: [
+                GatewaySecrets.reference(for: chat.id): key,
+                GatewaySecrets.reference(for: anthropic.id): key,
+            ]
+        )
+        return Live(service: service, chat: chat, anthropic: anthropic)
+    }
+
+    private func dump(_ live: Live, _ provider: GatewayProvider, _ model: String, _ report: GatewayProbeReport? = nil) {
+        let key = GatewayProfileKey(provider: provider.id, model: model)
+        let row = GatewayModelRow.row(for: key, provider: provider, profile: live.service.profiles.profile(key))
+        var lines = ["profile \(key.label):"] + (row.facts + row.capabilities).map { "  \($0.line)" }
+        for result in report?.results ?? [] { lines.append("  probe \(result.outcome.rawValue): \(result.name): \(result.detail)") }
+        if let report { lines.append("  requests: \(report.requests)") }
+        print(lines.joined(separator: "\n"))
+    }
+
+    @Test("the proxy's model list becomes profiles, with the windows its Anthropic list declares")
+    func discovery() async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let chat = try await live.service.discover(live.chat)
+        #expect(chat.contains { $0.model == "gpt-6-luna" })
+        let anthropic = try await live.service.discover(live.anthropic)
+        let haiku = try #require(anthropic.first { $0.model == "claude-haiku-4-5-20251001" })
+        #expect(haiku.contextWindow == 200_000)
+        let profile = live.service.profiles.profile(GatewayProfileKey(provider: live.anthropic.id, model: haiku.model))
+        #expect(profile?.maxOutputTokens?.source == .declared)
+        #expect(profile?.inputPrice?.source == .table)
+        print("discovered \(chat.count) models over Chat Completions, \(anthropic.count) over Anthropic Messages")
+    }
+
+    @Test("the probe battery learns each model", arguments: [
+        ("chat", "gpt-6-luna"), ("chat", "gpt-6-astra"), ("anthropic", "claude-haiku-4-5-20251001"), ("chat", "glm-5.3-flash"),
+    ])
+    func probes(wire: String, model: String) async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let provider = wire == "chat" ? live.chat : live.anthropic
+        let report = await live.service.probe(provider, model: model)
+        dump(live, provider, model, report)
+        let profile = try #require(live.service.profiles.profile(GatewayProfileKey(provider: provider.id, model: model)))
+        #expect(profile.probedAt != nil)
+        #expect(profile.minimumOutputBudget != nil)
+        if model == "gpt-6-luna" {
+            #expect((profile.minimumOutputBudget?.value ?? 0) > 16, "a tiny limit should run out before the answer")
+            #expect(report.results.first?.detail.contains("Ran out of output at 16") == true)
+        }
+    }
+
+    @Test("a limit too small for a reasoning model is raised once, retried, and named in the notes")
+    func awkwardRequest() async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let body = #"{"model":"real/gpt-6-luna","messages":[{"role":"user","content":"Reply with one word: the colour of the sky."}],"max_tokens":16}"#
+        let reply = try await GatewayTestClient.send(live.service, "POST", "/v1/chat/completions", token: live.token, body: body)
+        #expect(reply.status == 200, "\(reply.text.prefix(400))")
+        let text = reply.json?["choices"]?[0]?["message"]?["content"]?.string ?? ""
+        #expect(!text.isEmpty)
+        let record = try #require(await live.service.telemetry.records(for: live.workspace).last)
+        print("awkward request notes: \(record.notes) hops: \(record.hops.map(\.reason))")
+        #expect(record.notes.contains { $0.contains("answered nothing with an output limit of 16") })
+        dump(live, live.chat, "gpt-6-luna")
+
+        let again = try await GatewayTestClient.send(live.service, "POST", "/v1/chat/completions", token: live.token, body: body)
+        #expect(again.status == 200)
+        let second = try #require(await live.service.telemetry.records(for: live.workspace).last)
+        print("second request notes: \(second.notes) hops: \(second.hops.count)")
+        #expect(second.notes.contains { $0.contains("Raised the output limit from 16") })
+        #expect(second.hops.isEmpty)
+    }
+
+    @Test("a parameter the provider refuses is corrected and retried once, named in the notes")
+    func refusedParameter() async throws {
+        let live = try await live()
+        defer { live.service.stop() }
+        let body = #"{"model":"real/deepseek-v4.1-flash","messages":[{"role":"user","content":"Say ok."}],"max_tokens":999999}"#
+        let reply = try await GatewayTestClient.send(live.service, "POST", "/v1/chat/completions", token: live.token, body: body)
+        let record = try #require(await live.service.telemetry.records(for: live.workspace).last)
+        print("refused parameter: status \(reply.status) notes: \(record.notes)")
+        #expect(reply.status == 200, "\(reply.text.prefix(400))")
+        #expect(record.notes.contains { $0.contains("The provider refused max_tokens") })
+        dump(live, live.chat, "deepseek-v4.1-flash")
+    }
+}
