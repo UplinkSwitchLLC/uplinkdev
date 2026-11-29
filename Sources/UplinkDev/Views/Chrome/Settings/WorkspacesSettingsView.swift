@@ -69,6 +69,7 @@ struct WorkspacesSettingsView: View {
                 }
             }
 
+            IdleArchiveSettingsSection()
             ArchiveRetentionSettingsSection()
 
             MergeMethodSettingsSection()

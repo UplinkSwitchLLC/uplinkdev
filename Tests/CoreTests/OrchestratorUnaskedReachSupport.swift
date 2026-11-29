@@ -190,6 +190,7 @@ extension OrchestratorUnaskedReachTests {
             ReviewStartTool { nil },
             ReviewStatusTool { nil },
             ReviewStopTool { nil },
+            WorkspaceCleanupTool { nil },
             QueueAddTool { nil },
             QueueListTool { nil },
             QueueCancelTool { nil },

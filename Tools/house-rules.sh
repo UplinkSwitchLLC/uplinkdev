@@ -96,7 +96,6 @@ baton_allowed=(
   '*fixtures/'                                      # recorded sessions, byte for byte
   'Sources/Core/Persistence/LegacyDatabase.swift'          # reads the old app's database
   'Sources/Core/Persistence/LegacyDefaults.swift'          # reads the old app's preferences
-  'Sources/Core/Workspace/WorkspaceManager.swift'        # a comment about the old worktree home
   'Tests/CoreTests/AgentEventTests.swift'      # sample paths and recorded payloads
   'Tests/CoreTests/FilePathGuessTests.swift'   # sample paths
   'Tests/CoreTests/HomeListTests.swift'        # a sample repository name

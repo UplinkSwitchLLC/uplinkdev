@@ -79,6 +79,8 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
 - **A command line.** `uplinkdev ls`, `start`, `say`, `wait`, `read`, `search`, `diff`, `queue add` and a
   `call` for any bridge tool drive the running app from a shell or a script, as its owner, on this
   Mac only. UplinkDev menu, Install Command Line Tool.
+- **Idle workspaces archive themselves.** Off by default: after a chosen number of days unused, a
+  workspace whose worktree is clean and pushed is archived, branch kept, restorable.
 - **GitHub, GitLab and Bitbucket.** Requests, checks and job logs through `gh`, `glab` and `bkt`.
 - **Links on a workspace.** Issues, pull and merge requests, Jira and Linear keys, and the key in
   the branch name, opened from the workspace; paste a link or a key into Quick Search to find it again.
@@ -148,6 +150,7 @@ The gateway and the agents:
 Working with several agents:
 
 - [docs/BRIDGE.md](docs/BRIDGE.md): the MCP bridge and which callers may call what
+- [docs/IDLE-ARCHIVE.md](docs/IDLE-ARCHIVE.md): archiving workspaces nobody has used, only when nothing would be lost
 - [docs/COMMAND-LINE.md](docs/COMMAND-LINE.md): the `uplinkdev` command, which drives the app from a shell
 - [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md): leads, workers and the review loop
 - [docs/QUEUE.md](docs/QUEUE.md): the overnight queue and the Fleet window

@@ -32,6 +32,7 @@ public struct UplinkCommandVerb: Sendable, Hashable {
         UplinkCommandVerb(["rename"], tool: "workspace_rename", positional: ["workspace", "name"], summary: "rename a workspace"),
         UplinkCommandVerb(["run"], tool: "workspace_run", positional: ["workspace", "command"], summary: "run a command in a workspace's worktree"),
         UplinkCommandVerb(["archive"], tool: "workspace_archive", positional: ["id"], summary: "archive a workspace"),
+        UplinkCommandVerb(["cleanup"], tool: "workspace_cleanup", summary: "what the idle archive would archive now (--days, --run)"),
         UplinkCommandVerb(["merge"], tool: "workspace_merge", positional: ["workspace"], summary: "merge a workspace's pull or merge request"),
         UplinkCommandVerb(["queue", "list"], tool: "queue_list", summary: "the overnight queue"),
         UplinkCommandVerb(["queue", "add"], tool: "queue_add", positional: ["prompt"], summary: "add a task to the overnight queue (--project, --verify <command>)"),

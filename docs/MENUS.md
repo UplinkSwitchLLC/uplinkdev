@@ -353,7 +353,9 @@ Removing a project from Settings, and removing a run script, are buttons inside 
 belong there. Storage was a pane here and is not any more: what the archived work costs, and the
 way to give the space back by hand, are on Home's Archived chip, beside the rows they are about.
 Settings, Workspaces can also delete archived records by age or by total size. Both limits are off
-until chosen, and are checked when the app opens and every hour.
+until chosen, and are checked when the app opens and every hour. Above them, Idle workspaces archives
+active workspaces nobody has used for a chosen number of days, with an Archive Now button; it has no
+menu item because it is a setting that runs by itself (`docs/IDLE-ARCHIVE.md`).
 
 ## Keys, and who wins
 

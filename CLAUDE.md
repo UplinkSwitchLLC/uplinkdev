@@ -23,6 +23,7 @@ was drawn from, which is a page to open in a browser rather than to read here.
 `docs/WORKSPACE-SETUP.md` is the one file that sets up profiles, hidden projects, the MCP hub, presets and what Claude Code chats load, applied without a window.
 `docs/ORCHESTRATION.md` is a lead starting workers, running their tests and having another model review them.
 `docs/QUEUE.md` is the overnight queue: what it runs unattended, what it never does, and the Fleet window.
+`docs/IDLE-ARCHIVE.md` is archiving workspaces nobody has used, only when nothing would be lost.
 `docs/COMMAND-LINE.md` is the `uplinkdev` command, the bridge executable under another name, driving the app from a shell.
 `docs/REFERENCES.md` is the links on a workspace: issues, requests and Jira keys, and finding a workspace by one.
 

@@ -63,6 +63,7 @@ the owner's token is never sent to a socket named by the environment.
 | `rename` | `workspace_rename` | workspace, name |
 | `run` | `workspace_run` | workspace, command |
 | `archive` | `workspace_archive` | id |
+| `cleanup` | `workspace_cleanup` | |
 | `merge` | `workspace_merge` | workspace |
 | `queue list`, `queue add`, `queue cancel` | `queue_list`, `queue_add`, `queue_cancel` | none; prompt; task |
 | `review start`, `review status`, `review stop` | `review_start`, `review_status`, `review_stop` | workspace; review; review |

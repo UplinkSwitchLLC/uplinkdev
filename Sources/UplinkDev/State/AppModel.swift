@@ -109,6 +109,7 @@ final class AppModel {
     @ObservationIgnored var spendAccountsSpan: SpendSpan?
     @ObservationIgnored var spendIndexTask: Task<Void, Never>?
     @ObservationIgnored var archiveRetentionTask: Task<Void, Never>?
+    @ObservationIgnored var idleArchiveTask: Task<Void, Never>?
     @ObservationIgnored var transcriptReleaseTask: Task<Void, Never>?
     @ObservationIgnored var spendIndexer: SpendIndexer?
     @ObservationIgnored var lastSpendReadAt: Date?
@@ -311,6 +312,7 @@ final class AppModel {
         startTranscriptIndexBackfill()
         startSpendIndexing()
         startArchiveRetention()
+        startIdleArchive()
     }
 
     func makeBridge(on store: Store) -> BridgeServer? {
@@ -374,6 +376,8 @@ final class AppModel {
         iconSearchTask = nil
         archiveRetentionTask?.cancel()
         archiveRetentionTask = nil
+        idleArchiveTask?.cancel()
+        idleArchiveTask = nil
         bridge?.stop()
         bridge = nil
         await GatewayModel.shared.stop()

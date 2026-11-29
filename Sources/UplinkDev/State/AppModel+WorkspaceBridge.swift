@@ -124,6 +124,10 @@ extension AppModel {
             ReviewStartTool(pass: Self.reviewPass),
             ReviewStatusTool(pass: Self.reviewPass),
             ReviewStopTool(pass: Self.reviewPass),
+            WorkspaceCleanupTool { [weak self] in
+                guard let self else { return nil }
+                return await self.archiveIdleWorkspaces()
+            },
             QueueAddTool(runner: Self.queueRunner),
             QueueListTool(runner: Self.queueRunner),
             QueueCancelTool(runner: Self.queueRunner),

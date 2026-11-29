@@ -27,6 +27,7 @@ struct UplinkDevApp: App {
         if RepoOrchestratorProbe.isRequested { RepoOrchestratorProbe.runAndExit() }
         if UpdateAlertProbe.isRequested { UpdateAlertProbe.runAndExit() }
         if ArchiveRetentionProbe.isRequested { ArchiveRetentionProbe.runAndExit() }
+        if IdleArchiveProbe.isRequested { IdleArchiveProbe.runAndExit() }
         if ProfileProbe.isRequested { ProfileProbe.runAndExit() }
         if NotificationBellProbe.isRequested { NotificationBellProbe.runAndExit() }
         if ProfileToolbarProbe.isRequested { ProfileToolbarProbe.runAndExit() }
