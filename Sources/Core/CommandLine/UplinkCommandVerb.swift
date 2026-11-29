@@ -55,6 +55,9 @@ public struct UplinkCommandVerb: Sendable, Hashable {
         UplinkCommandVerb(["auto", "run"], tool: "automation_run_now", positional: ["automation"], summary: "run an automation now, through the queue"),
         UplinkCommandVerb(["auto", "enable"], tool: "automation_update", positional: ["automation"], fixed: ["--enabled", "true"], summary: "switch an automation on"),
         UplinkCommandVerb(["auto", "disable"], tool: "automation_update", positional: ["automation"], fixed: ["--enabled", "false"], summary: "switch an automation off"),
+        UplinkCommandVerb(["decide", "list"], tool: "decision_list", summary: "the decisions waiting for the owner (--include-closed)"),
+        UplinkCommandVerb(["decide", "show"], tool: "decision_list", positional: ["decision"], summary: "one decision, answered or not"),
+        UplinkCommandVerb(["decide"], tool: "decision_answer", positional: ["decision", "option"], summary: "answer a decision by an option's number or label (--text)"),
     ]
 
     public static func longest(matching arguments: [String]) -> UplinkCommandVerb? {

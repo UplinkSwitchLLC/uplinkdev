@@ -121,6 +121,10 @@ extension AppModel {
                 guard let self else { return .refused("UplinkDev is still starting up.") }
                 return await self.deliverWorkspaceMessage(message)
             },
+            DecisionAnswerTool { [weak self] message in
+                guard let self else { return .refused("UplinkDev is still starting up.") }
+                return await self.deliverWorkspaceMessage(message)
+            },
             ReviewStartTool(pass: Self.reviewPass),
             ReviewStatusTool(pass: Self.reviewPass),
             ReviewStopTool(pass: Self.reviewPass),

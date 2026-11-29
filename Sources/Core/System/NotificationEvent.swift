@@ -8,6 +8,7 @@ public enum NotificationEvent: String, CaseIterable, Sendable, Hashable, Codable
     case checksFinished
     case quotaExhausted
     case pullRequestFixStopped
+    case decisionAsked
 
     public var title: String {
         switch self {
@@ -18,6 +19,7 @@ public enum NotificationEvent: String, CaseIterable, Sendable, Hashable, Codable
         case .checksFinished: "Checks finish on a pull request"
         case .quotaExhausted: "An agent reaches its usage limit"
         case .pullRequestFixStopped: "Automatic fixes stop on a pull request"
+        case .decisionAsked: "An agent asks me to decide something"
         }
     }
 
@@ -37,6 +39,8 @@ public enum NotificationEvent: String, CaseIterable, Sendable, Hashable, Codable
             "The account the agent runs under has used all of a usage window."
         case .pullRequestFixStopped:
             "A pull request's conflicts or failed checks were sent to its agent three times in a row without the checks passing."
+        case .decisionAsked:
+            "An agent asked a question with options and waits for your answer, which you can give from the card."
         }
     }
 
@@ -49,6 +53,7 @@ public enum NotificationEvent: String, CaseIterable, Sendable, Hashable, Codable
         case .checksFinished: "Checks finished"
         case .quotaExhausted: "Limit reached"
         case .pullRequestFixStopped: "Automatic fixes stopped"
+        case .decisionAsked: "Decision"
         }
     }
 
@@ -61,6 +66,7 @@ public enum NotificationEvent: String, CaseIterable, Sendable, Hashable, Codable
         case .checksFinished: "The checks finished."
         case .quotaExhausted: "The agent reached a usage limit."
         case .pullRequestFixStopped: "Stopped asking the agent to fix a pull request."
+        case .decisionAsked: "An agent is waiting for you to decide."
         }
     }
 
@@ -73,6 +79,7 @@ public enum NotificationEvent: String, CaseIterable, Sendable, Hashable, Codable
         case .checksFinished: "Checks finished in \(count) workspaces"
         case .quotaExhausted: "\(count) agents reached a limit"
         case .pullRequestFixStopped: "Automatic fixes stopped in \(count) workspaces"
+        case .decisionAsked: "\(count) decisions wait for you"
         }
     }
 }

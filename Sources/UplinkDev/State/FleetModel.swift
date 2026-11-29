@@ -15,6 +15,7 @@ final class FleetModel {
     private(set) var presets: [ModelPreset] = []
     private(set) var trouble: String?
     var opened: [FleetRowKey: String] = [:]
+    var part = FleetPart.briefing
     var isShowing = false {
         didSet { if isShowing, !oldValue { Task { await refresh() } } }
     }

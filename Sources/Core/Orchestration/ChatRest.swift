@@ -22,6 +22,9 @@ public enum ChatRest: Sendable, Equatable {
             if workspace.setupState == .running { return .busy }
             if !Delivery.messages(in: try await store.pendingDeliveries(sessionID: chatID)).isEmpty { return .busy }
             if chat.state == .waiting { return .waitingOnOwner }
+            if let decision = await DecisionBook.holdsChat(chatID, in: store) {
+                return decision.isOpen ? .waitingOnOwner : .busy
+            }
             if chat.state == .running { return .busy }
             guard needsResult else { return .atRest }
             let ended = try await store.latestMessage(sessionID: chatID, kind: .result)

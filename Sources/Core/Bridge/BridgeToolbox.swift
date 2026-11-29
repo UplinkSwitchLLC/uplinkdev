@@ -40,6 +40,10 @@ public struct BridgeToolbox: Sendable {
         AutomationCreateTool(),
         AutomationUpdateTool(),
         AutomationDeleteTool(),
+        DecisionAskTool(),
+        DecisionStatusTool(),
+        DecisionWithdrawTool(),
+        DecisionListTool(),
     ])
 
     public func tools(for role: BridgeRole) -> [BridgeTool] {

@@ -167,6 +167,7 @@ struct SidebarView: View {
             .onChange(of: app.drafts.creatingWorkspaceIDs) { _, _ in pane.reflow(app, shape: shape) }
             .onChange(of: app.runningWorkspaceIDs) { _, _ in pane.reflowStatus(app, shape: shape) }
             .onChange(of: app.waitingWorkspaceIDs) { _, _ in pane.reflowStatus(app, shape: shape) }
+            .onChange(of: DecisionModel.shared.waitingWorkspaceIDs) { _, _ in pane.reflowStatus(app, shape: shape) }
             .onChange(of: app.startHold) { _, _ in pane.reflowStatus(app, shape: shape) }
             .onChange(of: storedGrouping) { _, _ in
                 archivePresentation.cancel()

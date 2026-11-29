@@ -128,7 +128,7 @@ struct HomeView: View {
                         HomeListRow(
                             row: row,
                             isRunning: app.isRunning(row.workspace),
-                            isAwaitingPermission: app.isAwaitingPermission(row.workspace),
+                            isAwaitingPermission: app.isWaitingOnOwner(row.workspace),
                             isStarting: app.isStarting(row.workspace),
                             now: now,
                             isRenaming: renaming == row.id,

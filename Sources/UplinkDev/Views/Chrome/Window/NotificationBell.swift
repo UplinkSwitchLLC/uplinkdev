@@ -5,6 +5,8 @@ struct NotificationBellButton: View {
     let inbox: NotificationInboxModel
     let profiles: [Profile]
 
+    @Environment(AppModel.self) private var app
+
     @State private var isShowing = false
 
     var body: some View {
@@ -29,7 +31,17 @@ struct NotificationBellButton: View {
                     isShowing = false
                     Task { await inbox.open(row) }
                 },
-                onMarkAll: inbox.markAllRead
+                onMarkAll: inbox.markAllRead,
+                decisions: FleetDecisions(
+                    cards: DecisionModel.shared.open,
+                    answering: DecisionModel.shared.answering,
+                    trouble: DecisionModel.shared.trouble
+                ),
+                onAnswer: { id, option, text in DecisionModel.shared.answer(id, option: option, text: text) },
+                onOpenDecision: { reading in
+                    isShowing = false
+                    Task { await app.openDecisionChat(reading.workspaceID, reading.sessionID) }
+                }
             )
         }
     }
@@ -56,18 +68,26 @@ struct NotificationBellList: View {
     let now: Date
     let onOpen: (InboxNotification) -> Void
     let onMarkAll: () -> Void
+    var decisions = FleetDecisions()
+    var onAnswer: (DecisionID, String?, String?) -> Void = { _, _, _ in }
+    var onOpenDecision: (DecisionCardReading) -> Void = { _ in }
 
     @State private var contentHeight: CGFloat = 0
+    @State private var decisionHeight: CGFloat = 0
 
     private var unseen: Int { NotificationInbox.unseenCount(rows) }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            if rows.isEmpty {
+            if !decisions.cards.isEmpty {
+                Divider()
+                decisionList
+            }
+            if rows.isEmpty, decisions.cards.isEmpty {
                 ContentUnavailableView("No Notifications", systemImage: "bell.slash")
                     .padding(.bottom)
-            } else {
+            } else if !rows.isEmpty {
                 Divider()
                 list
             }
@@ -88,6 +108,27 @@ struct NotificationBellList: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 12)
+    }
+
+    private var decisionList: some View {
+        ScrollView {
+            VStack(spacing: Metrics.spacingWide) {
+                ForEach(decisions.cards) { reading in
+                    DecisionCard(
+                        reading: reading,
+                        isAnswering: decisions.answering.contains(reading.id),
+                        trouble: decisions.trouble[reading.id],
+                        onAnswer: { option, text in onAnswer(reading.id, option, text) },
+                        onOpen: { onOpenDecision(reading) }
+                    )
+                    if reading.id != decisions.cards.last?.id { Divider() }
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, Metrics.spacingWide)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { decisionHeight = $0 }
+        }
+        .frame(height: min(decisionHeight, 320))
     }
 
     private var list: some View {

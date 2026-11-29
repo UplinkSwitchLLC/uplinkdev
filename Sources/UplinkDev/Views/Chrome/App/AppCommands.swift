@@ -300,6 +300,11 @@ struct AppCommands: Commands {
                 SettingsTabRequest.post(.automations)
                 SettingsWindow.open()
             }
+
+            MenuCommand(.decisions) {
+                FleetModel.shared.part = .decisions
+                openWindow(id: FleetWindow.id)
+            }
         }
 
         CommandGroup(after: .sidebar) {

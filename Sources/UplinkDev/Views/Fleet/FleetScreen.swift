@@ -15,6 +15,8 @@ struct FleetActions {
     var move: @MainActor (QueuedTaskID, Int) -> Void = { _, _ in }
     var update: @MainActor (QueueSettings) -> Void = { _ in }
     var resume: @MainActor () -> Void = {}
+    var answer: @MainActor (DecisionID, String?, String?) -> Void = { _, _, _ in }
+    var openChat: @MainActor (WorkspaceID, SessionID) -> Void = { _, _ in }
 }
 
 struct FleetScreen: View {
@@ -25,9 +27,10 @@ struct FleetScreen: View {
     let projects: [Repo]
     let presets: [ModelPreset]
     let lidSentence: String
+    let decisions: FleetDecisions
     let actions: FleetActions
     var upcoming: [(Automation, Date)] = []
-    @State private var part = FleetPart.briefing
+    @Binding var part: FleetPart
 
     var body: some View {
         Group {
@@ -39,13 +42,15 @@ struct FleetScreen: View {
                     snapshot: snapshot, projects: projects, presets: presets, lidSentence: lidSentence, actions: actions,
                     upcoming: upcoming
                 )
+            case .decisions:
+                FleetDecisionList(decisions: decisions, actions: actions)
             }
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("", selection: $part) {
                     ForEach(FleetPart.allCases) { choice in
-                        Text(choice.title).tag(choice)
+                        Text(choice.title(decisions: decisions.cards.count)).tag(choice)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -59,13 +64,15 @@ struct FleetScreen: View {
 enum FleetPart: String, CaseIterable, Identifiable {
     case briefing
     case queue
+    case decisions
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(decisions count: Int) -> String {
         switch self {
         case .briefing: FleetBriefing.briefingTitle
         case .queue: FleetBriefing.queueTitle
+        case .decisions: count == 0 ? DecisionCardReading.sectionTitle : "\(DecisionCardReading.sectionTitle) (\(count))"
         }
     }
 }

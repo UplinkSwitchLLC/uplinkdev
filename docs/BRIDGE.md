@@ -381,7 +381,7 @@ outside the bridge is limited by what that user can read, as section 2 says of t
 
 ## 3. The tools
 
-Fifty-nine, each a type of its own in `Sources/Core/Bridge/`, each carrying its own role
+Ninety-one, each a type of its own in `Sources/Core/Bridge/`, each carrying its own role
 gate. A list of handlers rather than a switch, because a switch would put every tool in three
 places: the listing, the dispatch and the gate.
 
@@ -456,6 +456,11 @@ places: the listing, the dispatch and the gate.
 | `reference_list` | A workspace's links (issues, requests, Jira and Linear keys), own by default, keys read from the branch name marked inferred; another workspace under `BridgeReadTarget`, quoted as untrusted. See `docs/REFERENCES.md` | ✓ | ✓ |
 | `reference_add` | Link a URL or key to a workspace; normalised, credentials refused, a duplicate is a no-op, at most 50. A workspace caller only on its own workspace | ✓ | ✓ |
 | `reference_remove` | Remove a link; an absent one is a no-op. A workspace caller only on its own workspace | ✓ | ✓ |
+| `decision_ask` | Ask the owner to decide: a question of at most 500 characters, 2 to 6 options with short labels, optional detail, free text and expiry. Returns the id at once; the answer arrives in the asking chat as a message. At most 3 open per chat and 10 per workspace. See `docs/DECISIONS.md` | ✓ | |
+| `decision_status` | The caller's own workspace's decisions and where each stands, or one by id | ✓ | |
+| `decision_withdraw` | Take back an open decision of the caller's own workspace | ✓ | |
+| `decision_list` | The open decisions the caller may answer: the owner's whole profile, or for a workspace those of the workspaces it started; quoted as untrusted | ✓ | ✓ |
+| `decision_answer` | Answer one by option number or label, and text where allowed; delivered once into the asking chat the way `workspace_say` delivers. A workspace answers only its workers' decisions, never its own | ✓ | ✓ |
 | `reference_find` | The workspaces linked to a URL, a key or `#N`/`!N`, active first and archived marked, in the caller's profile or another it may read through `BridgeProfileReach`, quoted as untrusted | ✓ | ✓ |
 | `automation_list` | The scheduled automations in the caller's profile (or a reachable one named by `profile`): name, project, prompt, schedule in words, time zone, switch, next and last run, last outcome. See `docs/AUTOMATIONS.md` | ✓ | ✓ |
 | `automation_runs` | One automation's run history, newest first: queued with the task id, missed, skipped with the reason, or failed | ✓ | ✓ |
@@ -624,17 +629,17 @@ dismissed with Ignore on the setup row. The log is kept, the row's `status` stop
 not a success: a caller deciding whether a worktree's dependencies are installed should treat
 `ignored` as it treats `failed`. Running setup again moves it to `running` like any other state.
 
-### The thirty-nine that need the app, and the twenty that do not
+### The fifty-five that need the app, and the thirty-six that do not
 
-`BridgeToolbox.standard` holds the twenty that reach nothing but the store, and it is what a
+`BridgeToolbox.standard` holds the thirty-six that reach nothing but the store, and it is what a
 `BridgeServer` built without the app serves, which is every test that did not ask for more.
-`AppModel.bridgeToolbox()` adds the other thirty-nine to it, because starting a workspace has to reach
+`AppModel.bridgeToolbox()` adds the other fifty-five to it, because starting a workspace has to reach
 the main-actor graph that runs one, asking for a merge has to reach the same path the Merge button
 takes, moving the selection is the window's own, and a pane is a thing the window owns. Each of
 those crosses the line as an injected closure
 (`WorkspaceStarting`, `WorkspaceMergeRequesting`, `Revealing`, `PaneOpening`, `PaneSplitting`,
 `PaneClosing`, `PaneRenaming`, `PaneListing`, `BrowserPaneCommanding`, `TerminalStarting`,
-`TerminalPaneCommanding`, `WorkspaceTabListing`, `WorkspaceTabSelecting`, `CrewStarting`, `CrewSaying`, `CrewStopping`, `WorkspaceMessageDelivering`), so a pane an agent asks for is the pane the
+`TerminalPaneCommanding`, `WorkspaceTabListing`, `WorkspaceTabSelecting`, `CrewStarting`, `CrewSaying`, `CrewStopping`, `WorkspaceMessageDelivering`, which `decision_answer` takes too), so a pane an agent asks for is the pane the
 menu makes, unchanged and not copied. It adds them **to** `.standard` rather than listing its
 handlers again, because a copy of that list is a copy that drifts: a tool added to the core toolbox
 and not to the app's would pass every test in the suite and never reach the running app.
@@ -1461,7 +1466,7 @@ So `BridgeToolApproval` names the tools UplinkDev answers for itself:
 
 | Self-approved | Not |
 | --- | --- |
-| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel`, `reference_list`, `reference_add`, `reference_remove`, `reference_find`, `automation_list`, `automation_runs` | everything else |
+| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel`, `reference_list`, `reference_add`, `reference_remove`, `reference_find`, `automation_list`, `automation_runs`, `decision_ask`, `decision_status`, `decision_withdraw`, `decision_list`, `decision_answer` | everything else |
 
 It is a list rather than "anything with our prefix", so a tool added later is opted in by somebody
 thinking about it rather than by inheriting a decision made before it existed.
@@ -1636,6 +1641,10 @@ workspace caller changes only its own, and naming another profile still asks, as
 `reference_find` are among the crossing tools.
 `automation_list` and `automation_runs` are on it because they read and change nothing; the four tools
 that change an automation are the owner's alone and are never served to a workspace.
+The five `decision_` tools are on it because asking, reading, withdrawing and answering start no agent
+and spend nothing, and an ask that itself waited on approval would defeat the point on the harnesses
+that have no question tool. An answer is delivered the way `workspace_say` delivers, which is on the
+list for the same reason; a workspace answers only for the workspaces it started.
 
 A self-approved ask still leaves a settled row in the transcript, saying what happened and who let
 it through. "Allowed automatically" with no reason is the thing that makes people distrust an app's

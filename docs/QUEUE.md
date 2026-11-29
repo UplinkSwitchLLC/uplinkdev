@@ -65,8 +65,8 @@ tests drive it with a fake:
 - **Start**: through `AgentWorkspaceLaunch` and the app's `startWorkspaceForBridge`, the same path
   `workspace_start` takes, as the owner with origin `.user`: the owner queued it, so the agent start
   allowance does not apply; the queue's own concurrency does.
-- **Wait**: `ChatRest` reads the chat as `ReviewPass` does: busy, waiting on the owner, at rest, failed,
-  stopped, gone.
+- **Wait**: `ChatRest` reads the chat as `ReviewPass` does: busy, waiting on the owner (a prompt, a
+  question or an open decision), at rest, failed, stopped, gone.
 - **Verify**: `WorkspaceRun.perform`, the function `workspace_run` uses, in the worktree with the
   workspace's environment, and the run recorded as the same crew row in the chat, by "The overnight queue".
 - **Retry**: a failing run with retries left is sent back to the same chat as an owner message with the
@@ -79,8 +79,8 @@ tests drive it with a fake:
 
 ## What it will and will not do unattended
 
-- It **never answers a permission ask or a question.** A task whose agent is waiting on one is marked
-  as needing the owner, notified once, and after the owner wait (default 10 minutes) its slot goes to
+- It **never answers a permission ask, a question or a decision.** A task whose agent is waiting on one,
+  an open `decision_ask` included (`docs/DECISIONS.md`), is marked as needing the owner, notified once, and after the owner wait (default 10 minutes) its slot goes to
   the next task. It carries on when the owner answers.
 - It **never widens a permission mode.** The mode comes from the preset or the task; a task an agent
   added runs no wider than that agent's own mode (`QueuedTask.cappedMode`).
@@ -161,7 +161,9 @@ reason when the project has no GitHub or GitLab remote, is on Bitbucket, or a re
 case the row shows it with its checks) and Archive. When the workspace has visual checks, their
 report (`docs/VISUAL-CHECKS.md`) is the last section of the body, both here and on the draft the queue
 opens by itself, with the pictures as paths in the worktree. Totals at the top. **Queue**: add, reorder, cancel,
-run again, remove, live state per task, and the settings.
+run again, remove, live state per task, and the settings. **Decisions**: every open decision an agent
+has asked the owner, answered from its card (`docs/DECISIONS.md`); View, Open Decisions opens the window
+on it.
 
 `FleetBriefing.pullRequestBody(task:result:extra:)` takes an optional extra section for a later report
 (visual checks live in another branch).

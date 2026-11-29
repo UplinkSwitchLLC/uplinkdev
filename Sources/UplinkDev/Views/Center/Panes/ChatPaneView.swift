@@ -53,6 +53,7 @@ struct ChatPaneView: View {
                         app.setInspectorVisible(true)
                     }
                 }
+                DecisionCardStack(sessionID: transcript.session.id)
                 ComposerView(transcript: transcript, model: model, room: room)
             }
         }

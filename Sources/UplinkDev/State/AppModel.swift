@@ -270,6 +270,7 @@ final class AppModel {
             BottomPanelDefaults.forget()
             Log.launchStep("recovery done")
             activeProfileID = try await store.activeProfileID()
+            try? await DecisionBook.recover(claimedBefore: Date(), in: store)
             bridge = makeBridge(on: store)
             Log.launchStep("bridge bound")
             await GatewayModel.shared.start(on: store)
@@ -284,6 +285,7 @@ final class AppModel {
             ReviewPassModel.shared.start(app: self, store: store)
             FleetModel.shared.start(app: self, store: store)
             if let runner = FleetModel.shared.runner { AutomationModel.shared.start(store: store, runner: runner) }
+            DecisionModel.shared.start(app: self, store: store)
             let blocking = Int(Date().timeIntervalSince(began) * 1000)
             Log.launch.info("window usable after \(blocking, privacy: .public)ms")
             Log.launchStep("loaded")

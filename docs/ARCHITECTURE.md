@@ -34,6 +34,7 @@ and the main-actor models that watch it. Each has a document of its own.
 | Overnight queue | `Queue/` | queued tasks with dependencies, a verification command, retries and account failover, and the Fleet window's briefing | `QUEUE.md` |
 | Scheduled automations | `Automation/` | schedules (presets and cron) in the owner's time zone that add tasks to the overnight queue, with missed runs, a wake hold and run history | `AUTOMATIONS.md` |
 | Command line | `CommandLine/`, `System/ProcessAncestry` | the `uplinkdev` command: the bridge executable under another name, verbs over the bridge tools, typed arguments from each tool's schema, waiting on a workspace, installing the link | `COMMAND-LINE.md` |
+| Decisions | `Orchestration/Decision*`, `Bridge/Decision*Tools` | an agent asking the owner a question with options, the answer delivered once into the asking chat, waiting and needs-owner states, the card, the bell, the Fleet part | `DECISIONS.md` |
 | Links | `Workspace/WorkspaceReference*`, `Bridge/ReferenceTools` | issues, requests and Jira or Linear keys linked to a workspace, keys read from its branch, finding a workspace by a pasted link or key, the Jira site setting | `REFERENCES.md` |
 | Idle archive | `Workspace/IdleArchive*` | archiving active workspaces nobody has used for a chosen number of days, only when nothing would be lost, with a preview | `IDLE-ARCHIVE.md` |
 | GitLab | `Forge/GitLab*` | merge requests, pipelines and job logs through `glab`, beside GitHub and Bitbucket | `GITLAB.md` |

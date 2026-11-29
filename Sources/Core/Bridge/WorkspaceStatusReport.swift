@@ -58,15 +58,23 @@ public enum WorkspaceStatusReport {
         row["effort"] = .string(session.effort)
         row["permission_mode"] = .string(session.permissionMode.rawValue)
         row["subagent"] = .bool(session.parentSessionID != nil)
-        row["waiting_on"] = waitingOn(asks)
+        row["waiting_on"] = waitingOn(asks, decision: await DecisionBook.holdsChat(session.id, in: store))
         row["turns"] = .integer(try await store.messageCount(sessionID: session.id, kind: .result))
         row["last_turn"] = try await lastTurn(of: session, store: store)
         row["updated_at"] = .string(session.updatedAt.formatted(.iso8601))
         return .object(row)
     }
 
-    static func waitingOn(_ asks: [PendingPermissionAsk]) -> JSONValue {
-        guard let first = asks.first else { return .null }
+    static func waitingOn(_ asks: [PendingPermissionAsk], decision: Decision? = nil) -> JSONValue {
+        guard let first = asks.first else {
+            guard let decision, decision.isOpen else { return .null }
+            return .object([
+                "kind": .string("decision"),
+                "tool": .string(DecisionAskTool.name),
+                "summary": .string(decision.question),
+                "decision_id": .string(decision.id.rawValue),
+            ])
+        }
         return .object([
             "kind": .string(first.ask.isQuestion ? "question" : "permission"),
             "tool": .string(first.ask.label),

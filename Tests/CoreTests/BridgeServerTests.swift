@@ -88,7 +88,8 @@ struct BridgeServerTests {
         #expect(listed["id"] == .string("two"))
         let names = listed["result"]?["tools"]?.arrayValue?.compactMap { $0["name"]?.stringValue }
         #expect(names == [
-            "agent_list", "automation_list", "automation_runs", "chat_list", "chat_read", "profile_list", "project_list",
+            "agent_list", "automation_list", "automation_runs", "chat_list", "chat_read", "decision_ask", "decision_list",
+            "decision_status", "decision_withdraw", "profile_list", "project_list",
             "quick_prompt_create", "quick_prompt_list", "reference_add", "reference_find", "reference_list", "reference_remove",
             "transcript_search", "whoami", "work_suggest", "work_withdraw", "workspace_diff", "workspace_ports",
             "workspace_rename", "workspace_run",

@@ -25,7 +25,7 @@ struct SidebarWorkspaceRow: View {
         WorkspaceRow(
             workspace: workspace,
             isRunning: app.isRunning(workspace),
-            isAwaitingPermission: app.isAwaitingPermission(workspace),
+            isAwaitingPermission: app.isWaitingOnOwner(workspace),
             isStarting: app.isStarting(workspace),
             foldsMarkColumn: foldsMarkColumn,
             trailingRepo: trailingRepo,
@@ -114,7 +114,7 @@ struct SidebarWorkspaceRow: View {
         return WorkspaceHoverCard.make(
             workspace: workspace,
             isRunning: app.isRunning(workspace),
-            isAwaitingPermission: app.isAwaitingPermission(workspace),
+            isAwaitingPermission: app.isWaitingOnOwner(workspace),
             isStarting: app.isStarting(workspace),
             pullRequest: WorkspacePullRequests.shared.pullRequest(for: workspace.id)
         )

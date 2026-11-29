@@ -192,8 +192,8 @@ public enum FleetBriefing {
     }
 
     public static let needsOwnerSentence =
-        "The agent is waiting for you to answer a permission ask or a question. The queue never answers one, so "
-            + "this task waits for you and its place goes to the next task."
+        "The agent is waiting for you to answer a permission ask, a question or a decision. The queue never "
+            + "answers one, so this task waits for you and its place goes to the next task."
 
     public static func clock(_ date: Date, now: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         ClaudeAccountPool.clock(date, from: now, locale: locale, timeZone: timeZone)

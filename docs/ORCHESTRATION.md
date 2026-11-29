@@ -29,6 +29,12 @@ the inspector's Tasks tab.
 5. The lead merges with `workspace_merge` (owner only) or reports to the owner, and archives what it
    started with `workspace_archive`.
 
+**Decisions.** A worker that reaches a choice that is the owner's asks it with `decision_ask` rather
+than guessing, and its chat waits on the owner until the answer arrives as a message. The lead sees
+its workers' open decisions with `decision_list` and may answer them with `decision_answer`, which a
+workspace can do only for the workspaces it started; `workspace_status` reports the chat as waiting on
+a decision. `docs/DECISIONS.md` is the whole of it.
+
 ## workspace_start: the rest of a launch
 
 | Argument | What it does |

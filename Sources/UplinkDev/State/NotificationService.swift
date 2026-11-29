@@ -157,6 +157,16 @@ final class NotificationService {
         ))
     }
 
+    func decisionAsked(workspace: Workspace, sessionID: SessionID, question: String) {
+        submit(NotificationDraft(
+            event: .decisionAsked,
+            workspaceID: workspace.id,
+            sessionID: sessionID,
+            workspaceName: workspace.name,
+            detail: question
+        ))
+    }
+
     func setupFailed(workspace: Workspace) {
         submit(NotificationDraft(
             event: .setupFailed,

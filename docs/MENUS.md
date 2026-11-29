@@ -94,6 +94,7 @@ contribute for free.
 | Fleet | `⌥⌘L` | always; opens the Fleet window with the overnight queue and the morning briefing |
 | Resource Usage | `⌥⌘U` | always; opens the Resource Usage window, memory by workspace with each one's processes and ports |
 | Automations… | `⌥⌘A` | always; opens Settings on the Automations page |
+| Open Decisions | | always; opens the Fleet window on its Decisions part, see `docs/DECISIONS.md` |
 | Zoom In / Zoom Out / Actual Size | `⌘+` `⌘-` `⌘0` | the focused text can zoom |
 | Enter Full Screen | `⌃⌘F` | AppKit |
 

@@ -89,6 +89,9 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
   workspace is using the memory. Agents and the command line read both (`uplinkdev ports`,
   `uplinkdev diagnostics memory`).
 - **GitHub, GitLab and Bitbucket.** Requests, checks and job logs through `gh`, `glab` and `bkt`.
+- **Decisions.** An agent on any harness asks the owner a question with a few options instead of
+  guessing; the owner answers in one click from the chat, the bell, the Fleet window or the command
+  line, and the answer arrives in the chat that asked.
 - **Links on a workspace.** Issues, pull and merge requests, Jira and Linear keys, and the key in
   the branch name, opened from the workspace; paste a link or a key into Quick Search to find it again.
 - **Computer use, gated.** An agent can see and act in another app's window only after the owner
@@ -161,6 +164,7 @@ Working with several agents:
 - [docs/COMMAND-LINE.md](docs/COMMAND-LINE.md): the `uplinkdev` command, which drives the app from a shell
 - [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md): leads, workers and the review loop
 - [docs/QUEUE.md](docs/QUEUE.md): the overnight queue and the Fleet window
+- [docs/DECISIONS.md](docs/DECISIONS.md): an agent asking the owner to decide, and the answer coming back
 - [docs/REFERENCES.md](docs/REFERENCES.md): links from a workspace to its issues, requests and Jira keys
 - [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md): scheduled automations that add tasks to the queue
 - [docs/CHAT-SEGMENTS.md](docs/CHAT-SEGMENTS.md): one chat run by several agents in turn, and the hand-off

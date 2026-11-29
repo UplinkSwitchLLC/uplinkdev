@@ -184,7 +184,7 @@ final class SidebarPane {
             workspace: workspace,
             isRunning: app.isRunning(workspace),
             pullRequest: WorkspacePullRequests.shared.pullRequest(for: workspace.id),
-            isAwaitingPermission: app.isAwaitingPermission(workspace),
+            isAwaitingPermission: app.isWaitingOnOwner(workspace),
             isStarting: app.isStarting(workspace)
         )
     }

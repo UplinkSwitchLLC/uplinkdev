@@ -23,6 +23,7 @@ struct FleetView: View {
     @AppStorage(KeepAwake.lidKey) private var lidEnabled = false
 
     private var fleet: FleetModel { FleetModel.shared }
+    private var decisions: DecisionModel { DecisionModel.shared }
 
     var body: some View {
         FleetScreen(
@@ -33,8 +34,10 @@ struct FleetView: View {
             projects: fleet.projects,
             presets: fleet.presets,
             lidSentence: FleetBriefing.lidSentence(preventsSleep: preventsSleep, lidHeld: lidEnabled),
+            decisions: FleetDecisions(cards: decisions.open, answering: decisions.answering, trouble: decisions.trouble),
             actions: actions,
-            upcoming: AutomationModel.shared.tonight
+            upcoming: AutomationModel.shared.tonight,
+            part: Bindable(fleet).part
         )
         .onAppear { fleet.isShowing = true }
         .onDisappear { fleet.isShowing = false }
@@ -74,7 +77,9 @@ struct FleetView: View {
                 fleet.perform { await $0.move(id, to: index + offset) }
             },
             update: { settings in fleet.perform { await $0.update(settings) } },
-            resume: { fleet.perform { await $0.resume() } }
+            resume: { fleet.perform { await $0.resume() } },
+            answer: { id, option, text in decisions.answer(id, option: option, text: text) },
+            openChat: { workspaceID, sessionID in Task { await app.openDecisionChat(workspaceID, sessionID) } }
         )
     }
 }

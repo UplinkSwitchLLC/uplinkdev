@@ -187,6 +187,7 @@ extension OrchestratorUnaskedReachTests {
             AgentSayTool { _, _, _, _ in .refused("") },
             AgentStopTool { _, _, _ in .refused("") },
             WorkspaceSayTool { _ in .refused("") },
+            DecisionAnswerTool { _ in .refused("") },
             ReviewStartTool { nil },
             ReviewStatusTool { nil },
             ReviewStopTool { nil },

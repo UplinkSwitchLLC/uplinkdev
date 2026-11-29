@@ -72,6 +72,7 @@ the owner's token is never sent to a socket named by the environment.
 | `ref list`, `ref add`, `ref rm`, `ref find` | `reference_list`, `reference_add`, `reference_remove`, `reference_find` | workspace; workspace, reference; workspace, reference; reference |
 | `auto list`, `auto runs`, `auto add`, `auto rm`, `auto run` | `automation_list`, `automation_runs`, `automation_create`, `automation_delete`, `automation_run_now` | none; automation; none (named arguments); automation; automation |
 | `auto enable`, `auto disable` | `automation_update` with `enabled` true or false | automation |
+| `decide list`, `decide show`, `decide` | `decision_list`, `decision_list`, `decision_answer` | none; decision; decision, option (`--text` for words) |
 | `wait` | `workspace_status`, repeatedly | workspace |
 | `tools` | `tools/list` | |
 | `call <tool>` | any tool | |
@@ -95,6 +96,7 @@ uplinkdev wait tidy-fjord --timeout 1800 && uplinkdev read --json tidy-fjord <ch
 uplinkdev queue add --project relayswitch --verify "npm test" bump the dependencies
 uplinkdev ref add tidy-fjord https://gitlab.com/group/project/-/merge_requests/12
 uplinkdev ref find KAN-641
+uplinkdev decide list && uplinkdev decide 3f2a9c 2
 uplinkdev call workspace_list '{"include_archived": true}'
 ```
 
@@ -102,8 +104,8 @@ uplinkdev call workspace_list '{"include_archived": true}'
 
 `wait <workspace>` reads `workspace_status` every two seconds (`--interval`) until the workspace is
 at rest twice in a row: setup finished, no chat running, no message queued for any chat. It stops at
-once, with exit status 3, when a chat waits on the owner for a permission prompt or a question, and
-says what it asks. It gives up after 30 minutes (`--timeout`) with status 4, having read the workspace at least twice. A chat that ended in
+once, with exit status 3, when a chat waits on the owner for a permission prompt, a question or an open
+decision (`docs/DECISIONS.md`), and says what it asks. It gives up after 30 minutes (`--timeout`) with status 4, having read the workspace at least twice. A chat that ended in
 failure gives status 1. Two readings rather than one, because a message that has just been delivered
 leaves its chat idle for a moment before the turn starts. The decision is `UplinkCommandWait.verdict`.
 
