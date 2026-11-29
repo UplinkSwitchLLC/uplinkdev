@@ -5,6 +5,7 @@ struct WireInspectorView: View {
     let workspaceID: WorkspaceID
 
     @State private var records: [GatewayRequestRecord] = []
+    @State private var health: [String] = []
     @State private var selected: GatewayRequestID?
 
     private var gateway: GatewayModel { .shared }
@@ -12,6 +13,7 @@ struct WireInspectorView: View {
     var body: some View {
         WireInspectorBody(
             records: records,
+            health: health,
             selected: $selected,
             isCapturing: gateway.configuration.capturesBodies,
             onClear: {
@@ -21,6 +23,7 @@ struct WireInspectorView: View {
         )
         .task(id: Reading(workspace: workspaceID, revision: gateway.revision)) {
             records = await gateway.records(for: workspaceID)
+            health = WireInspectorRow.health(await gateway.routeHealth(), now: Date())
         }
     }
 
@@ -32,6 +35,7 @@ struct WireInspectorView: View {
 
 struct WireInspectorBody: View {
     var records: [GatewayRequestRecord]
+    var health: [String] = []
     @Binding var selected: GatewayRequestID?
     var isCapturing: Bool
     var onClear: @MainActor () -> Void
@@ -40,6 +44,10 @@ struct WireInspectorBody: View {
         VStack(spacing: 0) {
             header
             Hairline()
+            if !health.isEmpty {
+                routeHealth
+                Hairline()
+            }
             if records.isEmpty {
                 ContentUnavailableView(
                     "No requests yet",
@@ -74,6 +82,25 @@ struct WireInspectorBody: View {
         }
         .padding(.horizontal, InspectorLayout.inset)
         .padding(.vertical, Metrics.spacingSmall)
+    }
+
+    private var routeHealth: some View {
+        VStack(alignment: .leading, spacing: Metrics.spacingTight) {
+            Text("Routes")
+                .font(Typo.captionEmphasis)
+                .foregroundStyle(Palette.textSecondary)
+            ForEach(health, id: \.self) { line in
+                Text(line)
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.textTertiary)
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, InspectorLayout.inset)
+        .padding(.vertical, Metrics.spacingSmall)
+        .accessibilityElement(children: .combine)
     }
 
     private var list: some View {

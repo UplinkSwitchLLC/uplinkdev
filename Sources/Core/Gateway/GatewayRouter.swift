@@ -78,6 +78,10 @@ public enum GatewayRouter {
         status == 429 || status == 408 || (500 ... 599).contains(status)
     }
 
+    public static func shouldFailOver(_ failure: GatewayUpstreamError) -> Bool {
+        shouldFailOver(status: failure.status) || GatewayRouteTrouble(failure, reached: true) == .outOfCredit
+    }
+
     public static func estimatedInputTokens(bodyBytes: Int) -> Int {
         max(bodyBytes / 4, 1)
     }

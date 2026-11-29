@@ -78,6 +78,7 @@ final class GatewayModel {
         service?.stop()
         status = GatewayStatus(preferredPort: configuration.port)
         await service?.spend.flush()
+        await service?.routeHealth.flush()
     }
 
     func dismissSaveFailure() {
@@ -192,6 +193,10 @@ final class GatewayModel {
 
     func records(for workspace: WorkspaceID) async -> [GatewayRequestRecord] {
         await service?.telemetry.records(for: workspace) ?? []
+    }
+
+    func routeHealth() async -> [String: GatewayRouteStats] {
+        await service?.routeHealth.snapshot() ?? [:]
     }
 
     func hasTraffic(for workspace: WorkspaceID) async -> Bool {

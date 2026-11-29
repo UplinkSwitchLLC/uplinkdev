@@ -67,6 +67,7 @@ public final class GatewayService: Sendable {
     public let pins = GatewayPins()
     public let secrets: GatewaySecrets
     public let spend: GatewaySpend
+    public let routeHealth: GatewayRouteHealth
 
     let upstream: any GatewayUpstream
     let now: @Sendable () -> Date
@@ -81,6 +82,7 @@ public final class GatewayService: Sendable {
         tokens: GatewayTokens = GatewayTokens(),
         telemetry: GatewayTelemetry? = nil,
         spend: GatewaySpend = GatewaySpend(),
+        routeHealth: GatewayRouteHealth = GatewayRouteHealth(),
         upstream: any GatewayUpstream = URLSessionUpstream(),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -90,6 +92,7 @@ public final class GatewayService: Sendable {
             limit: configuration.captureLimit, capturesBodies: configuration.capturesBodies
         )
         self.spend = spend
+        self.routeHealth = routeHealth
         self.upstream = upstream
         self.now = now
         state = Mutex(State(
@@ -104,7 +107,8 @@ public final class GatewayService: Sendable {
             configuration: await GatewayConfiguration.load(from: store),
             secrets: secrets,
             tokens: GatewayTokens(ownerToken: GatewayTokens.ownerToken(in: secrets)),
-            spend: await GatewaySpend.stored(in: store)
+            spend: await GatewaySpend.stored(in: store),
+            routeHealth: await GatewayRouteHealth.stored(in: store)
         )
     }
 
