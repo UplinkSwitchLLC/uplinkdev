@@ -107,7 +107,7 @@ public enum GatewayParameterRefusal {
         }
         if named.contains("temperature"), named.contains("top_p"), text.contains("both") { named = ["top_p"] }
         let order = ["max_tokens", "max_completion_tokens", "max_output_tokens", "output_config.effort", "reasoning.effort"]
-        guard let parameter = order.first(where: named.contains) ?? named.sorted().first else { return nil }
+        guard let parameter = order.first(where: named.contains) ?? named.min() else { return nil }
 
         if GatewayAdaptation.tokenLimitKeys.contains(parameter) {
             if let bound = upperBound(in: text),
