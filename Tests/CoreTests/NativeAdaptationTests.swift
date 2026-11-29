@@ -177,6 +177,13 @@ struct NativeAdaptationTests {
             call("2", "write_file", #"{"path":"any.txt","content":"x"}"#),
         ]
         #expect(NativeToolSchedule.batches(wholeWorktree, mode: .bypassPermissions, scope: scope) == [[0], [1]])
+        let newTools = [
+            call("1", "todo_write", #"{"todos":[]}"#),
+            call("2", "write_file", #"{"path":"e.txt","content":"e"}"#),
+            call("3", "git_status", #"{}"#),
+            call("4", "run_tests", #"{}"#),
+        ]
+        #expect(NativeToolSchedule.batches(newTools, mode: .bypassPermissions, scope: scope) == [[0, 1], [2], [3]])
         let outside = [call("1", "read_file", #"{"path":"../x"}"#), call("2", "read_file", #"{"path":"a.txt"}"#)]
         #expect(NativeToolSchedule.batches(outside, mode: .bypassPermissions, scope: scope) == [[0], [1]])
     }

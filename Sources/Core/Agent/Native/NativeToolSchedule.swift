@@ -55,14 +55,16 @@ public enum NativeToolSchedule {
                 writes: kind.editsFiles,
                 searches: false
             )
-        case .glob, .grep:
+        case .todoWrite:
+            return Access(path: "todo:", writes: false, searches: false)
+        case .glob, .grep, .gitStatus, .gitDiff, .gitLog:
             guard let resolved = try? scope.resolve(given ?? ".") else { return nil }
             return Access(
                 path: resolved.resolvingSymlinksInPath().standardizedFileURL.path,
                 writes: false,
                 searches: true
             )
-        case .deleteFile, .shellExec, .bridge, .hub:
+        case .deleteFile, .shellExec, .runTests, .diagnostics, .gitCommit, .webFetch, .webSearch, .bridge, .hub:
             return nil
         }
     }
