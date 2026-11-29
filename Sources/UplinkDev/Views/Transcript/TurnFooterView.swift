@@ -71,6 +71,7 @@ struct TurnFooterView: View {
                     .foregroundStyle(Palette.textSecondary)
                     .monospacedDigit()
                     .fixedSize()
+                    .help(result.map { TurnTimeReadout.lines(for: $0).joined(separator: "\n") } ?? "")
 
                 ViewThatFits(in: .horizontal) {
                     fileChips(limit: Self.visibleFileLimit)
