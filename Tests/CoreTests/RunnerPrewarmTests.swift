@@ -105,6 +105,19 @@ struct RunnerPrewarmTests {
         #expect(spawns.all.count == 1)
     }
 
+    @Test("a send that arrives while the agent is being prewarmed uses one process and its prompt reaches it")
+    func sendDuringPrewarm() async throws {
+        let spawns = Spawns()
+        let (runner, _) = try await runner(spawns, label: "prewarm-race")
+        defer { runner.terminateNow() }
+
+        async let warming: Void = runner.prewarm()
+        async let sending: Void = runner.send("hello", recording: nil)
+        _ = try await (warming, sending)
+        #expect(spawns.all.count == 1)
+        #expect(spawns.all.first?.stdin.count == 1)
+    }
+
     @Test("an agent retired for idleness says so when prewarmed, so the chat builds a new one")
     func retiredRunnerRefuses() async throws {
         let spawns = Spawns()

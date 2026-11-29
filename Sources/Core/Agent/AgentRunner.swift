@@ -315,7 +315,13 @@ public actor AgentRunner {
             try await waitForCancelledRunToExit()
             guard !wasEvicted, sendsInFlight == 0 else { return }
             try await admitRun(admission)
-            guard !wasEvicted, sendsInFlight == 0 else { return }
+            guard !wasEvicted, sendsInFlight == 0, !handle.wasStopped(during: admission) else {
+                if handle.current == nil, sendsInFlight == 0 {
+                    runLease?.end()
+                    runLease = nil
+                }
+                return
+            }
             start()
             sink.noteActivity()
         } catch {
@@ -325,12 +331,12 @@ public actor AgentRunner {
 
     private func send(_ text: String, recording: Data?, deliveryID: DeliveryID?, deliveredSeq: Int?,
                       interactionMode: InteractionMode?) async throws {
+        sendsInFlight += 1
+        defer { sendsInFlight -= 1 }
         await prewarming?.value
         guard !wasEvicted else { throw ProviderIdleError.retired }
         let admission = handle.beginAdmission()
-        sendsInFlight += 1
         sink.noteActivity()
-        defer { sendsInFlight -= 1 }
         try await segment.refuseIfRetired { self.terminateNow() }
         let sidePrompt = try await store.sideConversationTurn(text, sessionID: sessionID)
         awaitingSideContextAcknowledgement = sidePrompt != text
