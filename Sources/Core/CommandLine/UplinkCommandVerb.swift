@@ -4,12 +4,14 @@ public struct UplinkCommandVerb: Sendable, Hashable {
     public let words: [String]
     public let tool: String
     public let positional: [String]
+    public let fixed: [String]
     public let summary: String
 
-    public init(_ words: [String], tool: String, positional: [String] = [], summary: String) {
+    public init(_ words: [String], tool: String, positional: [String] = [], fixed: [String] = [], summary: String) {
         self.words = words
         self.tool = tool
         self.positional = positional
+        self.fixed = fixed
         self.summary = summary
     }
 
@@ -46,6 +48,13 @@ public struct UplinkCommandVerb: Sendable, Hashable {
         UplinkCommandVerb(["ref", "add"], tool: "reference_add", positional: ["workspace", "reference"], summary: "link a URL or a key such as KAN-641 to a workspace"),
         UplinkCommandVerb(["ref", "rm"], tool: "reference_remove", positional: ["workspace", "reference"], summary: "remove a link from a workspace"),
         UplinkCommandVerb(["ref", "find"], tool: "reference_find", positional: ["reference"], summary: "the workspaces linked to a URL or a key"),
+        UplinkCommandVerb(["auto", "list"], tool: "automation_list", summary: "the scheduled automations"),
+        UplinkCommandVerb(["auto", "runs"], tool: "automation_runs", positional: ["automation"], summary: "an automation's run history"),
+        UplinkCommandVerb(["auto", "add"], tool: "automation_create", summary: "schedule an automation (--name, --project, --prompt, --schedule, --time-zone, --verify)"),
+        UplinkCommandVerb(["auto", "rm"], tool: "automation_delete", positional: ["automation"], summary: "delete an automation"),
+        UplinkCommandVerb(["auto", "run"], tool: "automation_run_now", positional: ["automation"], summary: "run an automation now, through the queue"),
+        UplinkCommandVerb(["auto", "enable"], tool: "automation_update", positional: ["automation"], fixed: ["--enabled", "true"], summary: "switch an automation on"),
+        UplinkCommandVerb(["auto", "disable"], tool: "automation_update", positional: ["automation"], fixed: ["--enabled", "false"], summary: "switch an automation off"),
     ]
 
     public static func longest(matching arguments: [String]) -> UplinkCommandVerb? {

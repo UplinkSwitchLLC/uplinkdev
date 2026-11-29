@@ -41,6 +41,34 @@ struct UplinkCommandTests {
         #expect(try UplinkCommandParser.parse(["install", "--directory", "/tmp/bin"]).get().command == .install(directory: "/tmp/bin"))
     }
 
+    @Test("the auto verbs name the automation tools, and enable and disable change only the switch")
+    func automationVerbs() throws {
+        #expect(try UplinkCommandParser.parse(["auto", "list"]).get().command == .call(tool: "automation_list", tokens: [], positional: []))
+        #expect(try UplinkCommandParser.parse(["auto", "runs", "Triage"]).get().command
+            == .call(tool: "automation_runs", tokens: ["Triage"], positional: ["automation"]))
+        #expect(try UplinkCommandParser.parse(["auto", "rm", "Triage"]).get().command
+            == .call(tool: "automation_delete", tokens: ["Triage"], positional: ["automation"]))
+        #expect(try UplinkCommandParser.parse(["auto", "run", "Triage"]).get().command
+            == .call(tool: "automation_run_now", tokens: ["Triage"], positional: ["automation"]))
+        let add = try UplinkCommandParser.parse(["auto", "add", "--name", "Triage", "--schedule", "weekdays 07:30"]).get()
+        #expect(add.command == .call(tool: "automation_create", tokens: ["--name", "Triage", "--schedule", "weekdays 07:30"], positional: []))
+        let schema = AutomationUpdateTool().tool.inputSchema
+        for (word, on) in [("enable", true), ("disable", false)] {
+            guard case let .call(tool, tokens, positional) = try UplinkCommandParser.parse(["auto", word, "Morning", "triage"]).get().command else {
+                Issue.record("auto \(word) is not a call")
+                continue
+            }
+            #expect(tool == "automation_update")
+            let built = try UplinkCommandArguments.build(tool: tool, tokens: tokens, positional: positional, schema: schema).get()
+            #expect(built == .object(["automation": .string("Morning triage"), "enabled": .bool(on)]))
+        }
+        let created = try UplinkCommandArguments.build(
+            tool: "automation_create", tokens: ["--name", "Bump", "--grace-minutes", "30", "--open-pull-request"], positional: [],
+            schema: AutomationCreateTool().tool.inputSchema
+        ).get()
+        #expect(created == .object(["name": .string("Bump"), "grace_minutes": .integer(30), "open_pull_request": .bool(true)]))
+    }
+
     @Test("a word it does not know is refused with a sentence that says what to run")
     func unknown() {
         guard case .failure(let trouble) = UplinkCommandParser.parse(["frobnicate"]) else {

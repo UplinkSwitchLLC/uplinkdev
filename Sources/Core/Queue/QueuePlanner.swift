@@ -48,10 +48,15 @@ public enum QueuePlanner {
         plan.occupied = occupied(working, results: results, settings: queue.settings, now: facts.now)
         plan.spent = spent(results, since: queue.settings.countingSince)
         plan.halt = halt(queue, results: results, spent: plan.spent, facts: facts)
-        guard plan.halt == nil else { return plan }
+        let windowOnly: Bool
+        switch plan.halt {
+        case nil: windowOnly = false
+        case .outsideWindow: windowOnly = true
+        default: return plan
+        }
 
         var free = queue.settings.maxConcurrent - plan.occupied
-        for task in working.tasks where free > 0 {
+        for task in working.tasks where free > 0 && (!windowOnly || task.automation != nil) {
             switch task.state {
             case .waiting(.accountReset(let until)) where until <= facts.now:
                 plan.resume.append(task.id)

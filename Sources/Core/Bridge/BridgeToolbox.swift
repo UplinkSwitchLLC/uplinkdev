@@ -35,6 +35,11 @@ public struct BridgeToolbox: Sendable {
         ReferenceFindTool(),
         WorkspacePortsTool(),
         DiagnosticsMemoryTool(),
+        AutomationListTool(),
+        AutomationRunsTool(),
+        AutomationCreateTool(),
+        AutomationUpdateTool(),
+        AutomationDeleteTool(),
     ])
 
     public func tools(for role: BridgeRole) -> [BridgeTool] {

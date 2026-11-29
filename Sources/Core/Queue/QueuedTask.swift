@@ -63,6 +63,7 @@ public struct QueuedTask: Sendable, Hashable, Codable, Identifiable {
     public var openPullRequest: Bool
     public var addedBy: WorkspaceID?
     public var permissionCeiling: PermissionMode?
+    public var automation: AutomationID?
     public internal(set) var state: QueuedTaskState
     public var createdAt: Date
     public var updatedAt: Date
@@ -80,6 +81,7 @@ public struct QueuedTask: Sendable, Hashable, Codable, Identifiable {
         openPullRequest: Bool = false,
         addedBy: WorkspaceID? = nil,
         permissionCeiling: PermissionMode? = nil,
+        automation: AutomationID? = nil,
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -94,6 +96,7 @@ public struct QueuedTask: Sendable, Hashable, Codable, Identifiable {
         self.openPullRequest = openPullRequest
         self.addedBy = addedBy
         self.permissionCeiling = permissionCeiling
+        self.automation = automation
         self.state = .queued
         self.createdAt = createdAt
         self.updatedAt = createdAt

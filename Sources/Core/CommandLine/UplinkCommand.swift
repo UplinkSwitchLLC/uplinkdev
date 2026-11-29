@@ -107,7 +107,7 @@ public enum UplinkCommandParser {
                 return .failure(.unknownCommand(tokens.prefix(2).joined(separator: " ")))
             }
             return .success(.call(
-                tool: verb.tool, tokens: Array(tokens.dropFirst(verb.words.count)), positional: verb.positional
+                tool: verb.tool, tokens: verb.fixed + Array(tokens.dropFirst(verb.words.count)), positional: verb.positional
             ))
         }
     }
