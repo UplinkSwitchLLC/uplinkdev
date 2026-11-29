@@ -31,7 +31,7 @@ struct AutomationsSettingsView: View {
             } header: {
                 Text("Automations")
             } footer: {
-                Text("Each run is a task in the overnight queue, with its limits, verification, retries, review and morning briefing. A run due while the Mac slept starts on waking when it is less late than its grace, two minutes after the wake.")
+                Text("Each run is a task in the overnight queue, with its limits, verification command and morning briefing. A run due while the Mac slept starts on waking when it is less late than its grace, two minutes after the wake.")
                     .settingsFootnote()
             }
             if let trouble {
