@@ -53,7 +53,7 @@ public enum NativeFileTools {
         let everywhere = NativeToolInput.flag(input, "replace_all")
         guard !old.isEmpty else { throw NativeToolFailure("old_string is empty. Use write_file to create a file.") }
         guard old != new else { throw NativeToolFailure("old_string and new_string are the same, so there is nothing to change.") }
-        let url = try scope.resolve(given)
+        let url = try scope.resolveForChange(given)
         let text = String(decoding: try contents(of: url, given: given), as: UTF8.self)
         let count = occurrences(of: old, in: text)
         guard count > 0 else {
@@ -71,7 +71,7 @@ public enum NativeFileTools {
     public static func write(_ input: JSONValue, in scope: NativeWorktreeScope) throws -> NativeToolOutcome {
         let given = try NativeToolInput.required(input, "path")
         let content = try NativeToolInput.required(input, "content")
-        let url = try scope.resolve(given)
+        let url = try scope.resolveForChange(given)
         if isDirectory(url) { throw NativeToolFailure("\(given) is a folder, so it cannot be written as a file.") }
         let existed = FileManager.default.fileExists(atPath: url.path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -82,7 +82,7 @@ public enum NativeFileTools {
 
     public static func delete(_ input: JSONValue, in scope: NativeWorktreeScope) throws -> NativeToolOutcome {
         let given = try NativeToolInput.required(input, "path")
-        let url = try scope.resolve(given)
+        let url = try scope.resolveForChange(given)
         guard url.path != scope.root else { throw NativeToolFailure("The working directory itself cannot be deleted.") }
         guard FileManager.default.fileExists(atPath: url.path) else { throw NativeToolFailure("\(given) does not exist.") }
         if isDirectory(url) { throw NativeToolFailure("\(given) is a folder. delete_file removes one file at a time.") }

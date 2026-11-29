@@ -8,6 +8,15 @@ public enum NativeToolKind: Sendable, Hashable {
     case glob
     case grep
     case shellExec
+    case todoWrite
+    case runTests
+    case diagnostics
+    case gitStatus
+    case gitDiff
+    case gitLog
+    case gitCommit
+    case webFetch
+    case webSearch
     case bridge(String)
     case hub(String)
 
@@ -16,7 +25,10 @@ public enum NativeToolKind: Sendable, Hashable {
 
     public static let builtIn: [NativeToolKind] = [
         .readFile, .editFile, .writeFile, .deleteFile, .glob, .grep, .shellExec,
+        .todoWrite, .runTests, .diagnostics, .gitStatus, .gitDiff, .gitLog, .gitCommit,
     ]
+
+    public static let web: [NativeToolKind] = [.webFetch, .webSearch]
 
     public init?(modelName: String) {
         switch modelName {
@@ -27,6 +39,15 @@ public enum NativeToolKind: Sendable, Hashable {
         case "glob": self = .glob
         case "grep": self = .grep
         case "shell_exec": self = .shellExec
+        case "todo_write": self = .todoWrite
+        case "run_tests": self = .runTests
+        case "diagnostics": self = .diagnostics
+        case "git_status": self = .gitStatus
+        case "git_diff": self = .gitDiff
+        case "git_log": self = .gitLog
+        case "git_commit": self = .gitCommit
+        case "web_fetch": self = .webFetch
+        case "web_search": self = .webSearch
         default:
             if modelName.hasPrefix(Self.bridgePrefix), modelName.count > Self.bridgePrefix.count {
                 self = .bridge(String(modelName.dropFirst(Self.bridgePrefix.count)))
@@ -50,6 +71,15 @@ public enum NativeToolKind: Sendable, Hashable {
         case .glob: "glob"
         case .grep: "grep"
         case .shellExec: "shell_exec"
+        case .todoWrite: "todo_write"
+        case .runTests: "run_tests"
+        case .diagnostics: "diagnostics"
+        case .gitStatus: "git_status"
+        case .gitDiff: "git_diff"
+        case .gitLog: "git_log"
+        case .gitCommit: "git_commit"
+        case .webFetch: "web_fetch"
+        case .webSearch: "web_search"
         case .bridge(let name): Self.bridgePrefix + name
         case .hub(let name): name
         }
@@ -63,20 +93,28 @@ public enum NativeToolKind: Sendable, Hashable {
         case .deleteFile: "ApplyPatch"
         case .glob: "Glob"
         case .grep: "Grep"
-        case .shellExec: "Bash"
+        case .shellExec, .runTests, .diagnostics, .gitStatus, .gitDiff, .gitLog, .gitCommit: "Bash"
+        case .todoWrite: "TodoWrite"
+        case .webFetch: "WebFetch"
+        case .webSearch: "WebSearch"
         case .bridge, .hub: modelName
         }
     }
 
     public var isReadOnly: Bool {
         switch self {
-        case .readFile, .glob, .grep: true
-        case .editFile, .writeFile, .deleteFile, .shellExec, .bridge, .hub: false
+        case .readFile, .glob, .grep, .todoWrite, .gitStatus, .gitDiff, .gitLog: true
+        case .editFile, .writeFile, .deleteFile, .shellExec, .runTests, .diagnostics, .gitCommit, .webFetch, .webSearch,
+             .bridge, .hub: false
         }
     }
 
     public var editsFiles: Bool {
-        self == .editFile || self == .writeFile
+        self == .editFile || self == .writeFile || self == .gitCommit
+    }
+
+    public var reachesTheWeb: Bool {
+        self == .webFetch || self == .webSearch
     }
 }
 

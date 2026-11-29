@@ -8,6 +8,7 @@ public struct NativeToolbox: Sendable {
     public let hubTools: [NativeHubTool]
     public let makeShellProcess: @Sendable (AgentLaunch) -> any AgentProcessing
     public let searchBackend: NativeSearchTools.Backend?
+    public let web: NativeWebTools?
 
     public init(
         scope: NativeWorktreeScope,
@@ -16,7 +17,8 @@ public struct NativeToolbox: Sendable {
         bridgeTools: [NativeMCPClient.Tool] = [],
         hubTools: [NativeHubTool] = [],
         makeShellProcess: @escaping @Sendable (AgentLaunch) -> any AgentProcessing = NativeShellTool.spawn,
-        searchBackend: NativeSearchTools.Backend? = nil
+        searchBackend: NativeSearchTools.Backend? = nil,
+        web: NativeWebTools? = nil
     ) {
         self.scope = scope
         self.environment = environment
@@ -25,10 +27,12 @@ public struct NativeToolbox: Sendable {
         self.hubTools = hubTools
         self.makeShellProcess = makeShellProcess
         self.searchBackend = searchBackend
+        self.web = web
     }
 
     public var definitions: [GatewayTool] {
-        NativeToolKind.builtInDefinitions + bridgeTools.map(\.definition) + hubTools.map(\.definition)
+        NativeToolKind.builtInDefinitions + (web?.kinds ?? []).compactMap(\.definition)
+            + bridgeTools.map(\.definition) + hubTools.map(\.definition)
     }
 
     public func transcriptInput(for call: NativeToolCall) -> JSONValue {
@@ -82,9 +86,28 @@ public struct NativeToolbox: Sendable {
                 "command": input["command"],
                 "timeout": seconds.map { .integer($0 * 1_000) },
             ])
+        case .todoWrite?:
+            return NativeTodoTool.transcriptInput(input)
+        case .runTests?:
+            return NativeCheckTools.transcriptInput(tests: input, root: scope.root)
+        case .diagnostics?:
+            return NativeCheckTools.transcriptInput(diagnostics: input, root: scope.root)
+        case .gitStatus?, .gitDiff?, .gitLog?, .gitCommit?:
+            return .object(["command": .string(NativeGitTools.commandLine(call, in: scope))])
+        case .webFetch?:
+            return .object(omittingNil: ["url": input["url"]])
+        case .webSearch?:
+            return .object(omittingNil: ["query": input["query"]])
         case .bridge?, .hub?, nil:
             return input
         }
+    }
+
+    public func verdict(for kind: NativeToolKind, mode: PermissionMode) async -> NativeToolPolicy.Verdict {
+        let verdict = NativeToolPolicy.verdict(for: kind, mode: mode)
+        guard kind == .gitCommit, verdict == .run, mode != .bypassPermissions else { return verdict }
+        let hooked = await NativeGitTools.commitRunsHooks(in: scope, environment: environment, makeProcess: makeShellProcess)
+        return hooked ? .ask : verdict
     }
 
     public func run(_ call: NativeToolCall) async -> NativeToolOutcome {
@@ -103,6 +126,26 @@ public struct NativeToolbox: Sendable {
                 return try await NativeShellTool.run(
                     input, cwd: scope.root, environment: environment, makeProcess: makeShellProcess
                 )
+            case .todoWrite: return try NativeTodoTool.run(input)
+            case .runTests:
+                return try await NativeCheckTools.runTests(
+                    input, cwd: scope.root, environment: environment, makeProcess: makeShellProcess
+                )
+            case .diagnostics:
+                return try await NativeCheckTools.diagnostics(
+                    input, cwd: scope.root, environment: environment, makeProcess: makeShellProcess
+                )
+            case .gitStatus:
+                return try await NativeGitTools.status(input, in: scope, environment: environment, makeProcess: makeShellProcess)
+            case .gitDiff:
+                return try await NativeGitTools.diff(input, in: scope, environment: environment, makeProcess: makeShellProcess)
+            case .gitLog:
+                return try await NativeGitTools.log(input, in: scope, environment: environment, makeProcess: makeShellProcess)
+            case .gitCommit:
+                return try await NativeGitTools.commit(input, in: scope, environment: environment, makeProcess: makeShellProcess)
+            case .webFetch, .webSearch:
+                guard let web, web.kinds.contains(kind) else { return .failure(NativeToolPolicy.unknownTool) }
+                return kind == .webFetch ? try await web.fetch(input) : try await web.searchWeb(input)
             case .bridge(let name):
                 guard let bridge, bridgeTools.contains(where: { $0.name == name }) else {
                     return .failure(NativeToolPolicy.unknownTool)

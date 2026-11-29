@@ -23,6 +23,14 @@ public struct NativeWorktreeScope: Sendable, Hashable {
         return contained
     }
 
+    public func resolveForChange(_ given: String) throws -> URL {
+        let url = try resolve(given)
+        guard !relative(url).split(separator: "/").contains(where: { $0.lowercased() == ".git" }) else {
+            throw NativeToolFailure("\(given) is inside .git, which the file tools do not change. Use git_commit or shell_exec for git.")
+        }
+        return url
+    }
+
     public func relative(_ url: URL) -> String {
         let path = url.path
         guard path.hasPrefix(root) else { return path }

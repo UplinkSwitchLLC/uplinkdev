@@ -1,5 +1,20 @@
 # The UplinkDev Agent
 
+**Tools added for fewer steps (design note).** Besides the file, search and shell tools, the agent
+has `todo_write` (its own task list), `run_tests` and `diagnostics` (the project's tests and checks,
+summarised rather than dumped), four git tools (`git_status`, `git_diff`, `git_log`, `git_commit`),
+and, behind an owner switch that is off by default, `web_fetch` and `web_search`. All of it is Core,
+in `Sources/Core/Agent/Native`: `NativeTodoTool`, `NativeProjectCommand` (finding the command),
+`NativeCommandCapture` (running it), `NativeTestReport` and `NativeDiagnostic` (the parsers),
+`NativeCheckTools`, `NativeGitStatus` and `NativeGitTools`, `NativeWebSwitch`,
+`NativeWebSearchSetting`, `NativeWebAddress`, `NativeWebTransport`, `NativeHTMLText` and
+`NativeWebTools`, with the schemas in `NativeToolSchemas`. The settings keys are `native.webTools`
+(the switch) and `native.webSearch` (the provider), both saved only from
+`Sources/UplinkDev/Views/Chrome/Settings/NativeWebToolsSection.swift`; a Brave Search key lives in the
+Keychain under the gateway's service as `webSearch.brave`. The project file `.uplinkdev/settings.toml`
+gains `scripts.test` and `scripts.check`. No bridge tool and no command line verb is added: these are
+the built-in agent's own tools, not tools other agents call back in with.
+
 The UplinkDev Agent (`AgentKind.native`) is an agent loop that runs inside the app. There is no CLI
 to install and no third-party harness between the owner and the model: the app sends the
 conversation to the embedded gateway, runs the tools the model asks for in the workspace's
@@ -43,7 +58,7 @@ model, and nothing is written, launched or requested.
    presses Stop, or a request fails.
 
 When several calls arrive in one reply and every one of them only reads (`read_file`, `glob`,
-`grep`), they run at the same time. Otherwise they run in the order the model gave them.
+`grep`, `todo_write`, `git_status`, `git_diff`, `git_log`), they run at the same time. Otherwise they run in the order the model gave them.
 
 The turn ends with a `result` row: usage summed over every round, cost from the price the runner
 was given for the model, the number of rounds as `num_turns`, and `total_cost_usd`. A provider
@@ -79,6 +94,15 @@ what a rebuilt conversation sends back.
 | `glob` | `pattern`, `path?` | `Glob` with `pattern`, `path` |
 | `grep` | `pattern`, `path?`, `glob?`, `case_insensitive?`, `context?` | `Grep` with `pattern`, `path`, `glob`, `-i`, `-C` |
 | `shell_exec` | `command`, `timeout_seconds?` | `Bash` with `command` and `timeout` in milliseconds |
+| `todo_write` | `todos` (each `content`, `status` of `pending`, `in_progress` or `done`, `active_form?`) | `TodoWrite` with `todos`, `done` written as `completed` |
+| `run_tests` | `filter?`, `timeout_seconds?` | `Bash` with the test command it runs, a `description` naming where it came from, and `timeout` |
+| `diagnostics` | `timeout_seconds?` | `Bash` with the check commands, joined by `; `, and a `description` |
+| `git_status` | none | `Bash` with `git status` |
+| `git_diff` | `staged?`, `paths?` | `Bash` with the `git diff` command line it runs |
+| `git_log` | `count?`, `paths?` | `Bash` with the `git log` command line it runs |
+| `git_commit` | `message`, `paths?` | `Bash` with `git add ... && git commit -m ...` |
+| `web_fetch` | `url` | `WebFetch` with `url` (offered only with the web switch on) |
+| `web_search` | `query`, `count?` | `WebSearch` with `query` (offered only with the switch on and a provider set) |
 | `mcp__uplinkdev__<name>` | the bridge tool's own schema | the same name, as any MCP call is shown |
 
 Limits, each of which the model is told in the tool's description and sees a note about when it is
@@ -102,12 +126,67 @@ reached:
   timeout is 120 seconds unless the call asks for another, and never more than 600. Output beyond
   30,000 characters is cut. A non-zero exit is an error result that ends with its status.
 
+- `todo_write` keeps at most 50 items, each cut at 500 characters, and answers with the list as the
+  model should now read it. It is held in the conversation and nowhere else: the call and its answer
+  are rows like any other, so a rebuilt conversation has the list and nothing is stored beside it.
+- `run_tests` runs `scripts.test` from the project's settings files when the owner set one (the
+  usual layering: home files, then `.uplinkdev/settings.toml`, then `settings.local.toml`, the last
+  one that sets it wins), and otherwise the first of: `swift test` for `Package.swift`; the
+  lockfile's package manager (`pnpm`, `yarn`, `bun`, else `npm`) with `test` when `package.json` has
+  a `scripts.test` that is not npm's placeholder; `cargo test`; `go test -v ./...`; `pytest` for
+  `pytest.ini`, `pyproject.toml`, `setup.cfg` or `tox.ini` (through `uv run` or `poetry run` when
+  their lockfile is there, else `python3 -m pytest`); `make test` when the Makefile has a `test`
+  target. `filter` is quoted and handed to the runner's own option (`--filter`, `-run`, `-k`, `--`).
+  It runs exactly as `shell_exec` does, same shell, same stripped environment. The time limit is 600
+  seconds unless the call asks for another, never more than 1,800. The output is kept (up to 4 MB, then
+  the last 400 lines) and read by `NativeTestReport` for Swift Testing, XCTest, Jest, Vitest, cargo,
+  go and pytest; what comes back is the verdict, the passed and failed counts, at most 30 failing
+  tests each with its first error line (cut at 300 characters), and, when it failed or nothing could
+  be read, the last 40 lines (at most 6,000 characters).
+- `diagnostics` runs `scripts.check` when set, otherwise `swift build`; or `tsc --noEmit --pretty false`
+  and `eslint -f json .` through the package manager's runner when there is a `tsconfig.json` or an
+  ESLint configuration; or `cargo check --message-format=short`; or `go vet ./...`. It has the same
+  time limit, environment and process as `run_tests`. Each command's output is parsed by
+  `NativeDiagnostic` into `file:line:column: severity[code]: message` rows, paths relative to the
+  worktree, duplicates dropped, errors first, at most 200 rows and 400 characters a message. A command
+  that failed with nothing readable shows its tail instead.
+- `git_status`, `git_diff` and `git_log` run git with `core.fsmonitor=false`, and the last two with
+  `--no-ext-diff --no-textconv`, so none of them starts a program the repository's configuration
+  names. `git_status` lists at most 200 entries of each kind. `git_diff` returns at most 60,000
+  characters. `git_log` lists 20 commits unless asked for more, at most 100. Every path given must be
+  inside the worktree.
+- `git_commit` stages the paths given, or everything with `git add -A`, and commits with the message.
+  It refuses an empty message (and one longer than 10,000 characters), and says so when nothing is
+  staged. It never pushes, never amends, never passes `--no-verify` and never rewrites history; the
+  repository's hooks run, with the same stripped environment as the shell, and a commit may take 600
+  seconds.
+- `web_fetch` takes http and https only, with no user name or password in the address, and GET only.
+  The host is resolved first, and the call is refused when any address it resolves to is not public:
+  loopback, private ranges (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7), link-local (which
+  holds the 169.254.169.254 metadata address), multicast, the documentation and benchmark ranges, and
+  IPv6 forms that carry such an IPv4 address. Redirects are not followed by the transport: each
+  `Location` is resolved and checked again, at most 5 times. A response is read up to 2,000,000 bytes
+  and 30 seconds; only text, JSON and XML are read; HTML is turned into plain text by `NativeHTMLText`
+  (scripts, styles and the head dropped, block elements on their own lines) and cut at 60,000
+  characters. The answer names the address, status and title, and the text is fenced with
+  `BridgeUntrustedText.wrap`. No cookies, cache or stored credentials are used. The check is made
+  on the names as this Mac resolves them just before the request, not on the connection itself, so a
+  name that answers differently a moment later is the one gap left; the permission mode is what
+  stands in front of it.
+- `web_search` asks Brave Search (`X-Subscription-Token` with the owner's key) or the owner's SearXNG
+  (`/search?format=json`), 8 results unless asked for more, at most 20, each as title, address and a
+  snippet cut at 500 characters, fenced as untrusted. The provider's own address is the owner's choice,
+  so a SearXNG on this Mac or the local network is allowed; the private address check is for
+  `web_fetch`.
+
 Every path is resolved against the worktree and must stay inside it. A path with a `..` component
 is refused, an absolute path is accepted only inside the worktree, and a symlink is followed only
 when where it lands is still inside: `NativeWorktreeScope` resolves the deepest part of the path
 that exists through `ContainedPath`, the same canonical containment check the setup copier and
-local page access use, and refuses a dangling symlink outright. The refusal is a tool result the
-model reads.
+local page access use, and refuses a dangling symlink outright. `edit_file`, `write_file` and
+`delete_file` also refuse any path with a `.git` component, so the file tools cannot plant a hook or
+change the repository's configuration that the git tools would then run. The refusal is a tool result
+the model reads.
 
 The workspace bridge: when the chat has one, the runner starts the bridge shim it names as a child
 process, launched through `AgentLaunch` with `AgentAccountEnvironment.apply(launching: .native, ...)`
@@ -121,12 +200,21 @@ with a sentence the model sees.
 
 The chat's permission mode decides, with the app's own vocabulary. Read-only tools never ask.
 
-| Mode | Edits and writes | `delete_file` | `shell_exec` | Bridge tools |
-| --- | --- | --- | --- | --- |
-| Bypass permissions | run | run | run | run |
-| Accept edits | run | ask | ask | ask |
-| Auto | ask | ask | ask | ask |
-| Plan | refused | refused | refused | ask |
+| Mode | Edits, writes and `git_commit` | `delete_file` | `shell_exec`, `run_tests`, `diagnostics` | `web_fetch`, `web_search` | Bridge tools |
+| --- | --- | --- | --- | --- | --- |
+| Bypass permissions | run | run | run | run | run |
+| Accept edits | run (`git_commit` asks when a hook would run) | ask | ask | ask | ask |
+| Auto | ask | ask | ask | ask | ask |
+| Plan | refused | refused | refused | ask | ask |
+
+`todo_write`, `git_status`, `git_diff` and `git_log` never ask, like the other read-only tools.
+`git_commit` is an edit, but a commit runs the repository's hooks, and a hook is a program; so
+before running one unasked in Accept edits, `NativeToolbox.verdict(for:mode:)` asks git where the
+hooks are (`rev-parse --git-path hooks`, which honours `core.hooksPath`) and asks the owner instead
+when an executable `pre-commit`, `prepare-commit-msg`, `commit-msg` or `post-commit` is there.
+The web tools reach off the machine, so they follow the mode in every case, plan mode included, where
+they ask as the bridge tools do. A project grant for `WebFetch` is recorded with the rule
+`domain:<host>`.
 
 Auto has no risk classifier here, so the nearest honest thing is to ask for anything that changes
 the worktree or runs a command. Plan refuses with a sentence the model sees, telling it to finish
@@ -138,6 +226,30 @@ name and input, answered through `answer(requestID:decision:)`. Allow always for
 answers the same call itself for the rest of the runner's life; allow always for the project is
 recorded through `SessionGrants` as a grant, exactly as `ACPRunner` does, and answers later chats
 too. A denied call returns a tool result with the owner's sentence, and the loop goes on.
+
+## The web switch
+
+`web_fetch` and `web_search` exist only when the owner turns them on, in Settings, Agents, Gateway,
+the section **UplinkDev Agent on the web** below the UplinkDev Agent's own. `NativeWebSwitch` holds
+it under the settings key `native.webTools`, off when the key is absent, and `NativeWebSearchSetting`
+holds the provider under `native.webSearch`: none, Brave Search, or a SearXNG address (http or https,
+no credentials in it). The Brave key is written to the Keychain through `GatewaySecrets`, the way
+gateway provider keys are, under the reference `webSearch.brave`, and never into a setting. With the
+switch off, `NativeWebTools.load` returns nothing, neither tool is in the request's tool list, and a
+call by either name is answered as an unknown tool. With it on and no provider (or Brave chosen with
+no key saved), only `web_fetch` is offered. The runner reads the switch when it builds a turn, so a
+change applies from the next message.
+
+`Tools/house-rules.sh` holds both keys to that one view: saving or naming either type's key, or
+writing either key's literal, anywhere else under `Sources` fails the lint. The bridge writes no
+settings at all, and the reach suite (`OrchestratorUnaskedReachTests`) calls every bridge tool with
+values naming both keys, and plants both keys in every settings file an agent can write, and checks
+that the switch and the provider are still unset afterwards.
+
+The section is photographed offscreen, switch off and on with each provider, light and dark, by the
+debug build's `--native-web-probe <dir>` (`Sources/UplinkDev/Design/NativeWebToolsProbe.swift`); the
+pictures are `docs/previews/native-web-*.png`. An offscreen switch is drawn as in an inactive window,
+so the on state shows untinted.
 
 ## The system prompt
 
@@ -180,6 +292,9 @@ conversation starts from that summary.
 - It never cuts, drops or summarises history on its own.
 - It never reads or writes outside the worktree through its file tools, and never hands the shell
   a provider's credentials.
+- It never reaches the web unless the owner turned the web switch on, and `web_fetch` never reaches
+  this Mac, a private network or a metadata address.
+- Its git tools never push, amend or rewrite history.
 
 `shell_exec` is a shell, and a shell is not confined: a command can read and write whatever the
 owner's account can, exactly as the terminal pane can. The worktree is where it starts, not a wall.

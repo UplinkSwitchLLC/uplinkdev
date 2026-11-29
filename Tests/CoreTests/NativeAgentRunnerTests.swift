@@ -101,6 +101,7 @@ struct NativeAgentRunnerTests {
         let tools = try #require(body["tools"]?.items)
         #expect(tools.compactMap { $0["name"]?.string } == [
             "read_file", "edit_file", "write_file", "delete_file", "glob", "grep", "shell_exec",
+            "todo_write", "run_tests", "diagnostics", "git_status", "git_diff", "git_log", "git_commit",
         ])
         #expect(tools[0]["input_schema"]?.members?.map(\.key) == ["type", "properties", "required"])
         #expect(tools[0]["input_schema"]?["properties"]?.members?.map(\.key) == ["path", "offset", "limit"])

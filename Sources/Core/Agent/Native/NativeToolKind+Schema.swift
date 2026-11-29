@@ -95,12 +95,14 @@ extension NativeToolKind {
                     ("timeout_seconds", Self.number("How long to let it run before stopping it.")),
                 ], required: ["command"])
             )
+        case .todoWrite, .runTests, .diagnostics, .gitStatus, .gitDiff, .gitLog, .gitCommit, .webFetch, .webSearch:
+            NativeToolSchemas.definition(of: self)
         case .bridge, .hub:
             nil
         }
     }
 
-    private static func object(_ properties: [(String, GatewayJSON)], required: [String]) -> GatewayJSON {
+    static func object(_ properties: [(String, GatewayJSON)], required: [String]) -> GatewayJSON {
         .fields([
             "type": .string("object"),
             "properties": .object(properties.map { GatewayJSONField($0.0, $0.1) }),
@@ -108,11 +110,11 @@ extension NativeToolKind {
         ])
     }
 
-    private static func text(_ description: String) -> GatewayJSON {
+    static func text(_ description: String) -> GatewayJSON {
         .fields(["type": .string("string"), "description": .string(description)])
     }
 
-    private static func number(_ description: String) -> GatewayJSON {
+    static func number(_ description: String) -> GatewayJSON {
         .fields(["type": .string("integer"), "description": .string(description)])
     }
 }

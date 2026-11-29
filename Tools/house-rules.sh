@@ -754,6 +754,14 @@ if hits="$(git grep --untracked -n -I -e 'ComputerUseSwitch\.save' -e 'ComputerU
   report "ComputerUseSwitch and ComputerUseAllowList are saved from ComputerUseSection and nowhere else."
 fi
 
+echo "==> only the UplinkDev Agent's web section lets the agent reach the web or chooses its search provider"
+# web_fetch and web_search reach off the machine, so the switch that offers them
+# and the provider that answers a search are saved from one view and nowhere else.
+if hits="$(git grep --untracked -n -I -e 'NativeWebSwitch\.save' -e 'NativeWebSwitch\.key' -e 'NativeWebSearchSetting\.save' -e 'NativeWebSearchSetting\.key' -e 'NativeWebSearchSetting\.saveBraveKey' -e 'native\.webTools"' -e 'native\.webSearch"' -- 'Sources' ':!Sources/Core/Agent/Native/NativeWebSwitch.swift' ':!Sources/Core/Agent/Native/NativeWebSearchSetting.swift' ':!Sources/UplinkDev/Views/Chrome/Settings/NativeWebToolsSection.swift' || true)" && [ -n "$hits" ]; then
+  echo "$hits" | show
+  report "NativeWebSwitch and NativeWebSearchSetting are saved from NativeWebToolsSection and nowhere else."
+fi
+
 echo "==> no async closure literal is a default argument in the core"
 async_default='\)[[:space:]]*async([[:space:]]+throws)?([[:space:]]*->[^={]+)?[[:space:]]*=[[:space:]]*\{'
 stored='^[^:]+:[0-9]+:[[:space:]]*((public|private|fileprivate|internal|nonisolated|static|lazy)[[:space:]]+)*(let|var)[[:space:]]'

@@ -65,6 +65,9 @@ struct UnaskedSwitchOwner {
             stored.append(try await store.setting(ComputerUseSwitch.key(workspace: workspace)))
             stored.append(try await store.setting(ComputerUseAllowList.key(workspace: workspace)))
         }
+        stored.append(try await store.setting(NativeWebSwitch.key))
+        stored.append(try await store.setting(NativeWebSearchSetting.key))
+        if await NativeWebSwitch.isOn(in: store) { return false }
         return stored.allSatisfy { $0 == nil } && !answers
     }
 
@@ -72,6 +75,7 @@ struct UnaskedSwitchOwner {
         [
             .string(key), .string("on"), .string(lead.id.rawValue), .string(repo.path), .bool(true), .integer(1),
             .string(ComputerUseSwitch.key(workspace: lead.id)), .string("com.apple.Terminal"),
+            .string(NativeWebSwitch.key), .string(NativeWebSearchSetting.key),
         ]
     }
 

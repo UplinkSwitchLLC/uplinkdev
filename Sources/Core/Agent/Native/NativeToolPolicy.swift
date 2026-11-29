@@ -18,6 +18,7 @@ public enum NativeToolPolicy {
             return .ask
         case .plan:
             if case .bridge = kind { return .ask }
+            if kind.reachesTheWeb { return .ask }
             return .refuse(planRefusal(kind))
         }
     }

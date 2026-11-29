@@ -302,6 +302,8 @@ struct NativeToolTests {
         #expect(change.changes.first?.path == root + "/gone.txt")
         #expect(change.changes.first?.removedLines == 2)
         #expect(NativeToolKind.deleteFile.transcriptName == "ApplyPatch")
-        #expect(NativeToolKind.builtIn.map(\.transcriptName) == ["Read", "Edit", "Write", "ApplyPatch", "Glob", "Grep", "Bash"])
+        #expect(NativeToolKind.builtIn.map(\.transcriptName) == [
+            "Read", "Edit", "Write", "ApplyPatch", "Glob", "Grep", "Bash", "TodoWrite", "Bash", "Bash", "Bash", "Bash", "Bash", "Bash",
+        ])
     }
 }

@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Native agent approvals")
 struct NativeToolPolicyTests {
-    private static let tools: [NativeToolKind] = NativeToolKind.builtIn + [.bridge("workspace_list")]
+    private static let tools: [NativeToolKind] = NativeToolKind.builtIn + NativeToolKind.web + [.bridge("workspace_list")]
 
     private static func row(_ mode: PermissionMode) -> [String] {
         tools.map { kind in
@@ -20,13 +20,27 @@ struct NativeToolPolicyTests {
     func table() {
         #expect(Self.tools.map(\.modelName) == [
             "read_file", "edit_file", "write_file", "delete_file", "glob", "grep", "shell_exec",
-            "mcp__uplinkdev__workspace_list",
+            "todo_write", "run_tests", "diagnostics", "git_status", "git_diff", "git_log", "git_commit",
+            "web_fetch", "web_search", "mcp__uplinkdev__workspace_list",
         ])
-        #expect(Self.row(.bypassPermissions) == ["run", "run", "run", "run", "run", "run", "run", "run"])
-        #expect(Self.row(.acceptEdits) == ["run", "run", "run", "ask", "run", "run", "ask", "ask"])
-        #expect(Self.row(.auto) == ["run", "ask", "ask", "ask", "run", "run", "ask", "ask"])
+        let everyRun = Array(repeating: "run", count: 17)
+        #expect(Self.row(.bypassPermissions) == everyRun)
+        #expect(Self.row(.acceptEdits) == [
+            "run", "run", "run", "ask", "run", "run", "ask",
+            "run", "ask", "ask", "run", "run", "run", "run",
+            "ask", "ask", "ask",
+        ])
+        #expect(Self.row(.auto) == [
+            "run", "ask", "ask", "ask", "run", "run", "ask",
+            "run", "ask", "ask", "run", "run", "run", "ask",
+            "ask", "ask", "ask",
+        ])
         #expect(Self.row(.autoReview) == Self.row(.auto))
-        #expect(Self.row(.plan) == ["run", "refuse", "refuse", "refuse", "run", "run", "refuse", "ask"])
+        #expect(Self.row(.plan) == [
+            "run", "refuse", "refuse", "refuse", "run", "run", "refuse",
+            "run", "refuse", "refuse", "run", "run", "run", "refuse",
+            "ask", "ask", "ask",
+        ])
         #expect(PermissionMode.allCases.count == 5)
     }
 

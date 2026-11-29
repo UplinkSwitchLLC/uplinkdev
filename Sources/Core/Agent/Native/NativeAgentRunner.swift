@@ -236,7 +236,8 @@ public actor NativeAgentRunner: SessionRunner {
             bridgeTools: bridgeTools,
             hubTools: hubTools,
             makeShellProcess: makeShellProcess,
-            searchBackend: searchBackend
+            searchBackend: searchBackend,
+            web: await NativeWebTools.load(from: store, secrets: .keychain())
         )
         return NativeAgentLoop(
             client: NativeModelClient(gateway: gateway, upstream: upstream),

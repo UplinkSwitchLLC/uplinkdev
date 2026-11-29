@@ -190,7 +190,8 @@ public struct NativeAgentLoop: Sendable {
     }
 
     private func settle(_ call: NativeToolCall) async -> NativeToolOutcome {
-        let verdict = call.kind.map { NativeToolPolicy.verdict(for: $0, mode: settings.permissionMode) } ?? .run
+        var verdict = NativeToolPolicy.Verdict.run
+        if let kind = call.kind { verdict = await toolbox.verdict(for: kind, mode: settings.permissionMode) }
         switch verdict {
         case .run:
             return await toolbox.run(call)

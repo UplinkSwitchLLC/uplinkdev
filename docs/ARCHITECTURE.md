@@ -26,6 +26,7 @@ and the main-actor models that watch it. Each has a document of its own.
 | --- | --- | --- | --- |
 | Embedded gateway | `Gateway/` | the loopback HTTP and SSE server, providers and their Keychain keys, aliases, fallbacks and sticky routing, the four wire codecs, workspace tokens, budgets, the wire inspector's records | `GATEWAY.md` |
 | Harness engine | `Agent/` (`Pi/`, `Native/`, `ACP/`, `Codex/`) | one runner per harness behind `SessionRunner`: Claude Code, Codex, Grok, Antigravity, Cursor, OpenCode, Pi, Kilo, the built-in agent and any ACP agent the owner registers; the Claude account pool | `AGENTS-INTEGRATION.md`, `PI.md`, `KILO.md`, `OPENCODE.md`, `ACP-AGENTS.md`, `NATIVE-AGENT.md`, `ACCOUNT-POOL.md` |
+| Built-in agent tools | `Agent/Native/` (`NativeToolSchemas`, `NativeCheckTools`, `NativeGitTools`, `NativeWebTools`) | the UplinkDev Agent's task list, test and check runners with their parsers, read-only git tools and the commit, and `web_fetch` and `web_search` behind the owner's web switch | `NATIVE-AGENT.md` |
 | MCP hub | `MCP/` | the owner's MCP servers, defined once, switched per workspace, and what each harness is handed at launch | `MCP-HUB.md` |
 | Skills and plugins | `Skills/`, `Transcript/SlashCommand*` | the skills library, importing a Claude plugin from a link, and which slash commands each harness is offered | `SKILLS.md` |
 | Launch presets | `Agent/LaunchPlan*`, `Agent/ModelPreset*` | a saved harness, model, account, MCP servers, skills, base branch and count, and the plan that turns one into N workspaces | `PRESETS.md` |

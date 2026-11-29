@@ -63,6 +63,11 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
   CLI; any other ACP agent can be registered. Claude Code, Codex, OpenCode, Pi and Kilo can each run on
   their own login or through the gateway, and the UplinkDev Agent always runs through it.
   Several Claude accounts form a pool that picks the least used and moves on when one is limited.
+- **A built-in agent that finishes in fewer steps.** Besides files, search and a shell, the UplinkDev
+  Agent keeps its own task list, runs the project's tests and build checks and reads back a short
+  summary with file and line rows, and has git status, diff, log and commit (never a push). Reading
+  the web is a switch the owner turns on, off by default, and never reaches this Mac or a private
+  network.
 - **One place for MCP servers, skills and plugins.** Servers are defined once, switched per
   workspace, and handed to every harness in the form it reads. Skills and Claude plugins are
   listed, imported from a link, and offered as slash commands to the harnesses that can use them.
@@ -155,7 +160,7 @@ The gateway and the agents:
 - [docs/GATEWAY.md](docs/GATEWAY.md): the embedded gateway
 - [docs/AGENTS-INTEGRATION.md](docs/AGENTS-INTEGRATION.md): how each agent CLI is detected, what it needs and how it is routed through the gateway
 - [docs/PROTOCOL.md](docs/PROTOCOL.md), [docs/CODEX.md](docs/CODEX.md), [docs/GROK.md](docs/GROK.md), [docs/ANTIGRAVITY.md](docs/ANTIGRAVITY.md), [docs/PI.md](docs/PI.md), [docs/KILO.md](docs/KILO.md), [docs/OPENCODE.md](docs/OPENCODE.md), [docs/ACP-AGENTS.md](docs/ACP-AGENTS.md): each harness's protocol as measured
-- [docs/NATIVE-AGENT.md](docs/NATIVE-AGENT.md): the built-in agent
+- [docs/NATIVE-AGENT.md](docs/NATIVE-AGENT.md): the built-in agent, its tools, their limits and the web switch
 - [docs/ACCOUNT-POOL.md](docs/ACCOUNT-POOL.md): several Claude accounts as one pool
 - [docs/MCP-HUB.md](docs/MCP-HUB.md), [docs/SKILLS.md](docs/SKILLS.md), [docs/PRESETS.md](docs/PRESETS.md): MCP servers, skills and plugins, launch presets and Quick Launch
 

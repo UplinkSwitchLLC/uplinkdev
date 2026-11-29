@@ -36,6 +36,7 @@ struct UplinkDevApp: App {
         if SearchPanelProbe.isRequested { SearchPanelProbe.runAndExit() }
         if CanvasEditorProbe.isRequested { CanvasEditorProbe.runAndExit() }
         if GatewayProbe.isRequested { GatewayProbe.runAndExit() }
+        if NativeWebToolsProbe.isRequested { NativeWebToolsProbe.runAndExit() }
         if LinksProbe.isRequested { LinksProbe.runAndExit() }
         if DecisionsProbe.isRequested { DecisionsProbe.runAndExit() }
         if LoadProbe.isRequested { LoadProbe.runAndExit() }

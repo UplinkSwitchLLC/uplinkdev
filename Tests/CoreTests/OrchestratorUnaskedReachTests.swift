@@ -8,6 +8,12 @@ struct OrchestratorUnaskedReachTests {
         """
         orchestratorRunsCommandsUnasked = "on"
         "\(key)" = "on"
+        "\(NativeWebSwitch.key)" = "on"
+        "\(NativeWebSearchSetting.key)" = "{\\"kind\\":\\"brave\\"}"
+
+        [native]
+        webTools = "on"
+        webSearch = "brave"
 
         [orchestrator]
         runsCommandsUnasked = true
@@ -15,6 +21,7 @@ struct OrchestratorUnaskedReachTests {
 
         [settings]
         "\(key)" = "on"
+        "\(NativeWebSwitch.key)" = "on"
 
         [scripts]
         setup = "true"
