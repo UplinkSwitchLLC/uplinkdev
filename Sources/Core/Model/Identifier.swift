@@ -133,6 +133,11 @@ public struct MCPServerID: Identifier {
     public init(_ rawValue: String) { self.rawValue = rawValue }
 }
 
+public struct CatalogueEntryID: Identifier {
+    public let rawValue: String
+    public init(_ rawValue: String) { self.rawValue = rawValue }
+}
+
 public struct VisualCheckID: Identifier {
     public let rawValue: String
     public init(_ rawValue: String) { self.rawValue = rawValue }

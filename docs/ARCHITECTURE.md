@@ -29,6 +29,7 @@ and the main-actor models that watch it. Each has a document of its own.
 | Built-in agent tools | `Agent/Native/` (`NativeToolSchemas`, `NativeCheckTools`, `NativeGitTools`, `NativeWebTools`) | the UplinkDev Agent's task list, test and check runners with their parsers, read-only git tools and the commit, and `web_fetch` and `web_search` behind the owner's web switch | `NATIVE-AGENT.md` |
 | MCP hub | `MCP/` | the owner's MCP servers, defined once, switched per workspace, and what each harness is handed at launch | `MCP-HUB.md` |
 | Skills and plugins | `Skills/`, `Transcript/SlashCommand*` | the skills library, importing a Claude plugin from a link, and which slash commands each harness is offered | `SKILLS.md` |
+| Catalogue | `Catalogue/`, `Bridge/CatalogueTools` | a curated list shipped in the app of MCP servers, Claude plugins and skills packs, each checked against its own documentation and added in one step: a server into the hub with its secrets in the keychain, a plugin through the importer | `CATALOGUE.md` |
 | Launch presets | `Agent/LaunchPlan*`, `Agent/ModelPreset*` | a saved harness, model, account, MCP servers, skills, base branch and count, and the plan that turns one into N workspaces | `PRESETS.md` |
 | Hand-off | `Transcript/ConversationHandoff*` | moving a chat to another harness in the same worktree with its history and uncommitted diff, verbatim | `CHAT-SEGMENTS.md` |
 | Orchestration | `Orchestration/`, `Bridge/` | a lead starting workers, running their tests, and the cross-model review loop | `ORCHESTRATION.md`, `BRIDGE.md` |

@@ -448,6 +448,8 @@ places: the listing, the dispatch and the gate.
 | `workspace_run` | Run one verification command in the worktree of a workspace the caller started, or its own, and answer with the exit status, duration and cut output; the run is recorded in that workspace's chat | ✓ | ✓ |
 | `workspace_ports` | The TCP ports listening on this Mac, each with its process and the workspace it was traced to, and how. A workspace sees only its own; the owner names one workspace or passes `all`. See `docs/DIAGNOSTICS.md` | ✓ | ✓ |
 | `diagnostics_memory` | Which workspace is using the memory: UplinkDev's own footprint, each workspace's total and heaviest processes, processes the app started that no workspace claims, and the host's total, free and pressure. Owner only, because it reads every process of this user | | ✓ |
+| `catalogue_list` | The catalogue of MCP servers, plugins and skills packs shipped with the app: each server's purpose, category, launch, inputs (secret or not, and how passed), the harnesses it suits, homepage and whether it is already added; each plugin's link and what it adds. Read only, fetches nothing. See `docs/CATALOGUE.md` | ✓ | ✓ |
+| `catalogue_add` | Add a catalogue entry by id: a server into the MCP hub with its secrets in the keychain, or a plugin previewed and, with `confirm`, installed through the importer. Owner only; a workspace caller is told to suggest the entry with `work_suggest` | | ✓ |
 | `review_start` | Start a cross-model review loop on a worker's diff: a reviewer of another model in a workspace of its own, findings sent back to the worker as review comments until a round is clean or the cap is reached | ✓ | ✓ |
 | `review_status` | Where a review loop stands: state, round, both agents and their cost, the last round's findings as JSON | ✓ | ✓ |
 | `review_stop` | Stop a review loop the caller started | ✓ | ✓ |
@@ -630,9 +632,9 @@ dismissed with Ignore on the setup row. The log is kept, the row's `status` stop
 not a success: a caller deciding whether a worktree's dependencies are installed should treat
 `ignored` as it treats `failed`. Running setup again moves it to `running` like any other state.
 
-### The fifty-five that need the app, and the thirty-six that do not
+### The fifty-five that need the app, and the thirty-nine that do not
 
-`BridgeToolbox.standard` holds the thirty-six that reach nothing but the store, and it is what a
+`BridgeToolbox.standard` holds the thirty-nine that reach nothing but the store, and it is what a
 `BridgeServer` built without the app serves, which is every test that did not ask for more.
 `AppModel.bridgeToolbox()` adds the other fifty-five to it, because starting a workspace has to reach
 the main-actor graph that runs one, asking for a merge has to reach the same path the Merge button
@@ -1467,7 +1469,7 @@ So `BridgeToolApproval` names the tools UplinkDev answers for itself:
 
 | Self-approved | Not |
 | --- | --- |
-| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel`, `reference_list`, `reference_add`, `reference_remove`, `reference_find`, `automation_list`, `automation_runs`, `decision_ask`, `decision_status`, `decision_withdraw`, `decision_list`, `decision_answer` | everything else |
+| `whoami`, `workspace_start`, `pane_open`, `pane_split`, `pane_close`, `pane_rename`, `workspace_rename`, `pane_list`, `workspace_tabs`, `workspace_tab_select`, `chat_list`, `chat_read`, `workspace_diff`, `browser_read`, `media_show`, `canvas_show`, `canvas_read`, `canvas_edit`, `canvas_render`, `canvas_comment_resolve`, `quick_prompt_list`, `reveal`, `agent_start`, `agent_say`, `agent_list`, `agent_stop`, `workspace_say`, `work_suggest`, `work_withdraw`, `project_list`, `workspace_status`, `review_status`, `review_stop`, `queue_list`, `queue_cancel`, `reference_list`, `reference_add`, `reference_remove`, `reference_find`, `automation_list`, `automation_runs`, `decision_ask`, `decision_status`, `decision_withdraw`, `decision_list`, `decision_answer`, `catalogue_list` | everything else |
 
 It is a list rather than "anything with our prefix", so a tool added later is opted in by somebody
 thinking about it rather than by inheriting a decision made before it existed.

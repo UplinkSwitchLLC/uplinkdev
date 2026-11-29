@@ -64,6 +64,9 @@ public struct BridgeDispatch: Sendable {
             )
         }
         guard let handler = await toolbox.handler(named: name, for: identity, store: store) else {
+            if let refusal = toolbox.refusal(named: name, for: identity.role) {
+                return .result(id: id, BridgeToolResult.failure(refusal).content)
+            }
             return .failure(
                 id: id,
                 code: MCPErrorCode.methodNotFound,

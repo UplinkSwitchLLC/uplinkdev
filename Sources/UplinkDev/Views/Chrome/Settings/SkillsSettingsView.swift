@@ -10,6 +10,9 @@ struct SkillsSettingsView: View {
     @State private var search = ""
     @State private var detail: SkillLibraryRow?
     @State private var isImporting = false
+    @State private var importLink = ""
+
+    private var catalogue: CatalogueModel { .shared }
 
     private var model: SkillLibraryModel { .shared }
 
@@ -45,8 +48,14 @@ struct SkillsSettingsView: View {
                                 .buttonStyle(.plain)
                         }
                     }
-                    Button(SkillsWording.importButton) { isImporting = true }
-                        .disabled(!model.isLoaded)
+                    HStack(spacing: Metrics.spacing) {
+                        Button(SkillsWording.importButton) {
+                            importLink = ""
+                            isImporting = true
+                        }
+                        Button(CatalogueWording.browsePlugins) { catalogue.isBrowsingPlugins = true }
+                    }
+                    .disabled(!model.isLoaded)
                 } header: {
                     Text(SkillsWording.libraryTitle)
                 } footer: {
@@ -74,8 +83,17 @@ struct SkillsSettingsView: View {
         .sheet(item: $detail) { row in
             SkillDetailSheet(row: row, documentation: model.documentation(of: row)) { detail = nil }
         }
+        .sheet(isPresented: Binding(get: { catalogue.isBrowsingPlugins }, set: { catalogue.isBrowsingPlugins = $0 })) {
+            CataloguePluginsSheet(model: catalogue) { plugin in
+                catalogue.isBrowsingPlugins = false
+                importLink = plugin.link
+                isImporting = true
+            } onDone: {
+                catalogue.isBrowsingPlugins = false
+            }
+        }
         .sheet(isPresented: $isImporting) {
-            PluginImportSheet(model: model) {
+            PluginImportSheet(model: model, link: importLink, fetchesAtOnce: !importLink.isEmpty) {
                 model.closeImport()
                 isImporting = false
             }

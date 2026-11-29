@@ -35,6 +35,7 @@ contribute for free.
 | About UplinkDev | | ours, replacing `.appInfo` |
 | Check for Updates… | | ours, GitHub Releases |
 | Install Command Line Tool… | | ours; links `~/.local/bin/uplinkdev` to this copy's bridge, `docs/COMMAND-LINE.md` |
+| Add MCP Server from Catalogue… | | ours; opens Settings at MCP Servers with the catalogue open, `docs/CATALOGUE.md` |
 | Settings… | `⌘,` | SwiftUI's `Settings` scene |
 | Services, Hide, Hide Others, Show All, Quit | `⌘H` `⌥⌘H` `⌘Q` | AppKit |
 

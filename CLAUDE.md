@@ -29,6 +29,7 @@ was drawn from, which is a page to open in a browser rather than to read here.
 `docs/REFERENCES.md` is the links on a workspace: issues, requests and Jira keys, and finding a workspace by one.
 `docs/DIAGNOSTICS.md` is listening ports and memory, each process traced to the workspace that started it.
 `docs/DECISIONS.md` is an agent asking the owner to decide, and the answer arriving once in the chat that asked.
+`docs/CATALOGUE.md` is the catalogue of MCP servers and plugins added in one step, and how an entry is verified.
 
 ## Three targets, and the line between them
 
@@ -319,6 +320,7 @@ never sees it and needs no entry. `CreateWorkspaceView` was the last exception, 
     VisualCheck/    before and after pictures of a page or a window, their comparison, and the report for a description
     CommandLine/    the uplinkdev command: parsing, typed arguments, the session over the bridge socket, waiting, installing
     Diagnostics/    this Mac's processes traced to workspaces: listening ports, memory, the host's totals
+    Catalogue/      the MCP servers and plugins shipped as a list, their inputs, and adding one in one step
 
 It was 274 files in one directory, which is not a structure, it is a list. The grouping is by
 **what a file is about**, never by what it is: no `Extensions/`, no `Helpers/`, no `Protocols/`,

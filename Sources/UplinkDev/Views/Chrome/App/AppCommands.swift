@@ -57,6 +57,12 @@ struct AppCommands: Commands {
                 model.installCommandLineTool()
             }
 
+            MenuCommand(.addMCPServerFromCatalogue) {
+                CatalogueModel.shared.isBrowsingServers = true
+                SettingsTabRequest.post(.mcp)
+                openWindow(id: SettingsWindow.id)
+            }
+
             if updater.availability != .localBuild {
                 MenuCommand(.checkForUpdates) {
                     updater.checkForUpdates()

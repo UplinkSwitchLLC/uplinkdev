@@ -44,6 +44,10 @@ enum MCPProbe {
         transport: .sse(url: "https://search.example.com/sse", headers: [:]), isEnabled: false
     )
 
+    private static let deepwiki = MCPServerDefinition(
+        id: MCPServerID("deepwiki"), name: "deepwiki", transport: .http(url: "https://mcp.deepwiki.com/mcp", headers: [:])
+    )
+
     private static let candidates = [
         MCPServerCandidate(
             origin: MCPImportOrigin(label: "~/.claude.json", path: "/h/.claude.json"), name: "sentry",
@@ -75,6 +79,24 @@ enum MCPProbe {
             Scene(name: "import", size: CGSize(width: 560, height: 520), view: AnyView(
                 MCPImportSheet(model: .shared, projects: [], scans: false, onDone: {})
             )),
+            Scene(name: "catalogue", size: CGSize(width: 640, height: 640), view: AnyView(
+                CatalogueServersSheet(model: .shared, workspace: nil, onDone: {})
+            )),
+            Scene(name: "catalogue-add-obsidian", size: CGSize(width: 640, height: 640), view: AnyView(
+                CatalogueAddServerForm(
+                    model: .shared, server: Catalogue.server(CatalogueEntryID("obsidian")) ?? Catalogue.servers[0], workspace: nil,
+                    values: ["vault": "/Users/owner/Documents/Notes"], onCancel: {}, onAdded: {}
+                )
+            )),
+            Scene(name: "catalogue-add-github", size: CGSize(width: 640, height: 640), view: AnyView(
+                CatalogueAddServerForm(
+                    model: .shared, server: Catalogue.server(CatalogueEntryID("github")) ?? Catalogue.servers[0], workspace: nil,
+                    values: [:], onCancel: {}, onAdded: {}
+                )
+            )),
+            Scene(name: "catalogue-plugins", size: CGSize(width: 640, height: 640), view: AnyView(
+                CataloguePluginsSheet(model: .shared, onInstall: { _ in }, onDone: {})
+            )),
         ]
     }
 
@@ -85,7 +107,7 @@ enum MCPProbe {
             FileHandle.standardError.write(Data("\(directory): \(error)\n".utf8))
             exit(1)
         }
-        MCPHubModel.shared.seed(MCPHub(servers: [github, docs, legacy]), candidates: candidates)
+        MCPHubModel.shared.seed(MCPHub(servers: [github, docs, legacy, deepwiki]), candidates: candidates)
         var written = 0
         var wanted = 0
         for scene in scenes() {

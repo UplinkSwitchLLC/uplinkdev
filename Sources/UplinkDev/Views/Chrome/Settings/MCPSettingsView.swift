@@ -14,6 +14,7 @@ struct MCPSettingsView: View {
     @State private var isImporting = false
 
     private var model: MCPHubModel { .shared }
+    private var catalogue: CatalogueModel { .shared }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,6 +38,7 @@ struct MCPSettingsView: View {
                             editing = MCPServerEditing(draft: .blank, rows: [])
                         }
                         Button(MCPHubWording.importServers) { isImporting = true }
+                        Button(CatalogueWording.browseServers) { catalogue.isBrowsingServers = true }
                     }
                     .disabled(!model.isLoaded)
                 } header: {
@@ -47,13 +49,20 @@ struct MCPSettingsView: View {
             }
             .settingsForm()
         }
-        .task { await model.load(from: app.store) }
+        .task {
+            if let store = app.store { await model.reload(from: store) }
+        }
         .sheet(item: $editing) { editing in
             MCPServerEditor(editing: editing, model: model) { draft, rows in
                 model.commit(draft, rows: rows)
                 self.editing = nil
             } onCancel: {
                 self.editing = nil
+            }
+        }
+        .sheet(isPresented: Binding(get: { catalogue.isBrowsingServers }, set: { catalogue.isBrowsingServers = $0 })) {
+            CatalogueServersSheet(model: catalogue, workspace: app.selectedWorkspace) {
+                catalogue.isBrowsingServers = false
             }
         }
         .sheet(isPresented: $isImporting) {

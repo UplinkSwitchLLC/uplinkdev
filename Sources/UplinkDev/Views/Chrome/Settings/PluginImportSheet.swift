@@ -10,10 +10,12 @@ struct PluginImportSheet: View {
     @State private var installsIntoClaude: Bool
     @State private var shares: Bool
     @State private var account: AgentAccountID?
+    private let fetchesAtOnce: Bool
 
-    init(model: SkillLibraryModel, link: String = "", ticked: Bool = false, onDone: @escaping () -> Void) {
+    init(model: SkillLibraryModel, link: String = "", ticked: Bool = false, fetchesAtOnce: Bool = false, onDone: @escaping () -> Void) {
         self.model = model
         self.onDone = onDone
+        self.fetchesAtOnce = fetchesAtOnce
         _link = State(initialValue: link)
         _installsIntoClaude = State(initialValue: ticked)
         _shares = State(initialValue: ticked)
@@ -80,6 +82,9 @@ struct PluginImportSheet: View {
         }
         .frame(width: 640)
         .frame(minHeight: 680)
+        .task {
+            if fetchesAtOnce, model.phase == .idle { fetch() }
+        }
     }
 
     private var isFinished: Bool {

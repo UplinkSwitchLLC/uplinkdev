@@ -95,6 +95,10 @@ notes, and run `spctl -a -vv /Applications/UplinkDev.app`, which should answer
   are listening on, with an open action into a browser pane, and View, Resource Usage shows which
   workspace is using the memory. Agents and the command line read both (`uplinkdev ports`,
   `uplinkdev diagnostics memory`).
+- **A catalogue of MCP servers and plugins.** Obsidian, Jira and Confluence, GitHub, GitLab,
+  Context7, Playwright and seventeen more servers, and Anthropic's skills and plugin marketplaces, each
+  checked against its own documentation and added in one step from Settings, with secrets in the
+  keychain. Agents can list it and suggest an entry; only the owner adds one.
 - **GitHub, GitLab and Bitbucket.** Requests, checks and job logs through `gh`, `glab` and `bkt`.
 - **Decisions.** An agent on any harness asks the owner a question with a few options instead of
   guessing; the owner answers in one click from the chat, the bell, the Fleet window or the command
@@ -179,6 +183,7 @@ Working with several agents:
 - [docs/COMPUTER-USE.md](docs/COMPUTER-USE.md), [docs/VISUAL-CHECKS.md](docs/VISUAL-CHECKS.md): computer use and before and after pictures
 - [docs/GITLAB.md](docs/GITLAB.md), [docs/BITBUCKET.md](docs/BITBUCKET.md): the forges beside GitHub
 - [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md): listening ports and memory, traced to the workspace that started them
+- [docs/CATALOGUE.md](docs/CATALOGUE.md): the catalogue of MCP servers, plugins and skills packs, each added in one step
 
 The window:
 

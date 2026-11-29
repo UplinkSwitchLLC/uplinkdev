@@ -28,7 +28,27 @@ public enum PluginPreview {
         guard let folder = contained(source, in: root),
               let found = contents(at: folder.path, fallbackName: name)
         else { return MarketplaceListing(name: name, detail: detail, contents: nil, elsewhere: source) }
-        return MarketplaceListing(name: name, detail: detail.isEmpty ? found.detail : detail, contents: found)
+        let kept = entry["strict"] == .bool(false) ? narrowed(found, to: entry["skills"]) : found
+        return MarketplaceListing(name: name, detail: detail.isEmpty ? kept.detail : detail, contents: kept)
+    }
+
+    static func narrowed(_ contents: PluginContents, to listed: JSONValue?) -> PluginContents {
+        let folders = paths(in: listed).compactMap { contained($0, in: contents.root)?.path }
+        guard !folders.isEmpty else { return contents }
+        let wanted = Set(folders)
+        let parents = Set(folders.map { ($0 as NSString).deletingLastPathComponent })
+        let found = contents.skills + parents.sorted().flatMap { parent in
+            SlashCommandIndex.skills(in: parent, namespace: nil, scope: .plugin(contents.name)).map(part)
+        }
+        var seen: Set<String> = []
+        let skills = found.filter { skill in
+            let folder = URL(filePath: (skill.path as NSString).deletingLastPathComponent).resolvingSymlinksInPath().path
+            return wanted.contains(folder) && seen.insert(folder).inserted
+        }
+        return PluginContents(
+            name: contents.name, version: contents.version, detail: contents.detail, root: contents.root, skills: skills,
+            commands: contents.commands, agents: contents.agents, hooks: contents.hooks, mcpServers: contents.mcpServers
+        )
     }
 
     public static func contents(at root: String, fallbackName: String? = nil) -> PluginContents? {

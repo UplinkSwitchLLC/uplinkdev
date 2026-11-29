@@ -45,6 +45,8 @@ public struct BridgeToolbox: Sendable {
         DecisionStatusTool(),
         DecisionWithdrawTool(),
         DecisionListTool(),
+        CatalogueListTool(),
+        CatalogueAddTool(),
     ])
 
     public func tools(for role: BridgeRole) -> [BridgeTool] {
@@ -66,6 +68,10 @@ public struct BridgeToolbox: Sendable {
               await handler.isServed(to: identity, store: store)
         else { return nil }
         return handler
+    }
+
+    public func refusal(named name: String, for role: BridgeRole) -> String? {
+        handlers.first { $0.tool.name == name && !$0.roles.contains(role) }?.otherRoleRefusal
     }
 
     public func handler(named name: String, for role: BridgeRole) -> (any BridgeToolHandling)? {

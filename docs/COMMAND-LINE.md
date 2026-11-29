@@ -68,6 +68,7 @@ the owner's token is never sent to a socket named by the environment.
 | `merge` | `workspace_merge` | workspace |
 | `ports` | `workspace_ports` | workspace (or `--all`) |
 | `diagnostics memory` | `diagnostics_memory` | none (`--top`) |
+| `catalogue list`, `catalogue add` | `catalogue_list`, `catalogue_add` | none (`--category`, `--kind`, `--search`); id (`--input name=value`, repeated) |
 | `queue list`, `queue add`, `queue cancel` | `queue_list`, `queue_add`, `queue_cancel` | none; prompt; task |
 | `review start`, `review status`, `review stop` | `review_start`, `review_status`, `review_stop` | workspace; review; review |
 | `ref list`, `ref add`, `ref rm`, `ref find` | `reference_list`, `reference_add`, `reference_remove`, `reference_find` | workspace; workspace, reference; workspace, reference; reference |
@@ -98,6 +99,7 @@ uplinkdev queue add --project relayswitch --verify "npm test" bump the dependenc
 uplinkdev ref add tidy-fjord https://gitlab.com/group/project/-/merge_requests/12
 uplinkdev ref find KAN-641
 uplinkdev decide list && uplinkdev decide 3f2a9c 2
+uplinkdev catalogue add obsidian --input vault=~/Documents/Notes
 uplinkdev call workspace_list '{"include_archived": true}'
 ```
 

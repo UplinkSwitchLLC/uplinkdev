@@ -21,6 +21,9 @@ The code is in `Sources/Core/MCP/`; the settings page is `MCPSettingsView`, `MCP
 `MCPHubWording.problems(with:)` and `MCPHub.problems(with:)` give the validation as sentences; Save waits
 until there are none, and a stored server that has a problem anyway is never handed to an agent.
 
+Settings, MCP Servers, **Browse Catalogue…** adds a well-known server in one step, filling in only
+its inputs; see [CATALOGUE.md](CATALOGUE.md).
+
 ## Settings keys
 
 | Key | Holds |

@@ -50,6 +50,7 @@ public enum BridgeToolApproval {
         "decision_withdraw",
         "decision_list",
         "decision_answer",
+        "catalogue_list",
     ]
 
     public static func isSelfApproved(toolName: String) -> Bool {

@@ -86,7 +86,9 @@ load" in [WORKSPACE-SETUP.md](WORKSPACE-SETUP.md).
 
 ## Importing a Claude Code plugin from GitHub
 
-"Import Plugin from GitHub..." takes a link and does nothing until the owner chooses.
+"Import Plugin from GitHub..." takes a link and does nothing until the owner chooses. **Browse
+Catalogue…** beside it lists well-known plugin repositories and opens this sheet with one of them;
+see [CATALOGUE.md](CATALOGUE.md).
 
 **The link.** `PluginSource.parse`: `https://github.com/<owner>/<repo>`, optionally ending `.git` or
 `/`, optionally `/tree/<ref>/<folder>`. Only `github.com` (and `www.github.com`) over https; a user,
@@ -102,7 +104,8 @@ scratch folder is deleted after the install, on cancel, and on every failure.
 
 **The preview.** `PluginPreview.read`: a `.claude-plugin/marketplace.json` makes it a marketplace whose
 plugins are listed to choose from (one whose `source` is another repository is shown and cannot be
-installed from here, since it cannot be previewed); otherwise `.claude-plugin/plugin.json` makes it one
+installed from here, since it cannot be previewed; one written `"strict": false` with a `skills` list
+keeps only the skills it lists); otherwise `.claude-plugin/plugin.json` makes it one
 plugin; otherwise it is not a plugin. The sheet shows its skills, commands and agents, **every hook
 command in full, flagged as code that runs on this Mac**, read from `hooks/hooks.json` and any paths or
 inline object in `plugin.json`, and its MCP servers with their commands from `.mcp.json` and

@@ -39,6 +39,8 @@ public struct UplinkCommandVerb: Sendable, Hashable {
         UplinkCommandVerb(["merge"], tool: "workspace_merge", positional: ["workspace"], summary: "merge a workspace's pull or merge request"),
         UplinkCommandVerb(["ports"], tool: "workspace_ports", positional: ["workspace"], summary: "the ports listening in a workspace, or on this Mac (--all)"),
         UplinkCommandVerb(["diagnostics", "memory"], tool: "diagnostics_memory", summary: "which workspace uses the memory (--top)"),
+        UplinkCommandVerb(["catalogue", "list"], tool: "catalogue_list", summary: "the MCP servers and plugins that can be added in one step (--category, --kind, --search)"),
+        UplinkCommandVerb(["catalogue", "add"], tool: "catalogue_add", positional: ["id"], summary: "add a catalogue entry (--input name=value, --workspace; a plugin with --confirm)"),
         UplinkCommandVerb(["queue", "list"], tool: "queue_list", summary: "the overnight queue"),
         UplinkCommandVerb(["queue", "add"], tool: "queue_add", positional: ["prompt"], summary: "add a task to the overnight queue (--project, --verify <command>)"),
         UplinkCommandVerb(["queue", "cancel"], tool: "queue_cancel", positional: ["task"], summary: "cancel a queued task"),

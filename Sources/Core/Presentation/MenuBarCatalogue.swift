@@ -21,6 +21,7 @@ public enum MenuBarCatalogue {
         MenuBarItem(.about, in: .uplinkdev, "About UplinkDev"),
         MenuBarItem(.checkForUpdates, in: .uplinkdev, "Check for Updates…", availability: .sometimes),
         MenuBarItem(.installCommandLineTool, in: .uplinkdev, "Install Command Line Tool…"),
+        MenuBarItem(.addMCPServerFromCatalogue, in: .uplinkdev, CatalogueWording.menuTitle),
 
         MenuBarItem(.newWorkspace, in: .file, "New Workspace…", key: .command("n"), availability: .needsProject),
         MenuBarItem(.newWorkspaceFromPullRequest, in: .file, "New Workspace from Pull Request…", availability: .needsProject),
@@ -127,6 +128,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     case about
     case checkForUpdates
     case installCommandLineTool
+    case addMCPServerFromCatalogue
 
     case newWorkspace
     case newWorkspaceFromPullRequest

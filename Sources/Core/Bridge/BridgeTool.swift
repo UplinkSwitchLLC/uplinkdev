@@ -93,8 +93,12 @@ public protocol BridgeToolHandling: Sendable {
     func call(_ request: MCPRequest, as identity: BridgeIdentity, store: Store) async -> BridgeToolResult
 
     func isServed(to identity: BridgeIdentity, store: Store) async -> Bool
+
+    var otherRoleRefusal: String? { get }
 }
 
 extension BridgeToolHandling {
     public func isServed(to identity: BridgeIdentity, store: Store) async -> Bool { true }
+
+    public var otherRoleRefusal: String? { nil }
 }
