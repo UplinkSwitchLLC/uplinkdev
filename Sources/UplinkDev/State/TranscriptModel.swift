@@ -118,7 +118,38 @@ final class TranscriptModel {
     }
     #endif
 
-    var draft = ""
+    var draft = "" {
+        didSet { prewarmIfStartingToType(after: oldValue) }
+    }
+
+    @ObservationIgnored private var prewarmTask: Task<Void, Never>?
+
+    private func prewarmIfStartingToType(after previous: String) {
+        guard prewarmTask == nil, store != nil, RunnerPrewarm.starts(.init(
+            previousDraft: previous, draft: draft, isRunning: isRunning, isSending: sending != nil,
+            hasQueuedMessages: !pendingDeliveries.isEmpty, isClosing: isTornDown, runsInTerminal: usesInteractiveTerminal
+        )) else { return }
+        prewarmTask = Task { [weak self] in
+            await self?.prewarmRunner(retrying: true)
+            self?.prewarmTask = nil
+        }
+    }
+
+    private func prewarmRunner(retrying: Bool) async {
+        guard !isTornDown, !isRunning, sending == nil, let runner = await ensureRunner() else { return }
+        do {
+            try await runner.prewarm()
+        } catch ProviderIdleError.retired {
+            guard retrying, self.runner === runner else { return }
+            pumpTask?.cancel()
+            pumpTask = nil
+            self.runner = nil
+            runnerFingerprint = nil
+            await prewarmRunner(retrying: false)
+        } catch {
+            return
+        }
+    }
 
     private(set) var pendingDeliveries: [Delivery] = []
 

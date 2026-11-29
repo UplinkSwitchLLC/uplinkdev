@@ -11,6 +11,7 @@ public protocol SessionRunner: Actor {
     var isProcessAlive: Bool { get }
     var hasStoppedWriting: Bool { get }
     func evictIfIdle(for duration: Duration) async -> Bool
+    func prewarm() async throws
 
     func send(_ text: String, recording: Data?) async throws
     func sendDelivery(_ delivery: Delivery) async throws
@@ -35,6 +36,7 @@ extension SessionRunner {
         throw ConversationRewindError.unsupported
     }
     public func evictIfIdle(for duration: Duration) async -> Bool { false }
+    public func prewarm() async throws {}
     public nonisolated var presentationFeed: AgentPresentationFeed? { nil }
     public nonisolated var storedMessages: StoredMessageRelay? { nil }
     public nonisolated var stopsBackgroundTasks: Bool { false }

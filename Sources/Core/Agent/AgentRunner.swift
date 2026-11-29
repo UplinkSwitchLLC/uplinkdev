@@ -82,6 +82,8 @@ public actor AgentRunner {
 
     private var persistsStreamDeltas = false
 
+    private var prewarming: Task<Void, Never>?
+
     private var orchestrates = false
 
     private static let stderrTailLimit = 40
@@ -291,8 +293,39 @@ public actor AgentRunner {
                        interactionMode: delivery.interactionMode)
     }
 
+    public func prewarm() async throws {
+        guard !wasEvicted else { throw ProviderIdleError.retired }
+        guard prewarming == nil, sendsInFlight == 0, handle.current == nil else { return }
+        let task = Task { await self.startWithoutPrompt() }
+        prewarming = task
+        await task.value
+        prewarming = nil
+    }
+
+    private func startWithoutPrompt() async {
+        let admission = handle.beginAdmission()
+        do {
+            try await segment.refuseIfRetired { self.terminateNow() }
+            await refreshFastMode()
+            await refreshOutputStyle()
+            launchSettings = await ClaudeLaunchSettings.load(from: store)
+            await refreshExecutable()
+            orchestrates = await grants.isOrchestrator()
+            await LoginShellPath.ready()
+            try await waitForCancelledRunToExit()
+            guard !wasEvicted, sendsInFlight == 0 else { return }
+            try await admitRun(admission)
+            guard !wasEvicted, sendsInFlight == 0 else { return }
+            start()
+            sink.noteActivity()
+        } catch {
+            return
+        }
+    }
+
     private func send(_ text: String, recording: Data?, deliveryID: DeliveryID?, deliveredSeq: Int?,
                       interactionMode: InteractionMode?) async throws {
+        await prewarming?.value
         guard !wasEvicted else { throw ProviderIdleError.retired }
         let admission = handle.beginAdmission()
         sendsInFlight += 1
