@@ -250,6 +250,7 @@ public struct WorkspaceListTool: BridgeToolHandling {
             "state": .string(workspace.state.rawValue),
             "setup_state": .string(workspace.setupState.rawValue),
             "status": .string(status.rawValue),
+            "comment": WorkspaceCommentBook.json(await WorkspaceCommentBook.comment(for: workspace.id, in: store)),
             "status_label": .string(status.label),
             "agent_running": .bool(isRunning),
             "awaiting_permission": .bool(isAwaiting),

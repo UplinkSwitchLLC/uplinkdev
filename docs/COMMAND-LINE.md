@@ -60,6 +60,7 @@ the owner's token is never sent to a socket named by the environment.
 | `read` | `chat_read` | workspace, chat |
 | `search` | `transcript_search` | query |
 | `diff` | `workspace_diff` | workspace |
+| `comment` | `workspace_comment` | workspace, text |
 | `rename` | `workspace_rename` | workspace, name |
 | `run` | `workspace_run` | workspace, command |
 | `archive` | `workspace_archive` | id |

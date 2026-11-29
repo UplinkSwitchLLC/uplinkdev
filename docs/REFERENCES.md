@@ -122,3 +122,19 @@ since the repository is public. A bare key is saved without a link and given one
 time it is read, so setting, changing or clearing the site moves every bare key's link with it.
 
 Pictures of the sheet, light and dark, drawn offscreen by `--links-probe <dir>` from a debug build: `docs/previews/references/`.
+
+## The comment
+
+Beside its links, a workspace carries one line saying where the work stands: "waiting on review of
+!34", "blocked: needs the staging key". It is at most 140 characters on one line (a longer one is cut
+with an ellipsis), kept under the settings key `workspace.comments` by `WorkspaceCommentBook`
+(`Sources/Core/Workspace/WorkspaceComment.swift`), with who set it (the owner or an agent) and when. A
+deleted workspace's comment goes the next time the comments are read.
+
+- The owner sets it from **Workspace, Comment…** or the row's menu; the sheet says who set the current
+  one and when, and Clear removes it.
+- An agent sets its own workspace's comment, and no other, with `workspace_comment`; the owner's
+  clients name any workspace, and `uplinkdev comment <workspace> <text>` does the same from a shell.
+- The sidebar row shows a speech bubble whose tooltip is the comment, and `workspace_list` and
+  `workspace_status` carry it as `comment` (`text`, `by`, `at`, or null), so a lead reads its workers'
+  state without asking them.

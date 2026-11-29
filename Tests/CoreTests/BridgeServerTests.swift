@@ -91,7 +91,7 @@ struct BridgeServerTests {
             "agent_list", "automation_list", "automation_runs", "chat_list", "chat_read", "decision_ask", "decision_list",
             "decision_status", "decision_withdraw", "profile_list", "project_list",
             "quick_prompt_create", "quick_prompt_list", "reference_add", "reference_find", "reference_list", "reference_remove",
-            "transcript_search", "whoami", "work_suggest", "work_withdraw", "workspace_diff", "workspace_ports",
+            "transcript_search", "whoami", "work_suggest", "work_withdraw", "workspace_comment", "workspace_diff", "workspace_ports",
             "workspace_rename", "workspace_run",
             "workspace_status",
         ])

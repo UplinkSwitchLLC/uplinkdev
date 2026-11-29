@@ -123,6 +123,7 @@ contribute for free.
 | Copy Name | | live or archived |
 | Copy Branch Name | `⇧⌘C` | live or archived |
 | Links… | | live or archived; opens the links sheet, see `docs/REFERENCES.md` |
+| Comment… | | a live workspace; sets its one line comment, see `docs/REFERENCES.md` |
 | Run Setup / Run Setup Again | | the project has a setup script |
 | Run > (each run script) | | the project has run scripts |
 | Stop Agent | `⌘.` | a turn is running |
@@ -216,6 +217,7 @@ only by trying it.
 | Open in Default Browser | **no** | none |
 | Copy Branch Name | yes | `⇧⌘C` |
 | Links… | yes | none |
+| Comment… | yes | none |
 | Run Setup / Run Setup Again | yes | none |
 | Pin / Unpin, disabled on the orchestrator | **no** | none |
 | Make Orchestrator / Stop Being Orchestrator | **no** | none |

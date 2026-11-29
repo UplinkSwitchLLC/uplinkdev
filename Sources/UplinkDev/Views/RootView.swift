@@ -127,6 +127,7 @@ struct RootView: View {
             }
             .modifier(ComputerUseSheetHost())
             .modifier(WorkspaceLinksSheetHost())
+            .modifier(WorkspaceCommentSheetHost())
             .modifier(VisualCheckHost())
             .confirmationDialog(
                 "Archive this workspace?",

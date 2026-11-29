@@ -394,6 +394,12 @@ struct AppCommands: Commands {
             }
             .disabled(workspace(for: .links) == nil)
 
+            MenuCommand(.comment) {
+                guard let workspace = workspace(for: .rename) else { return }
+                WorkspaceCommentsModel.shared.open(workspace)
+            }
+            .disabled(workspace(for: .rename) == nil)
+
             Divider()
 
             setupItem

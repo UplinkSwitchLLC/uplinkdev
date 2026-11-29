@@ -92,6 +92,15 @@ struct WorkspaceRow: View {
                             .accessibilityLabel("Linked to \(key)")
                     }
 
+                    if let comment = WorkspaceCommentsModel.shared.comment(for: workspace.id) {
+                        Image(systemName: "text.bubble")
+                            .font(Typo.micro)
+                            .foregroundStyle(isEmphasized ? Palette.textInverted : Palette.textTertiary)
+                            .opacity(isHovered ? 0 : 1)
+                            .help(comment.text)
+                            .accessibilityLabel("Comment: \(comment.text)")
+                    }
+
                     if workspace.pinned {
                         Image(systemName: "pin.fill")
                             .font(Typo.micro)

@@ -72,8 +72,10 @@ struct WorkspaceMenuItems: View {
         }
     }
 
+    @ViewBuilder
     private var linksItem: some View {
         MenuCommand(.links) { WorkspaceLinksModel.shared.open(workspace) }
+        MenuCommand(.comment) { WorkspaceCommentsModel.shared.open(workspace) }
     }
 
     private var copyBranchItem: some View {

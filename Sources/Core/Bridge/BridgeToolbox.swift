@@ -29,6 +29,7 @@ public struct BridgeToolbox: Sendable {
         WorkspaceStatusTool(),
         WorkspaceRunTool(),
         TranscriptSearchTool(),
+        WorkspaceCommentTool(),
         ReferenceListTool(),
         ReferenceAddTool(),
         ReferenceRemoveTool(),

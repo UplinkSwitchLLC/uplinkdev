@@ -131,6 +131,7 @@ public enum WorkspaceStatusReport {
             "updated_at": .string(updated.formatted(.iso8601)),
         ]
         if let project { answer["project"] = .string(project.name) }
+        answer["comment"] = WorkspaceCommentBook.json(await WorkspaceCommentBook.comment(for: workspace.id, in: store))
 
         switch await tree(of: workspace) {
         case .success(let tree):
