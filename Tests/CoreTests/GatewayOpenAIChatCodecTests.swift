@@ -205,6 +205,27 @@ struct GatewayOpenAIChatCodecEncodeTests {
         #expect(encoded.notes.count == 1)
     }
 
+    @Test("a cache breakpoint on a tool result survives as text parts, and a result without one stays a plain string")
+    func toolResultCacheBreakpoint() {
+        let ephemeral = GatewayJSON.fields(["type": .string("ephemeral")])
+        let request = GatewayCanonicalRequest(model: "m", messages: [
+            GatewayMessage(role: .user, parts: [
+                .toolResult(id: "a", content: [.text("plain")]),
+                .toolResult(id: "b", content: [.text("head"), .text("tail")], cache: ephemeral),
+                .toolResult(id: "c", content: [], cache: ephemeral),
+            ]),
+        ])
+        let encoded = OpenAIChatCodec.encodeRequest(request, definition: nil)
+        let messages = encoded.body["messages"]?.items ?? []
+        #expect(messages[0]["content"] == .string("plain"))
+        #expect(messages[1]["content"] == .array([
+            .fields(["type": .string("text"), "text": .string("head")]),
+            .fields(["type": .string("text"), "text": .string("tail"), "cache_control": ephemeral]),
+        ]))
+        #expect(messages[2]["content"] == .string(""))
+        #expect(encoded.notes == ["left out a cache breakpoint on an empty tool result"])
+    }
+
     @Test("a single plain text user part is sent as a string, anything else as an array")
     func userShapes() {
         let request = GatewayCanonicalRequest(model: "m", system: [.text("a"), .text("b")], messages: [

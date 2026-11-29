@@ -362,9 +362,10 @@ extension OpenAIChatCodec {
         var plain: String?
         for part in parts {
             switch part {
-            case .toolResult(let id, let content, let isError, _, _):
-                let text = content.compactMap(\.text).joined(separator: "\n")
-                messages.append(.fields(["role": .string("tool"), "tool_call_id": .string(id), "content": .string(text)]))
+            case .toolResult(let id, let content, let isError, _, let cache):
+                messages.append(.fields([
+                    "role": .string("tool"), "tool_call_id": .string(id), "content": toolResultContent(content, cache: cache, notes: &notes),
+                ]))
                 let images = content.compactMap(imagePart)
                 if !images.isEmpty {
                     rest += images
@@ -418,6 +419,22 @@ extension OpenAIChatCodec {
             "reasoning_content": thinking.isEmpty ? nil : .string(thinking),
             "tool_calls": calls.isEmpty ? nil : .array(calls),
         ])
+    }
+
+    private static func toolResultContent(_ content: [GatewayPart], cache: GatewayJSON?, notes: inout [String]) -> GatewayJSON {
+        let texts: [(text: String, cache: GatewayJSON?)] = content.compactMap { part in
+            if case .text(let text, let marker) = part { return (text, marker) }
+            return nil
+        }
+        let joined = texts.map(\.text).joined(separator: "\n")
+        guard cache != nil || texts.contains(where: { $0.cache != nil }) else { return .string(joined) }
+        guard !texts.isEmpty, !joined.isEmpty else {
+            addNote("left out a cache breakpoint on an empty tool result", to: &notes)
+            return .string(joined)
+        }
+        return .array(texts.enumerated().map { index, part in
+            textPart(part.text, cache: part.cache ?? (index == texts.count - 1 ? cache : nil))
+        })
     }
 
     private static func textPart(_ text: String, cache: GatewayJSON?) -> GatewayJSON {
