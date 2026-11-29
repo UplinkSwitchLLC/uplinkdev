@@ -6,12 +6,9 @@ public enum DecisionMessage {
         case .owner: "the owner"
         case .lead: "the workspace that started yours, \"\(WorkspaceMessage.oneLine(source.workspace))\", on the owner's behalf"
         }
-        var lines = [
-            "Your decision \(decision.id.rawValue) has been answered by \(who).",
-            "Question: \(decision.question)",
-        ]
+        var lines = ["Your decision \(decision.id.rawValue) has been answered by \(who)."]
         if let index = answer.option, decision.options.indices.contains(index) {
-            lines.append("Chosen: option \(index + 1), \"\(decision.options[index].label)\".")
+            lines.append("Chosen: option \(index + 1) of the options you offered (decision_status lists them).")
         } else {
             lines.append("No option was chosen; the answer is the note below.")
         }
@@ -23,7 +20,6 @@ public enum DecisionMessage {
     static func expired(_ decision: Decision, at now: Date) -> String {
         [
             "Your decision \(decision.id.rawValue) expired at \(now.formatted(.iso8601)) without an answer.",
-            "Question: \(decision.question)",
             "Nobody chose for you. If what is left can be done safely without the answer, and can be undone, "
                 + "do that; otherwise stop and say what you are waiting for.",
         ].joined(separator: "\n")

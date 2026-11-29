@@ -127,7 +127,8 @@ struct DecisionTests {
         let sent = try #require(await counter.sent.first)
         #expect(sent.replySessionID == fixture.workerChat.id)
         #expect(sent.target.workspaceID == fixture.worker.id)
-        #expect(sent.text.contains("Which way?"))
+        #expect(sent.text.contains("option"))
+        #expect(!sent.text.contains("Which way?"))
         #expect(sent.id == settled.delivery?.message)
     }
 

@@ -69,8 +69,10 @@ the chat, so the agent's turn starts. Its `replySessionID` is the asking chat, s
 not in whichever chat is active. An answer from the owner (the card, the Fleet window, the bell, the
 command line or Ask) comes from the owner's own client and carries the owner's authority; an answer
 from a lead comes from the lead's workspace and carries the owner's authority the way any message
-inside one profile does. The words name the decision, repeat the question, give the option by number
-and label and any note, and tell the agent to carry on.
+inside one profile does. The words name the decision, give the option by number and any note, and
+tell the agent to carry on. They do not repeat the question or the labels: those are the agent's own
+words, and repeating them inside a message that carries the owner's authority would turn whatever an
+agent wrote into the question into something that reads as the owner's instruction.
 
 When the delivery is refused (the workspace is gone, or the chat cannot be opened) the claim is
 undone and the decision is open again, so nothing is lost and the owner can answer once more. A quit
