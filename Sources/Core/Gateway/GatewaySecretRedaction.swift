@@ -11,7 +11,7 @@ public enum GatewaySecretRedaction {
         var out = text
         for secret in secrets.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
             .filter({ !$0.isEmpty }).sorted(by: { $0.count > $1.count }) {
-            out = out.replacingOccurrences(of: secret, with: mark)
+            out = out.replacingOccurrences(of: secret, with: mark, options: .caseInsensitive)
         }
         for pattern in patterns {
             out = out.replacingOccurrences(of: pattern.0, with: pattern.1, options: [.regularExpression, .caseInsensitive])

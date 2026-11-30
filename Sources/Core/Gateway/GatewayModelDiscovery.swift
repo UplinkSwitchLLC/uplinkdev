@@ -21,6 +21,22 @@ public enum GatewayModelDiscoveryError: Error, Equatable, Sendable {
 }
 
 public enum GatewayModelDiscovery {
+    public static let notReached = "could not be reached"
+    public static let timedOut = "did not answer in time"
+    public static let endedEarly = "the connection ended early"
+    public static let cancelled = "the request was cancelled"
+
+    public static func publicReason(for error: any Error) -> String {
+        if error is CancellationError { return cancelled }
+        guard let failure = error as? URLError else { return notReached }
+        switch failure.code {
+        case .timedOut: return timedOut
+        case .networkConnectionLost: return endedEarly
+        case .cancelled: return cancelled
+        default: return notReached
+        }
+    }
+
     public static func names(in body: GatewayJSON, wire: GatewayWireProtocol) -> [String]? {
         GatewayModelCatalogue.models(in: body, wire: wire)?.map(\.model)
     }
@@ -34,14 +50,18 @@ public enum GatewayModelDiscovery {
         var headers = provider.requestHeaders(apiKey: apiKey)
         headers["accept"] = "application/json"
         let held = [apiKey].compactMap(\.self) + provider.headers.map(\.value)
-        let status: Int
+        let response: GatewayUpstreamResponse
+        do {
+            response = try await upstream.send(GatewayUpstreamRequest(url: url, method: "GET", headers: headers, timeout: 30))
+        } catch {
+            throw GatewayModelDiscoveryError.unreachable(publicReason(for: error))
+        }
+        let status = response.status
         let raw: Data
         do {
-            let response = try await upstream.send(GatewayUpstreamRequest(url: url, method: "GET", headers: headers, timeout: 30))
-            status = response.status
             raw = try await response.collected(limit: 8 * 1024 * 1024)
         } catch {
-            throw GatewayModelDiscoveryError.unreachable(GatewaySecretRedaction.redact(error.readableMessage, secrets: held))
+            throw GatewayModelDiscoveryError.unreachable(error is CancellationError ? cancelled : endedEarly)
         }
         guard (200 ..< 300).contains(status) else {
             let cleaned = Data(GatewaySecretRedaction.redact(String(decoding: raw, as: UTF8.self), secrets: held).utf8)

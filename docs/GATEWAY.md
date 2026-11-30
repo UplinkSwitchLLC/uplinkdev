@@ -71,6 +71,11 @@ row holds the reference, never the key. A debug build is signed ad hoc, so each 
 program as far as the Keychain is concerned and it asks once before handing the key over; Always
 Allow answers it for that build.
 
+**Removing a provider in Settings deletes the key under its reference**, and so does Forget Key
+(`GatewayModel.delete`, `forgetKey`). The same service holds MCP credentials, so a provider whose
+reference an MCP server or a custom agent also uses should not be removed there; point it at another
+reference first. The workspace setup file never deletes a key.
+
 **Each build has a service of its own** (`GatewaySecrets.service(forBundleIdentifier:)`), because
 the build that creates a Keychain item owns its access list, and an item a dev build made first is
 one the installed app is asked about on every launch:

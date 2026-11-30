@@ -210,7 +210,7 @@ account the same file links.
 | `enabled` | bool | Switches the gateway on or off. |
 | `providers` | list | Matched by `id`. An existing provider keeps every field the entry leaves out; a new one needs `protocol`. Others are left alone. |
 | `aliases` | list | Matched by `alias`, each replaced whole, in the form `gateway.configuration` stores (`primary`, `fallbacks`, `pinsConversations`, `failsOver`, `maxRequestCost`). |
-| `removeProviders` | list of ids | Removed, with their key when no remaining provider shares its reference. |
+| `removeProviders` | list of ids | Removed. Their keys stay in the Keychain. |
 
 A provider entry takes `id`, `name`, `protocol` (`openai_chat`, `openai_responses`,
 `anthropic_messages`, `gemini`), `baseURL` (default the protocol's), `key`, `keyFile`, `authStyle`
@@ -232,33 +232,42 @@ it and later launches of the same signed app read it without asking. The report 
 stored (<reference>)" or "Key of <id> unchanged (<reference>)", and never the value. Delete the
 key file afterwards if nothing else reads it.
 
+**One write per reference.** Providers that name the same reference share one key: the key file is
+read once and the reference is written once, reported as "Key of a, b and c stored (<reference>)"
+or "...unchanged (<reference>)". Two different key files for one reference refuse the whole
+`gateway` block: "The gateway providers a and b give different keys for the reference <reference>."
+
 **Order.** Every reference the file writes is read first, with a read that tells a missing item
 from one the Keychain refused to read (`GatewaySecrets.lookup`); if any read fails, the whole
 `gateway` block is refused before anything is written: "nothing in it was written, because the
-keychain could not be read for <reference>". The key writes, the model reads and the save of the
-configuration then run as one step: if any of them fails, every key this run touched is put back
-from that snapshot (its previous value written again, or removed when there was none) and the run
-stops with "The gateway was not written: <cause>. Every key it stored was put back.", or, when a
-key could not be put back, "...The keychain could not be put back for <references>, so check those
-references in Keychain Access." Obsolete keys are deleted only after the save succeeded, and one
-that cannot be deleted is reported as refused and left in place.
+keychain could not be read for <reference>". The key writes and the save of the configuration then
+run as one step: if a write or the save fails, every key this run wrote is put back from that
+snapshot (its previous value written again, or the item this run created removed) and the run stops
+with "The gateway was not written: <cause>. Every key it stored was put back.", or, when a key could
+not be put back, "...The keychain could not be put back for <references>, so check those references
+in Keychain Access."
 
-**Only a provider's own key is ever deleted.** Removing a provider deletes its key only when the
-reference is the provider's default one, `provider.<id>`, which the gateway made, and no remaining
-provider uses it. A key under any reference written as `keychain:<reference>` is borrowed (the same
-service holds MCP credentials and custom agents' values) and is never deleted, and `owner.token`
-never is.
+**The file never deletes a key.** Removing a provider, pointing one at another reference or
+replacing one leaves every Keychain item where it is, whoever made it: the same service holds MCP
+credentials, custom agents' values and `owner.token`, and a reference written as
+`keychain:provider.<id>` looks exactly like one the gateway made. Each reference no provider uses
+any more is reported once: "The key under <reference> is left in the keychain". Delete it in
+Keychain Access if nothing else uses it.
 
 **Models.** After writing, the command reads each listed provider's models the way Settings does on
 Save (`GatewayModelDiscovery`, a `GET` of the provider's models list with its key) and stores the
-names, reporting "Models of <id> read: <n>" or "Models of <id> not read: <reason>". The reason never
+names, reporting "Models of <id> read: <n>" or "Models of <id> not read: <reason>". Reading models
+is best effort, on purpose, so a provider that is down does not stop it being set up: a read that
+fails changes nothing else, the key and the configuration are kept, and the run is not refused. The reason never
 carries the provider's text, since a provider can echo what it was sent: it is "the provider
 answered <status>", "the provider could not be reached", "the base URL is not an address the gateway
 can call" or "the provider answered, but not with a list of models". Settings shows the provider's
 own message, and `GatewayModelDiscovery.fetch` redacts it for both: every known credential (the key
 and every header value, however short) and anything shaped like a `Bearer` token, an `sk-` key or an
-`api_key=` value become `[redacted]` in the raw body before it is decoded or cut to length, and a
-thrown transport or stream error goes through the same redaction (`GatewaySecretRedaction`). What is learned
+`api_key=` value become `[redacted]`, ignoring case, in the raw body before it is decoded or cut to
+length (`GatewaySecretRedaction`). A thrown transport or stream error never shows its own text: it
+becomes "could not be reached", "did not answer in time", "the connection ended early" or "the
+request was cancelled", chosen from the error's type and code. What is learned
 of each model beyond its name (context, prices, capabilities) is read when the app next starts.
 
 Per provider, and the rest applied: "its keyFile is a relative path; write it from / or ~", "its

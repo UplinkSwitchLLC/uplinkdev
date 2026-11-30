@@ -1,16 +1,21 @@
 import Foundation
 
 public enum WorkspaceSetupGateway {
-    static func ownsKey(_ reference: String, of provider: GatewayProviderID) -> Bool {
-        reference == GatewaySecrets.reference(for: provider) && reference != GatewayTokens.ownerReference
+    struct Key: Equatable {
+        var providers: [GatewayProviderID]
+        var reference: String
+        var value: String
+
+        var owners: String { ProseList.joined(providers.map(\.rawValue)) }
     }
 
     struct Plan {
         var configuration: GatewayConfiguration
-        var keys: [(provider: GatewayProviderID, reference: String, value: String)] = []
+        var keys: [Key] = []
+        var files: [String: Result<String, WorkspaceSetupKeyFile.Refusal>] = [:]
+        var conflicts: [String] = []
         var lines: [String] = []
         var refused: [WorkspaceSetupReport.Refusal] = []
-        var dropKeys: [String] = []
     }
 
     static func plan(_ wanted: WorkspaceSetup.Gateway, over stored: GatewayConfiguration) -> Plan {
@@ -49,11 +54,7 @@ public enum WorkspaceSetupGateway {
                 ))
                 continue
             }
-            plan.configuration.providers.removeAll { $0.id == id }
-            if let reference = gone.apiKeyRef, ownsKey(reference, of: id),
-               !plan.configuration.providers.contains(where: { $0.apiKeyRef == reference }) {
-                plan.dropKeys.append(reference)
-            }
+            plan.configuration.providers.removeAll { $0.id == gone.id }
             plan.lines.append("Provider \(id.rawValue) removed")
         }
         return plan
@@ -81,14 +82,27 @@ public enum WorkspaceSetupGateway {
         if let enabled = entry.enabled { provider.isEnabled = enabled }
         if let reference = entry.keyReference { provider.apiKeyRef = reference }
         if let file = entry.keyFile {
-            switch WorkspaceSetupKeyFile.read(at: file) {
+            let read = plan.files[file] ?? WorkspaceSetupKeyFile.read(at: file)
+            plan.files[file] = read
+            switch read {
             case .failure(let refusal):
                 plan.refused.append(.init(path: id.rawValue, reason: refusal.reason))
                 return
             case .success(let value):
                 let reference = provider.apiKeyRef ?? GatewaySecrets.reference(for: id)
                 provider.apiKeyRef = reference
-                plan.keys.append((id, reference, value))
+                if let index = plan.keys.firstIndex(where: { $0.reference == reference }) {
+                    if plan.keys[index].value == value {
+                        plan.keys[index].providers.append(id)
+                    } else {
+                        plan.conflicts.append(
+                            "The gateway providers \(plan.keys[index].owners) and \(id.rawValue) give different keys "
+                                + "for the reference \(reference)."
+                        )
+                    }
+                } else {
+                    plan.keys.append(Key(providers: [id], reference: reference, value: value))
+                }
             }
         }
         if let index = plan.configuration.providers.firstIndex(where: { $0.id == id }) {
@@ -108,16 +122,16 @@ public enum WorkspaceSetupGateway {
         guard let wanted else { return }
         let original = await GatewayConfiguration.load(from: store)
         let plan = plan(wanted, over: original)
-        let problems = plan.configuration.problems
+        let problems = plan.configuration.problems.map(\.sentence) + plan.conflicts
         guard problems.isEmpty else {
             report.refused.append(.init(
                 path: "gateway",
-                reason: "nothing in it was written: " + problems.map(\.sentence).joined(separator: " ")
+                reason: "nothing in it was written: " + problems.joined(separator: " ")
             ))
             return
         }
         var snapshot: [String: String?] = [:]
-        for key in plan.keys where snapshot[key.reference] == nil {
+        for key in plan.keys {
             switch environment.secrets.lookup(key.reference) {
             case .found(let value): snapshot[key.reference] = .some(value)
             case .missing: snapshot[key.reference] = .some(nil)
@@ -134,12 +148,12 @@ public enum WorkspaceSetupGateway {
         var touched: [String] = []
         do {
             for key in plan.keys {
-                if touched.contains(key.reference) || snapshot[key.reference] != .some(key.value) {
-                    if !touched.contains(key.reference) { touched.append(key.reference) }
+                if snapshot[key.reference] != .some(key.value) {
+                    touched.append(key.reference)
                     try environment.secrets.write(key.reference, key.value)
-                    report.gateway.append("Key of \(key.provider.rawValue) stored (\(key.reference))")
+                    report.gateway.append("Key of \(key.owners) stored (\(key.reference))")
                 } else {
-                    report.gatewayRemarks.append("Key of \(key.provider.rawValue) unchanged (\(key.reference))")
+                    report.gatewayRemarks.append("Key of \(key.owners) unchanged (\(key.reference))")
                 }
             }
             var configuration = plan.configuration
@@ -170,16 +184,11 @@ public enum WorkspaceSetupGateway {
             }
             throw WorkspaceSetupGatewayFailure(cause: error.readableMessage, notRestored: left.reversed())
         }
-        for reference in plan.dropKeys {
-            do {
-                try environment.secrets.delete(reference)
-                report.gateway.append("Key \(reference) removed with its last provider")
-            } catch {
-                report.refused.append(.init(
-                    path: reference,
-                    reason: "the provider was removed, but its key could not be deleted: \(error.readableMessage)"
-                ))
-            }
+        let kept = Set(plan.configuration.providers.compactMap(\.apiKeyRef))
+        let dropped = Set(original.providers.compactMap(\.apiKeyRef)).subtracting(kept)
+        for reference in dropped.sorted() {
+            guard case .found = environment.secrets.lookup(reference) else { continue }
+            report.gatewayRemarks.append("The key under \(reference) is left in the keychain")
         }
     }
 
