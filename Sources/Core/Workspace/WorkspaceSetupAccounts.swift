@@ -3,6 +3,8 @@ import Foundation
 public enum WorkspaceSetupAccounts {
     public enum Refusal: Equatable, Sendable {
         case notClaudeCode(AgentKind)
+        case relative
+        case notExact
         case missing
         case notADirectory
         case noIdentity
@@ -17,6 +19,10 @@ public enum WorkspaceSetupAccounts {
             switch self {
             case .notClaudeCode(let provider):
                 "only Claude Code folders can be linked, because UplinkDev does not guarantee \(provider.label) keeps a linked folder's sign-in apart"
+            case .relative:
+                "its directory is a relative path; write it from / or ~, exactly as the other app passes it as CLAUDE_CONFIG_DIR"
+            case .notExact:
+                "its directory has a trailing slash, an empty, . or .. segment; Claude Code finds the sign-in by the exact path string, so write it exactly as the other app passes it as CLAUDE_CONFIG_DIR"
             case .missing:
                 "there is no folder there"
             case .notADirectory:
@@ -53,6 +59,8 @@ public enum WorkspaceSetupAccounts {
     ) -> Refusal? {
         let provider = entry.provider ?? .claudeCode
         guard provider == .claudeCode else { return .notClaudeCode(provider) }
+        guard entry.isAbsolute else { return .relative }
+        guard entry.isWrittenExactly else { return .notExact }
         let path = entry.expandedDirectory
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else { return .missing }
@@ -91,7 +99,7 @@ public enum WorkspaceSetupAccounts {
             let path = entry.expandedDirectory
             let directory = URL(filePath: path, directoryHint: .isDirectory)
             let rows = try await store.agentAccounts()
-            if rows.contains(where: { $0.provider == .claudeCode && TranscriptHome.isSame(URL(filePath: $0.directory), as: directory) }) {
+            if entry.isAbsolute, entry.isWrittenExactly, rows.contains(where: { $0.provider == .claudeCode && TranscriptHome.isSame(URL(filePath: $0.directory), as: directory) }) {
                 continue
             }
             if let refusal = check(entry, userHome: environment.userHome, support: support, defaultEmail: defaultEmail) {
@@ -122,13 +130,13 @@ public enum WorkspaceSetupAccounts {
                 for: label, discriminant: AgentAccountCreation.freshDiscriminant(), avoiding: taken
             )
             try await store.add(AgentAccountRow(
-                id: id, provider: .claudeCode, directory: directory.path, label: label, profileID: owner
+                id: id, provider: .claudeCode, directory: path, label: label, profileID: owner
             ))
             let home = AgentAccountHome(provider: .claudeCode, id: id, directory: directory, isDefault: false, label: label)
             let email = Self.email(in: home.identityPath).map { ", " + $0 } ?? ""
             let signedIn = environment.holdsSignIn(ClaudeSignInPresence.service(for: home))
                 ? "signed in" : "no sign-in in the keychain for this exact path"
-            report.accounts.append("\(label)\(email), \(directory.path) (\(signedIn))")
+            report.accounts.append("\(label)\(email), \(path) (\(signedIn))")
         }
     }
 

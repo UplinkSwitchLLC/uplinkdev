@@ -34,7 +34,10 @@ public enum GatewayModelDiscovery {
         let raw = try await response.collected(limit: 8 * 1024 * 1024)
         guard (200 ..< 300).contains(response.status) else {
             let failure = GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw)
-            throw GatewayModelDiscoveryError.refused(status: response.status, message: failure.message)
+            let held = [apiKey].compactMap(\.self) + provider.headers.map(\.value)
+            throw GatewayModelDiscoveryError.refused(
+                status: response.status, message: GatewaySecretRedaction.redact(failure.message, secrets: held)
+            )
         }
         guard let body = GatewayJSON.parse(raw), let models = GatewayModelCatalogue.models(in: body, wire: provider.wire) else {
             throw GatewayModelDiscoveryError.unreadable

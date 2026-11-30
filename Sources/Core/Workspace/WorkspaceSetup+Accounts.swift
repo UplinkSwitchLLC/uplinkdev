@@ -20,9 +20,17 @@ extension WorkspaceSetup {
         }
 
         public var expandedDirectory: String {
-            let trimmed = directory.trimmingCharacters(in: .whitespacesAndNewlines)
-            let expanded = (trimmed as NSString).expandingTildeInPath
-            return URL(filePath: expanded, directoryHint: .isDirectory).standardized.path
+            if directory == "~" { return NSHomeDirectory() }
+            guard directory.hasPrefix("~/") else { return directory }
+            return NSHomeDirectory() + directory.dropFirst()
+        }
+
+        public var isAbsolute: Bool { expandedDirectory.hasPrefix("/") }
+
+        public var isWrittenExactly: Bool {
+            let path = expandedDirectory
+            guard path.count > 1, !path.hasSuffix("/"), !path.contains("//") else { return path == "/" }
+            return !path.split(separator: "/").contains { $0 == "." || $0 == ".." }
         }
     }
 
@@ -83,6 +91,7 @@ extension WorkspaceSetup {
                 problems.append("A Claude account has no directory.")
                 continue
             }
+            guard account.isAbsolute, account.isWrittenExactly else { continue }
             let settled = TranscriptHome.settled(URL(filePath: path, directoryHint: .isDirectory))
             if !seen.insert(settled).inserted {
                 problems.append("The Claude account folder \(account.directory) is listed twice.")

@@ -147,7 +147,7 @@ struct WorkspaceSetupGatewayTests {
         let report = try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: environment(secrets))
 
         #expect(report.refused.map(\.path) == ["open", "committed", "empty", "missing", "nowire"])
-        #expect(report.refused[0].reason == WorkspaceSetupGateway.KeyFileRefusal.readableByOthers.reason)
+        #expect(report.refused[0].reason == WorkspaceSetupKeyFile.Refusal.readableByOthers.reason)
         #expect(report.refused[1].reason.contains("git checkout"))
         #expect(report.refused[4].reason == "a new gateway provider needs a protocol")
         #expect(await GatewayConfiguration.load(from: manager.store).providers.isEmpty)
@@ -271,5 +271,126 @@ struct WorkspaceSetupGatewayTests {
         #expect(setup.gateway?.providers?.first?.keyReference == "orca")
         #expect(setup.gateway?.aliases?.first?.fallbacks.count == 1)
         #expect(setup.problems.isEmpty)
+    }
+
+    @Test("a key file is read from one descriptor: a link, another user's file, a pipe, a relative path or a large file is refused")
+    func keyFileDescriptor() throws {
+        let real = try keyFile(dummy)
+        let link = TestScratch.unique("key-link")
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: real)
+        let pipe = TestScratch.unique("key-pipe")
+        #expect(mkfifo(pipe, 0o600) == 0)
+        let large = try keyFile(String(repeating: "k", count: WorkspaceSetupKeyFile.sizeLimit + 1))
+
+        #expect(WorkspaceSetupKeyFile.read(at: real) == .success(dummy))
+        #expect(WorkspaceSetupKeyFile.read(at: link) == .failure(.symbolicLink))
+        #expect(WorkspaceSetupKeyFile.read(at: pipe) == .failure(.notAFile))
+        #expect(WorkspaceSetupKeyFile.read(at: "/private/etc/hosts") == .failure(.notOwned))
+        #expect(WorkspaceSetupKeyFile.read(at: "keys/token") == .failure(.relative))
+        #expect(WorkspaceSetupKeyFile.read(at: large) == .failure(.tooLarge))
+        #expect(WorkspaceSetupKeyFile.read(at: TestScratch.unique("none")) == .failure(.missing))
+    }
+
+    @Test("if saving the configuration fails, the keys this run stored are put back and no old key is deleted")
+    func saveFailureRollsKeysBack() async throws {
+        struct Refused: Error {}
+        let manager = try manager("gateway-rollback")
+        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "old")
+        try await GatewayConfiguration(providers: [old]).save(to: manager.store)
+        let secrets = GatewaySecrets.inMemory(["old": "kept-old-value", "shared": "earlier-value"])
+        var refusing = environment(secrets)
+        refusing.saveGateway = { _, _ in throw Refused() }
+        let setup = WorkspaceSetup(profiles: [], gateway: .init(
+            providers: [
+                .init(id: "fresh", wire: .openAIChat, baseURL: "http://127.0.0.1:2/v1", keyFile: try keyFile(dummy)),
+                .init(id: "reuse", wire: .openAIChat, baseURL: "http://127.0.0.1:3/v1", key: "keychain:shared", keyFile: try keyFile("replacement-value")),
+            ],
+            removeProviders: ["old"]
+        ))
+
+        await #expect(throws: Refused.self) {
+            try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: refusing)
+        }
+
+        #expect(secrets.read("provider.fresh") == nil)
+        #expect(secrets.read("shared") == "earlier-value")
+        #expect(secrets.read("old") == "kept-old-value")
+        #expect(await GatewayConfiguration.load(from: manager.store).providers == [old])
+    }
+
+    @Test("an old key that cannot be deleted after a successful save is reported, and the configuration stays written")
+    func deleteFailureAfterSave() async throws {
+        struct Locked: Error {}
+        let manager = try manager("gateway-delete-fails")
+        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "old")
+        try await GatewayConfiguration(providers: [old]).save(to: manager.store)
+        let held = GatewaySecrets.inMemory(["old": "kept-old-value"])
+        let secrets = GatewaySecrets(read: held.read, write: held.write, delete: { _ in throw Locked() })
+
+        let report = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(profiles: [], gateway: .init(removeProviders: ["old"])), manager: manager, environment: environment(secrets)
+        )
+
+        #expect(await GatewayConfiguration.load(from: manager.store).providers.isEmpty)
+        #expect(report.refused.map(\.path) == ["old"])
+        #expect(report.refused.first?.reason.hasPrefix("the provider was removed, but its key could not be deleted") == true)
+        #expect(held.read("old") == "kept-old-value")
+    }
+
+    @Test("a provider that echoes the key in its error never puts the key in a report line or remark")
+    func echoedKeyIsRedacted() async throws {
+        let manager = try manager("gateway-echo")
+        let secret = "sk-live-0123456789abcdefECHO"
+        let echoing = WorkspaceSetupEnvironment(
+            secrets: .inMemory(), userHome: URL(filePath: TestScratch.unique("home")),
+            discover: { _, key in
+                throw GatewayModelDiscoveryError.refused(
+                    status: 401, message: "bad key \(key ?? "") (Authorization: Bearer \(key ?? ""))"
+                )
+            }
+        )
+        let setup = WorkspaceSetup(profiles: [], gateway: .init(providers: [
+            .init(id: "echo", wire: .openAIChat, baseURL: "http://127.0.0.1:4/v1", keyFile: try keyFile(secret)),
+        ]))
+
+        let report = try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: echoing)
+
+        let text = (report.lines + report.gatewayRemarks + report.refused.map(\.reason)).joined(separator: "\n")
+        #expect(!text.contains(secret))
+        #expect(!text.contains("0123456789abcdef"))
+        #expect(report.gatewayRemarks.contains { $0.hasPrefix("Models of echo not read: The provider answered 401: bad key [redacted]") })
+    }
+
+    @Test("the discovery error Settings shows is redacted at its source")
+    func discoveryRedactsAtTheSource() async throws {
+        let secret = "plain-provider-secret-value"
+        let provider = GatewayProvider(id: GatewayProviderID("p"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:5/v1")
+        let upstream = EchoingUpstream()
+        do {
+            _ = try await GatewayModelDiscovery.fetch(provider, apiKey: secret, upstream: upstream)
+            Issue.record("the stub refuses every request")
+        } catch let refusal as GatewayModelDiscoveryError {
+            #expect(!refusal.readableMessage.contains(secret))
+            #expect(refusal.readableMessage.contains(GatewaySecretRedaction.mark))
+        }
+    }
+
+    @Test func redactionCoversTokenShapes() {
+        let text = "Bearer abc.def-ghi sk-ant-api03-ZZZZZZZZZZ api_key=xyz123456 \"x-api-key\": \"qqqqqqqq\" mysecretvalue"
+        let out = GatewaySecretRedaction.redact(text, secrets: ["mysecretvalue"])
+        #expect(!out.contains("abc.def") && !out.contains("ZZZZ") && !out.contains("xyz123456") && !out.contains("qqqqqqqq"))
+        #expect(!out.contains("mysecretvalue"))
+    }
+}
+
+private struct EchoingUpstream: GatewayUpstream {
+    func send(_ request: GatewayUpstreamRequest) async throws -> GatewayUpstreamResponse {
+        let sent = request.headers["authorization"] ?? ""
+        let body = #"{"error":{"message":"rejected "# + sent + #" and raw "# + sent.replacingOccurrences(of: "Bearer ", with: "") + #""}}"#
+        let data = Data(body.utf8)
+        return GatewayUpstreamResponse(status: 401, headers: GatewayHTTPHeaders(), body: AsyncThrowingStream { continuation in
+            continuation.yield(data)
+            continuation.finish()
+        })
     }
 }

@@ -151,7 +151,7 @@ subscriptions run here without a window or a second sign-in. Each entry:
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `directory` | string | required | The folder the other app hands `claude` as `CLAUDE_CONFIG_DIR`. `~` is expanded and `.`, `..` and a trailing slash removed, and nothing else changed: Claude Code finds the sign-in by the exact path string, so write it as the other app does. |
+| `directory` | string | required | The folder the other app hands `claude` as `CLAUDE_CONFIG_DIR`, written exactly as it passes it. A leading `~` is expanded and nothing else is changed, because Claude Code finds the sign-in by a hash of that exact string. A relative path, a trailing slash, or an empty, `.` or `..` segment is refused rather than tidied. |
 | `label` | string | the email in its `.claude.json` | The account's name in Settings and in `claudePool`. Trimmed, at most 60 characters. |
 | `profile` | string | `Unified` | The profile the account belongs to; one the same file declares, or one that exists. The row goes to the profile that holds that profile's accounts. |
 | `provider` | string | `claudeCode` | Anything else is refused. |
@@ -159,8 +159,11 @@ subscriptions run here without a window or a second sign-in. Each entry:
 
 Linking writes one row and nothing else; [ACCOUNT-POOL.md](ACCOUNT-POOL.md), "Linked accounts", says
 why it is the only safe way to share a sign-in and what removing one does (it forgets the account
-and never touches the folder or its Keychain item). A folder already linked, under any id and
-written any way that settles to the same folder, is the same account and is skipped. The id is made
+and never touches the folder or its Keychain item). The stored `directory` is the string the
+file gives, after `~` alone. The folder it resolves to (symbolic links followed, `/tmp` and
+`/private/tmp` alike) is used only to compare: a folder already linked, under any id and written any
+way that resolves to the same folder, is the same account and is skipped, and the default and
+accounts folder checks are made on it. The id is made
 the way Settings makes one (`AgentAccountCreation`). The report names each linked folder with its
 email and whether the Keychain holds a sign-in for that exact path string, which is how Claude Code
 finds it, so a path written differently from the other app's says "no sign-in in the keychain for
@@ -169,6 +172,8 @@ this exact path".
 An entry is refused, and the rest applied, when:
 
 - its provider is not `claudeCode`: "only Claude Code folders can be linked, because UplinkDev does not guarantee <agent> keeps a linked folder's sign-in apart";
+- "its directory is a relative path; write it from / or ~, exactly as the other app passes it as CLAUDE_CONFIG_DIR";
+- "its directory has a trailing slash, an empty, . or .. segment; Claude Code finds the sign-in by the exact path string, so write it exactly as the other app passes it as CLAUDE_CONFIG_DIR";
 - "there is no folder there", or "it is not a folder";
 - "it holds no .claude.json, so it is not a Claude Code folder";
 - "it is this Mac's own ~/.claude, which is the default account already";
@@ -213,23 +218,41 @@ A provider entry takes `id`, `name`, `protocol` (`openai_chat`, `openai_response
 `models` and `enabled`.
 
 **Keys.** `key` is `keychain:<reference>` and sets the provider's `apiKeyRef`; two providers may
-share one reference. `keyFile` is a path to a file holding the key, read once: it must be readable
-by its owner alone and outside any git checkout. Its trimmed contents are stored through
+share one reference. `keyFile` is an absolute path (or `~`) to a file holding the key, read once.
+It is opened a single time with `O_NOFOLLOW`, and everything is checked on that open descriptor
+(`fstat`) before reading from it, so the file cannot be swapped between the check and the read: it
+must be a regular file and not a symbolic link, owned by the user running the command, with no
+group or other permission bits, at most 64 KB, and not inside a git checkout (judged from its
+folder with links resolved). Access control lists are not inspected: a file whose mode is 600 but
+which an ACL opens to others is accepted. Only the last path component is protected against a
+link; a linked folder above it is followed. Its trimmed contents are stored through
 `GatewaySecrets` under the reference (`key`'s, the provider's existing one, or
 `provider.<id>`), in the running build's own service, so the item is created by the app that reads
 it and later launches of the same signed app read it without asking. The report says "Key of <id>
 stored (<reference>)" or "Key of <id> unchanged (<reference>)", and never the value. Delete the
 key file afterwards if nothing else reads it.
 
+**Order.** A new key is stored before the configuration is written. A key the file makes obsolete
+(the last provider using its reference is removed) is deleted only after the configuration has been
+saved. If saving fails, every key this run stored is put back as it was (removed again, or its
+previous value restored) and the error stops the run. A key that cannot be deleted after a
+successful save is reported as refused and left in place.
+
 **Models.** After writing, the command reads each listed provider's models the way Settings does on
 Save (`GatewayModelDiscovery`, a `GET` of the provider's models list with its key) and stores the
-names, reporting "Models of <id> read: <n>" or "Models of <id> not read: <reason>". What is learned
+names, reporting "Models of <id> read: <n>" or "Models of <id> not read: <reason>". The reason is the
+provider's own error text with the key, any secret-named header value, and anything shaped like a
+`Bearer` token, an `sk-` key or an `api_key=` value replaced by `[redacted]`
+(`GatewaySecretRedaction`), since a provider can echo what it was sent. Settings reads models
+through the same `GatewayModelDiscovery.fetch`, so its error line is redacted the same way. What is learned
 of each model beyond its name (context, prices, capabilities) is read when the app next starts.
 
-Per provider, and the rest applied: "its keyFile does not exist", "its keyFile is not a file", "its
-keyFile can be read by the group or by others; make it readable by its owner alone (chmod 600)",
-"its keyFile is inside the git checkout <root>, where it could be committed", "its keyFile is
-empty", "a new gateway provider needs a protocol", and for a removal "the gateway provider is still
+Per provider, and the rest applied: "its keyFile is a relative path; write it from / or ~", "its
+keyFile does not exist", "its keyFile is a symbolic link; name the file itself", "its keyFile is
+not a regular file", "its keyFile belongs to another user", "its keyFile can be read by the group
+or by others; make it readable by its owner alone (chmod 600)", "its keyFile is larger than 64 KB,
+so it is not a key", "its keyFile is inside the git checkout <root>, where it could be committed",
+"its keyFile cannot be read: <reason>", "its keyFile is empty", "a new gateway provider needs a protocol", and for a removal "the gateway provider is still
 routed to by <aliases>, which the file does not replace". Then the configuration's own checks
 (`GatewayConfiguration.problems`: an alias to a provider that is not there, a base URL that is not
 http or https, an empty or doubled alias) run on the result, and any of them refuses the whole

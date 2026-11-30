@@ -57,7 +57,7 @@ struct WorkspaceSetupAccountsTests {
         #expect(report.refused.isEmpty)
 
         let again = try await WorkspaceSetupApplier.apply(
-            WorkspaceSetup(profiles: [], claudeAccounts: [.init(label: "renamed", directory: hello + "/"), .init(directory: gmail)]),
+            WorkspaceSetup(profiles: [], claudeAccounts: [.init(label: "renamed", directory: hello), .init(directory: gmail)]),
             manager: manager, environment: environment(home)
         )
         #expect(again.accounts.isEmpty && again.refused.isEmpty)
@@ -125,21 +125,51 @@ struct WorkspaceSetupAccountsTests {
         #expect(taken.refused.map(\.reason) == [WorkspaceSetupAccounts.Refusal.labelTaken("Twin").reason])
     }
 
-    @Test("a linked folder keeps the path string it was written with, because Claude Code finds its sign-in by that string")
-    func keepsThePathString() throws {
-        let path = try folder("private", email: "p@example.com")
-        let written = "/private" + (path.hasPrefix("/private") ? String(path.dropFirst("/private".count)) : path)
-        let entry = WorkspaceSetup.ClaudeAccount(directory: written + "/./")
+    @Test("a linked folder is stored as the file writes it, after ~ alone, and an inexact or relative path is refused")
+    func exactPaths() async throws {
+        let home = try userHome()
+        let manager = try manager("exact")
+        let path = try folder("exact", email: "exact@example.com")
+        let other = try folder("other", email: "other@example.com")
+        let refusals = try await WorkspaceSetupApplier.apply(WorkspaceSetup(profiles: [], claudeAccounts: [
+            .init(label: "slash", directory: other + "/"),
+            .init(label: "dot", directory: other + "/."),
+            .init(label: "dots", directory: other + "/../" + (other as NSString).lastPathComponent),
+            .init(label: "double", directory: other.replacingOccurrences(of: "/", with: "//")),
+            .init(label: "relative", directory: "Library/orca/home"),
+        ]), manager: manager, environment: environment(home))
 
-        #expect(entry.expandedDirectory == written)
-        #expect(WorkspaceSetup.ClaudeAccount(directory: "~/x/../y").expandedDirectory == NSHomeDirectory() + "/y")
+        #expect(refusals.refused.map(\.reason) == Array(repeating: WorkspaceSetupAccounts.Refusal.notExact.reason, count: 4)
+            + [WorkspaceSetupAccounts.Refusal.relative.reason])
+        #expect(try await manager.store.agentAccounts().isEmpty)
+        #expect(WorkspaceSetup.ClaudeAccount(directory: "~/orca/home").expandedDirectory == NSHomeDirectory() + "/orca/home")
+        #expect(WorkspaceSetup.ClaudeAccount(directory: "~/orca/home").isWrittenExactly)
+
+        let privateForm = path.hasPrefix("/private/") ? path : "/private" + path
+        let plainForm = path.hasPrefix("/private/") ? String(path.dropFirst("/private".count)) : path
+        _ = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(profiles: [], claudeAccounts: [.init(label: "exact", directory: privateForm)]),
+            manager: manager, environment: environment(home)
+        )
+        #expect(try await manager.store.agentAccounts().map(\.directory) == [privateForm])
+
+        let link = TestScratch.unique("link-to-exact")
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: path)
+        for written in [plainForm, link] {
+            let again = try await WorkspaceSetupApplier.apply(
+                WorkspaceSetup(profiles: [], claudeAccounts: [.init(label: "again", directory: written)]),
+                manager: manager, environment: environment(home)
+            )
+            #expect(again.refused.isEmpty && again.accounts.isEmpty)
+        }
+        #expect(try await manager.store.agentAccounts().map(\.directory) == [privateForm])
     }
 
     @Test("a folder listed twice, an empty label or the reserved label refuses the whole file")
     func fileProblems() throws {
         let setup = WorkspaceSetup(profiles: [], claudeAccounts: [
             .init(label: "a", directory: "/tmp/one"),
-            .init(label: "b", directory: "/tmp/../tmp/one/"),
+            .init(label: "b", directory: "/tmp/one"),
             .init(label: " ", directory: "/tmp/two"),
             .init(label: "Default", directory: "/tmp/three"),
             .init(label: "A", directory: "/tmp/four"),
@@ -147,7 +177,7 @@ struct WorkspaceSetupAccountsTests {
         ], claudePool: .init(members: .named(["a", "A"])))
 
         #expect(setup.problems == [
-            "The Claude account folder /tmp/../tmp/one/ is listed twice.",
+            "The Claude account folder /tmp/one is listed twice.",
             "The Claude account folder /tmp/two has an empty label.",
             "A Claude account has no directory.",
             "The label Default is kept for this Mac's own Claude account.",

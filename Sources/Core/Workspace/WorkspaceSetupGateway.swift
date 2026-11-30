@@ -1,46 +1,6 @@
 import Foundation
 
 public enum WorkspaceSetupGateway {
-    public enum KeyFileRefusal: Error, Equatable, Sendable {
-        case missing
-        case notAFile
-        case readableByOthers
-        case insideCheckout(String)
-        case empty
-
-        public var reason: String {
-            switch self {
-            case .missing: "its keyFile does not exist"
-            case .notAFile: "its keyFile is not a file"
-            case .readableByOthers: "its keyFile can be read by the group or by others; make it readable by its owner alone (chmod 600)"
-            case .insideCheckout(let root): "its keyFile is inside the git checkout \(root), where it could be committed"
-            case .empty: "its keyFile is empty"
-            }
-        }
-    }
-
-    public static func readKey(at raw: String) -> Result<String, KeyFileRefusal> {
-        let path = ((raw as NSString).expandingTildeInPath as NSString).standardizingPath
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else { return .failure(.missing) }
-        guard !isDirectory.boolValue else { return .failure(.notAFile) }
-        let permissions = (try? FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int) ?? 0o777
-        guard permissions & 0o077 == 0 else { return .failure(.readableByOthers) }
-        if let root = checkout(containing: URL(filePath: path)) { return .failure(.insideCheckout(root)) }
-        guard let data = FileManager.default.contents(atPath: path) else { return .failure(.notAFile) }
-        let value = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        return value.isEmpty ? .failure(.empty) : .success(value)
-    }
-
-    static func checkout(containing file: URL) -> String? {
-        var folder = file.resolvingSymlinksInPath().deletingLastPathComponent()
-        while folder.path != "/" && !folder.path.isEmpty {
-            if FileManager.default.fileExists(atPath: folder.appending(path: ".git").path) { return folder.path }
-            folder = folder.deletingLastPathComponent()
-        }
-        return nil
-    }
-
     struct Plan {
         var configuration: GatewayConfiguration
         var keys: [(provider: GatewayProviderID, reference: String, value: String)] = []
@@ -116,7 +76,7 @@ public enum WorkspaceSetupGateway {
         if let enabled = entry.enabled { provider.isEnabled = enabled }
         if let reference = entry.keyReference { provider.apiKeyRef = reference }
         if let file = entry.keyFile {
-            switch readKey(at: file) {
+            switch WorkspaceSetupKeyFile.read(at: file) {
             case .failure(let refusal):
                 plan.refused.append(.init(path: id.rawValue, reason: refusal.reason))
                 return
@@ -141,8 +101,8 @@ public enum WorkspaceSetupGateway {
         report: inout WorkspaceSetupReport
     ) async throws {
         guard let wanted else { return }
-        let stored = await GatewayConfiguration.load(from: store)
-        let plan = plan(wanted, over: stored)
+        let original = await GatewayConfiguration.load(from: store)
+        let plan = plan(wanted, over: original)
         let problems = plan.configuration.problems
         guard problems.isEmpty else {
             report.refused.append(.init(
@@ -153,17 +113,16 @@ public enum WorkspaceSetupGateway {
         }
         report.refused += plan.refused
         report.gateway += plan.lines
+        var stored = [(reference: String, previous: String?)]()
         for key in plan.keys {
-            if environment.secrets.read(key.reference) == key.value {
+            let previous = environment.secrets.read(key.reference)
+            if previous == key.value {
                 report.gatewayRemarks.append("Key of \(key.provider.rawValue) unchanged (\(key.reference))")
             } else {
                 try environment.secrets.write(key.reference, key.value)
+                stored.append((key.reference, previous))
                 report.gateway.append("Key of \(key.provider.rawValue) stored (\(key.reference))")
             }
-        }
-        for reference in plan.dropKeys {
-            try environment.secrets.delete(reference)
-            report.gateway.append("Key \(reference) removed with its last provider")
         }
         var configuration = plan.configuration
         let named = Set((wanted.providers ?? []).map(\.providerID))
@@ -177,7 +136,29 @@ public enum WorkspaceSetupGateway {
         for provider in configuration.providers where named.contains(provider.id) {
             if let remark = remark(on: provider, environment: environment) { report.gatewayRemarks.append(remark) }
         }
-        if configuration != stored { try await configuration.save(to: store) }
+        do {
+            if configuration != original { try await environment.saveGateway(configuration, store) }
+        } catch {
+            for key in stored.reversed() {
+                if let previous = key.previous {
+                    try? environment.secrets.write(key.reference, previous)
+                } else {
+                    try? environment.secrets.delete(key.reference)
+                }
+            }
+            throw error
+        }
+        for reference in plan.dropKeys {
+            do {
+                try environment.secrets.delete(reference)
+                report.gateway.append("Key \(reference) removed with its last provider")
+            } catch {
+                report.refused.append(.init(
+                    path: reference,
+                    reason: "the provider was removed, but its key could not be deleted: \(error.readableMessage)"
+                ))
+            }
+        }
     }
 
     static func remark(on provider: GatewayProvider, environment: WorkspaceSetupEnvironment) -> String? {
@@ -206,9 +187,9 @@ public enum WorkspaceSetupGateway {
             configuration.providers[index].discovered = names
             return .read("Models of \(provider.id.rawValue) read: \(names.count)")
         } catch let refusal as GatewayModelDiscoveryError {
-            return .unread("Models of \(provider.id.rawValue) not read: \(refusal.readableMessage)")
+            return .unread("Models of \(provider.id.rawValue) not read: " + GatewaySecretRedaction.redact(refusal.readableMessage, keeping: key))
         } catch {
-            return .unread("Models of \(provider.id.rawValue) not read: \(error.readableMessage)")
+            return .unread("Models of \(provider.id.rawValue) not read: " + GatewaySecretRedaction.redact(error.readableMessage, keeping: key))
         }
     }
 }
