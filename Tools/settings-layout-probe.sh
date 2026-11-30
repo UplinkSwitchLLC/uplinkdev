@@ -6,6 +6,12 @@
 #
 #   make preview && ./Tools/settings-layout-probe.sh
 #   ./Tools/settings-layout-probe.sh --record    write the sheet sizes measured as the expectation
+#   ./Tools/settings-layout-probe.sh --pages sessions,general,agents/codex
+#                                                open only those pages, at both sizes, and skip the
+#                                                project window and the sheets
+#
+# Each page reports the main thread's CPU seconds while it was measured and the longest time the
+# main thread left the watchdog unanswered.
 #
 # It then hosts every sheet and window that uses .settingsForm() outside the settings window, alone
 # and with a page's column in its environment, and fails when one has no size of its own, draws
@@ -40,18 +46,26 @@ if [ -n "$(find Sources -type f -newer "$app_path/Contents/MacOS/UplinkDev" -pri
 fi
 
 record=0
-[ "${1:-}" = "--record" ] && record=1
+pages=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --record) record=1 ;;
+    --pages) pages="${2:?--pages needs a comma separated list}"; shift ;;
+    *) echo "Unknown option $1" >&2; exit 64 ;;
+  esac
+  shift
+done
 probe_root="$(mktemp -d "${TMPDIR:-/tmp}/uplinkdev-settings-layout.XXXXXX")"
 mkdir -p "$probe_root/sheets"
 
-python3 - "$app_path" "$app_name" "$probe_root" "$PWD" "$record" <<'PY'
+python3 - "$app_path" "$app_name" "$probe_root" "$PWD" "$record" "$pages" <<'PY'
 import json
 import pathlib
 import subprocess
 import sys
 import time
 
-app, name, root, repo, record = sys.argv[1:]
+app, name, root, repo, record, only = sys.argv[1:]
 binary = pathlib.Path(app, 'Contents/MacOS/UplinkDev')
 if b'settings-layout' not in binary.read_bytes():
     raise SystemExit('The preview app predates this probe. Run make preview again.')
@@ -66,7 +80,8 @@ try:
          '--stdout', f'{root}/probe.out', '--stderr', f'{root}/probe.log',
          '--args', '--settings-layout-probe', str(report),
          '--settings-layout-captures', f'{root}/sheets',
-         '--scenario', scenario, '--window-hidden'],
+         '--scenario', scenario, '--window-hidden']
+        + (['--settings-layout-pages', only] if only else []),
         timeout=900, check=False,
     )
 except subprocess.TimeoutExpired:
@@ -75,10 +90,11 @@ except subprocess.TimeoutExpired:
 text = report.read_text() if report.exists() else ''
 result = json.loads(text) if text else {}
 for page in result.get('pages', []):
-    print('{page:<34} window {window:>6.0f}  detail {detail:>6.0f}  asks {minimum:>6.0f}  measured {measured:>4}  outside {outside}'.format(
+    print('{page:<34} window {window:>6.0f}  detail {detail:>6.0f}  asks {minimum:>6.0f}  measured {measured:>4}  outside {outside}  main {main:>6.2f}s  held {held:>6.2f}s'.format(
         page=page.get('page', '?'), window=page.get('window', 0), detail=page.get('detail', 0),
         minimum=page.get('detailMinimum', 0), measured=page.get('measured', 0),
-        outside=page.get('overflowing', 0)))
+        outside=page.get('overflowing', 0), main=page.get('mainThreadSeconds', 0),
+        held=page.get('longestUnansweredSeconds', 0)))
 for failure in result.get('failures', []):
     print(f'FAIL {failure}')
 
@@ -88,7 +104,9 @@ sheets = {
     for page in result.get('pages', []) if 'sheet' in page
 }
 differ = []
-if record == '1' and sheets:
+if only:
+    pass
+elif record == '1' and sheets:
     expectations.write_text(json.dumps(sheets, indent=2, sort_keys=True) + '\n')
     print(f'recorded {len(sheets)} sheet sizes in {expectations}')
 elif expectations.exists() and sheets:

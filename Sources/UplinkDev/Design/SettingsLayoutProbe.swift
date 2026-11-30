@@ -26,9 +26,15 @@ enum SettingsLayoutProbe {
     ]
 
     private nonisolated static let stallLimit: TimeInterval = 20
-    private nonisolated static let watch = Mutex<(beat: Date, page: String, pages: [JSONValue], failures: [String])>(
-        (Date(), "launch", [], [])
+    private nonisolated static let watch = Mutex<(beat: Date, page: String, pages: [JSONValue], failures: [String], longest: TimeInterval)>(
+        (Date(), "launch", [], [], 0)
     )
+    private static let onlyPages = ProbeHarness.value(for: "--settings-layout-pages")
+        .map { Set($0.split(separator: ",").map(String.init)) }
+
+    private static func isWanted(_ page: String) -> Bool {
+        onlyPages?.contains(page) ?? true
+    }
 
     private static func run() async {
         guard GatewaySecrets.isIsolated(ProcessInfo.processInfo.environment) else {
@@ -51,16 +57,18 @@ enum SettingsLayoutProbe {
             await resize(window, to: size)
             for tab in SettingsTab.allCases {
                 if tab == .agents {
-                    for kind in AgentKind.allCases {
+                    for kind in AgentKind.allCases where isWanted("\(tab.rawValue)/\(kind.rawValue)") {
                         AgentSettingsRequest.post(kind)
                         await measure(window, size: size, page: "\(tab.rawValue)/\(kind.rawValue)")
                     }
-                } else {
+                } else if isWanted(tab.rawValue) {
                     SettingsTabRequest.post(tab)
                     await measure(window, size: size, page: tab.rawValue)
                 }
             }
         }
+
+        if onlyPages != nil { finish(window: window) }
 
         guard let app = ProbeHarness.appModel, let repo = app.repos.first else { harness.fail("the scenario seeded no project") }
         guard let project = await openProjectSettings() else { harness.fail("the project settings window never opened") }
@@ -80,6 +88,10 @@ enum SettingsLayoutProbe {
             state.failures += sheets.failures
         }
 
+        finish(window: window)
+    }
+
+    private static func finish(window: NSWindow) -> Never {
         let (pages, failures) = watch.withLock { ($0.pages, $0.failures) }
         harness.write(.object([
             "probe": .string(harness.name),
@@ -141,7 +153,12 @@ enum SettingsLayoutProbe {
 
     private static func measure(_ window: NSWindow, size: Size, page: String) async {
         let label = "\(size.name) \(page)"
-        watch.withLock { $0.page = label }
+        watch.withLock {
+            $0.page = label
+            $0.longest = 0
+        }
+        let cpu = ProbeHarness.mainThreadCPUSeconds()
+        let clock = ContinuousClock.now
         var samples: [JSONValue] = []
         for _ in 0..<10 {
             window.layoutIfNeeded()
@@ -153,6 +170,9 @@ enum SettingsLayoutProbe {
             try? await Task.sleep(for: .milliseconds(90))
         }
 
+        let busy = ProbeHarness.mainThreadCPUSeconds() - cpu
+        let elapsed = (ContinuousClock.now - clock) / .seconds(1)
+        let longest = watch.withLock { $0.longest }
         var failures: [String] = []
         let width = window.contentRect(forFrameRect: window.frame).width
         if width > size.content.width + 1 {
@@ -183,6 +203,10 @@ enum SettingsLayoutProbe {
             "detailMinimum": .number(Double(minimum)),
             "measured": .integer(drawn.count),
             "overflowing": .integer(overflowing.count),
+            "mainThreadSeconds": .number(busy),
+            "wallSeconds": .number(elapsed),
+            "longestUnansweredSeconds": .number(longest),
+            "loadAverage": .number(ProbeHarness.systemLoadAverage()),
             "samples": .array(samples),
         ]), failures: failures)
     }
@@ -281,9 +305,12 @@ enum SettingsLayoutProbe {
     private nonisolated static func startWatchdog(writingTo output: String) {
         Thread.detachNewThread {
             while true {
-                Thread.sleep(forTimeInterval: 1)
+                Thread.sleep(forTimeInterval: 0.05)
                 DispatchQueue.main.async { watch.withLock { $0.beat = Date() } }
-                let (beat, page, pages, failures) = watch.withLock { ($0.beat, $0.page, $0.pages, $0.failures) }
+                let (beat, page, pages, failures) = watch.withLock { state in
+                    state.longest = max(state.longest, Date().timeIntervalSince(state.beat))
+                    return (state.beat, state.page, state.pages, state.failures)
+                }
                 guard Date().timeIntervalSince(beat) > stallLimit else { continue }
                 let report = JSONValue.object([
                     "probe": .string("settings-layout probe"),

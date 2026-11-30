@@ -14,7 +14,10 @@ struct ComposerModelSection: Identifiable, Equatable {
 final class ComposerModelCatalog {
     static let shared = ComposerModelCatalog()
 
-    private(set) var models: [AgentKind: [AgentModel]] = [:]
+    private(set) var models: [AgentKind: [AgentModel]] = [:] {
+        didSet { lookup = ModelLookup(models) }
+    }
+    @ObservationIgnored private var lookup = ModelLookup()
     private(set) var isLoading = false
     private(set) var failures: [AgentKind: ModelListFailure] = [:]
     private(set) var reportedClaudeModels: [String: String] = [:]
@@ -128,7 +131,7 @@ final class ComposerModelCatalog {
             guard !options.isEmpty else { return nil }
             let tagged = options.map { option in
                 var option = option
-                option.id = ModelSectionTag.tag(option.id, in: backend, running: kind, models: models)
+                option.id = ModelSectionTag.tag(option.id, in: backend, running: kind, lookup: lookup)
                 return option
             }
             return ComposerModelSection(kind: backend, options: tagged)
@@ -147,15 +150,11 @@ final class ComposerModelCatalog {
     }
 
     func choice(_ tag: String, current: AgentKind) -> (kind: AgentKind, model: String) {
-        ModelSectionTag.choice(tag, running: current, models: models)
+        ModelSectionTag.choice(tag, running: current, lookup: lookup)
     }
 
     func backend(ofModel id: String, current: AgentKind) -> AgentKind {
-        DefaultBackend.kind(
-            ofModel: id,
-            running: current,
-            models: models
-        )
+        DefaultBackend.kind(ofModel: id, running: current, lookup: lookup)
     }
 
     func efforts(for kind: AgentKind, model: String, offeringAgentDefault: Bool) -> [ComposerOption] {

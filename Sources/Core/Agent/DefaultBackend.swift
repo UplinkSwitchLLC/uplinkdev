@@ -44,8 +44,12 @@ public struct DefaultBackend: Equatable, Sendable {
         running: AgentKind,
         models: [AgentKind: [AgentModel]] = [:]
     ) -> AgentKind {
-        let identity = ModelIdentifier.resolve(model, models: models)
-        guard !identity.namesBackend, offers(identity.model, on: running, models: models) else {
+        kind(ofModel: model, running: running, lookup: ModelLookup(models))
+    }
+
+    public static func kind(ofModel model: String, running: AgentKind, lookup: ModelLookup) -> AgentKind {
+        let identity = ModelIdentifier.resolve(model, lookup: lookup)
+        guard !identity.namesBackend, lookup.offers(identity.model, on: running) else {
             return identity.kind ?? running
         }
         return running
