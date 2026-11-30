@@ -29,6 +29,16 @@ twenty and then any free port, and the status line says which one it got and tha
 taken. `GatewayListener` binds with `requiredLocalEndpoint` set to the IPv4 loopback address, so
 nothing off this Mac can connect.
 
+`41414` is also the port Orca's gateway listens on, and other tools on a Mac that runs Orca point at
+it there. When Orca holds it, UplinkDev binds the next free one, and everything it hands its own
+agents (`GatewayService.environment(for:)`, the variables below) is built from the port it actually
+bound, never from the one it asked for, so an agent of UplinkDev never reaches the other program's
+listener. `GatewayForeignPortTests` holds that against a plain socket another program could have
+opened. To stop the port moving from launch to launch, give UplinkDev a port of its own, either in
+Settings or with `"gateway": {"port": 41500}` in the workspace setup file
+([WORKSPACE-SETUP.md](WORKSPACE-SETUP.md)), which also writes providers, keys and aliases without a
+window.
+
 ## Who is calling
 
 Every endpoint but `/health` needs a token, sent as `Authorization: Bearer`, `x-api-key` or
@@ -56,10 +66,27 @@ A provider is a base URL, a protocol, and optionally a key, extra headers and mo
 | `gemini` | `https://generativelanguage.googleapis.com/v1beta` | `<base>/models/<model>:generateContent` |
 
 **The key is in the Keychain and nowhere else.** `GatewaySecrets` reads and writes a generic
-password under the service `UplinkDev Gateway`, named by the provider's `apiKeyRef`. The settings
+password under the build's own gateway service, named by the provider's `apiKeyRef`. The settings
 row holds the reference, never the key. A debug build is signed ad hoc, so each new build is a new
 program as far as the Keychain is concerned and it asks once before handing the key over; Always
 Allow answers it for that build.
+
+**Each build has a service of its own** (`GatewaySecrets.service(forBundleIdentifier:)`), because
+the build that creates a Keychain item owns its access list, and an item a dev build made first is
+one the installed app is asked about on every launch:
+
+| Build | Bundle identifier | Service |
+| --- | --- | --- |
+| The installed app | `com.uplinkswitch.uplinkdev` | `UplinkDev Gateway` |
+| UplinkDev (Dev) | `com.uplinkswitch.uplinkdev.dev` | `UplinkDev Gateway (com.uplinkswitch.uplinkdev.dev)` |
+| A worktree's preview | `com.uplinkswitch.uplinkdev.dev.<slug>` | `UplinkDev Gateway (com.uplinkswitch.uplinkdev.dev.<slug>)` |
+| Any other bundle, a probe | its identifier | `UplinkDev Gateway (<identifier>)` |
+| No bundle (`swift run`, `.build/debug`) | none | `UplinkDev Gateway (unbundled)` |
+
+The same holds for every `keychain:<reference>` an MCP server, a custom agent or the setup file
+names: it is read from the service of the build that runs. A key saved in the dev copy before this
+split sits under `UplinkDev Gateway` and is not read by the dev copy any more; save it again there.
+`--workspace-summary` prints the service the build uses.
 
 How the key is sent follows the protocol (`Authorization: Bearer` for both OpenAI formats,
 `x-api-key` for Anthropic, `x-goog-api-key` for Gemini) unless the provider says otherwise:
