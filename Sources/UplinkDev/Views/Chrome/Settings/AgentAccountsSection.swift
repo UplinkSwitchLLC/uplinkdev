@@ -165,6 +165,7 @@ private struct AgentAccountListRow: View {
                             .layoutPriority(1)
                         if let plan { Chip(text: plan) }
                         if isDefault { Chip(text: "Default", tint: Palette.controlAccent, background: Palette.controlAccent.opacity(0.12)) }
+                        if AgentAccountLink.isLinked(row.home) { Chip(text: "Linked") }
                     }
                     Text([email, reading.text].compactMap(\.self).joined(separator: " \u{00B7} "))
                         .font(Typo.caption)
