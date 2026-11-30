@@ -111,7 +111,11 @@ Everything the agent adapts on its own is shown as a `notice` row holding a `Nat
 The turn ends with a `result` row: usage summed over every round, cost from the price the runner
 was given for the model, the number of rounds as `num_turns`, and `total_cost_usd`. A provider
 error ends the turn as failed with the provider's own sentence as the result, including "prompt is
-too long"; the history is never cut or summarised to make it fit. Reaching the round limit ends it
+too long"; the history is never cut or summarised to make it fit. When the gateway names the route
+that answered (`x-uplinkdev-upstream`), the sentence says which provider, status and model it was,
+as in "The provider orca answered 500 for claude-sonnet-5-5: Upstream service unavailable.", or
+"stopped mid-answer" when the answer had begun; a refusal from the gateway itself, such as an
+unknown alias or a spent budget, keeps the gateway's own sentence (`NativeModelFailure`). Reaching the round limit ends it
 with `error_max_turns` and a sentence saying so.
 
 Thinking blocks keep their signatures, including the `udgw:` wrapping the gateway puts on a

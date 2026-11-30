@@ -6,6 +6,7 @@ import Testing
 enum MockReply: Sendable {
     case json(Int, String, headers: [String: String] = [:])
     case events([ServerSentEvent])
+    case stream(String)
     case hang
 }
 
@@ -31,6 +32,14 @@ final class MockUpstreamServer: Sendable {
                 do {
                     try await responder.begin(status: 200, headers: .init(["content-type": "text/event-stream"]))
                     for event in events { try await responder.send(event.encoded) }
+                    await responder.end()
+                } catch {
+                    return
+                }
+            case .stream(let text):
+                do {
+                    try await responder.begin(status: 200, headers: .init(["content-type": "text/event-stream"]))
+                    try await responder.send(Data(text.utf8))
                     await responder.end()
                 } catch {
                     return

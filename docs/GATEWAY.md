@@ -140,7 +140,12 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   returned as it is, with one exception: a `400` that names a parameter the model refuses is
   corrected and sent once more to the same route (`docs/MODEL-ADAPTATION.md`, Learning from
   responses). Failover only ever happens before the first byte has gone to the client: a
-  stream that breaks half way ends there, and is never replayed elsewhere. A provider that says it
+  stream that breaks half way ends there, and is never replayed elsewhere. A stream is held until
+  its first event, so a provider that answers `200` and then opens with an `error` event (some
+  proxies write a `: connected` comment before they hear from the model) is a refusal like any
+  other: its status comes from the error type (`api_error` is `500`, `overloaded_error` `529`), it
+  is counted against the route, it moves to the next route, and with none left the client is
+  answered with that status and the provider's message rather than with an empty stream. A provider that says it
   is out of credit (`402`, `insufficient_quota`) moves on too, and a route that is rate limited, out
   of credit or failing repeatedly is tried after the healthy ones until its cool-down ends
   (`docs/MODEL-ADAPTATION.md`, Routing by what works). The final error a client is given carries
