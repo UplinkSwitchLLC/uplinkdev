@@ -189,7 +189,7 @@ public enum WorkspaceSetupGateway {
         let kept = Set(plan.configuration.providers.compactMap(\.apiKeyRef))
         let dropped = Set(original.providers.compactMap(\.apiKeyRef)).subtracting(kept)
         for reference in dropped.sorted() {
-            report.gatewayRemarks.append("The key under \(reference) is left in the keychain")
+            report.gatewayRemarks.append("Nothing under \(reference) was deleted from the keychain")
         }
     }
 

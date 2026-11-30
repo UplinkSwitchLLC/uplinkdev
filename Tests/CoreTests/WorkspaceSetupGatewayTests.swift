@@ -176,7 +176,7 @@ struct WorkspaceSetupGatewayTests {
         )
         #expect(gone.refused.isEmpty)
         #expect(gone.gateway == ["Alias fast written", "Provider old removed"])
-        #expect(gone.gatewayRemarks == ["The key under provider.old is left in the keychain"])
+        #expect(gone.gatewayRemarks == ["Nothing under provider.old was deleted from the keychain"])
         #expect(await GatewayConfiguration.load(from: manager.store).providers == [new])
         #expect(secrets.read("provider.old") == "x" && secrets.read("shared") == "y")
     }
@@ -477,7 +477,7 @@ struct WorkspaceSetupGatewayTests {
 
         #expect(report.gateway == ["Provider borrow removed", "Provider owner removed"])
         #expect(report.gatewayRemarks == [
-            "The key under mcp.tracker is left in the keychain", "The key under owner.token is left in the keychain",
+            "Nothing under mcp.tracker was deleted from the keychain", "Nothing under owner.token was deleted from the keychain",
         ])
         #expect(held.read("mcp.tracker") == "mcp-value")
         #expect(held.read(GatewayTokens.ownerReference) == "owner-value")
@@ -534,8 +534,8 @@ struct WorkspaceSetupGatewayTests {
 
         #expect(held.read("provider.foo") == "borrowed-value")
         #expect(held.read("provider.bar") == "bar-value")
-        #expect(report.gatewayRemarks.filter { $0.hasPrefix("The key under") } == [
-            "The key under provider.bar is left in the keychain", "The key under provider.foo is left in the keychain",
+        #expect(report.gatewayRemarks.filter { $0.hasPrefix("Nothing under") } == [
+            "Nothing under provider.bar was deleted from the keychain", "Nothing under provider.foo was deleted from the keychain",
         ])
     }
 
@@ -702,7 +702,7 @@ struct WorkspaceSetupGatewayTests {
             WorkspaceSetup(profiles: [], gateway: .init(removeProviders: ["old"])), manager: manager, environment: environment(unreadable)
         )
 
-        #expect(report.gatewayRemarks == ["The key under locked is left in the keychain"])
+        #expect(report.gatewayRemarks == ["Nothing under locked was deleted from the keychain"])
     }
 
     @Test("a body that stops after the headers says why when it can: cancelled or timed out, otherwise ended early")

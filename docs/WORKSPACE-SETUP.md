@@ -256,7 +256,7 @@ replacing one leaves every Keychain item where it is, whoever made it: the same 
 credentials, custom agents' values and `owner.token`, and a reference written as
 `keychain:provider.<id>` looks exactly like one the gateway made. Each reference no provider uses
 any more is reported once, without reading the Keychain, so a reference whose item cannot be read is
-reported too: "The key under <reference> is left in the keychain". Delete it in
+reported too: "Nothing under <reference> was deleted from the keychain". Delete it in
 Keychain Access if nothing else uses it.
 
 **Models.** After writing, the command reads each listed provider's models the way Settings does on
