@@ -136,11 +136,15 @@ public struct WorkspaceSetup: Codable, Sendable, Equatable {
     public var defaultPreset: String?
     public var defaults: Defaults?
     public var nativeSystemPrompt: String?
+    public var claudeAccounts: [ClaudeAccount]?
+    public var claudePool: ClaudePool?
+    public var gateway: Gateway?
 
     public init(
         profiles: [ProfileEntry], removeProfiles: [String]? = nil, activeProfile: String? = nil,
         mcpServers: [Server]? = nil, claudeCode: ClaudeLaunchSettings? = nil, presets: [Preset]? = nil,
-        defaultPreset: String? = nil, defaults: Defaults? = nil, nativeSystemPrompt: String? = nil
+        defaultPreset: String? = nil, defaults: Defaults? = nil, nativeSystemPrompt: String? = nil,
+        claudeAccounts: [ClaudeAccount]? = nil, claudePool: ClaudePool? = nil, gateway: Gateway? = nil
     ) {
         self.profiles = profiles
         self.removeProfiles = removeProfiles
@@ -151,6 +155,9 @@ public struct WorkspaceSetup: Codable, Sendable, Equatable {
         self.defaultPreset = defaultPreset
         self.defaults = defaults
         self.nativeSystemPrompt = nativeSystemPrompt
+        self.claudeAccounts = claudeAccounts
+        self.claudePool = claudePool
+        self.gateway = gateway
     }
 
     public static func read(_ data: Data) throws -> WorkspaceSetup {
@@ -209,7 +216,7 @@ public struct WorkspaceSetup: Codable, Sendable, Equatable {
            !(presets ?? []).contains(where: { WorkspaceSetupApplier.matches($0.name, wanted) }) {
             problems.append("The default preset \(wanted) is not among the presets.")
         }
-        return problems
+        return problems + accountProblems + gatewayProblems
     }
 }
 
@@ -229,7 +236,19 @@ public struct WorkspaceSetupReport: Sendable, Equatable {
     public var refused: [Refusal] = []
     public var serversSaved: [String] = []
     public var presetsSaved: [String] = []
+    public var accounts: [String] = []
+    public var pool: [String] = []
+    public var gateway: [String] = []
+    public var gatewayRemarks: [String] = []
     public var notes: [String] = []
+
+    public static let unchanged = "Nothing changed: the workspace already matches the file."
+
+    public var changedNothing: Bool {
+        profilesCreated.isEmpty && profilesRemoved.isEmpty && added.isEmpty && moved.isEmpty && shown.isEmpty
+            && hidden.isEmpty && removed.isEmpty && serversSaved.isEmpty && presetsSaved.isEmpty
+            && accounts.isEmpty && pool.isEmpty && gateway.isEmpty && notes.isEmpty
+    }
 
     public var lines: [String] {
         var lines: [String] = []
@@ -244,7 +263,14 @@ public struct WorkspaceSetupReport: Sendable, Equatable {
         lines += refused.map { "  Not done: \($0.path) (\($0.reason))" }
         if !serversSaved.isEmpty { lines.append("MCP servers written: " + serversSaved.joined(separator: ", ")) }
         if !presetsSaved.isEmpty { lines.append("Presets written: " + presetsSaved.joined(separator: ", ")) }
+        if !accounts.isEmpty { lines.append("Claude accounts linked:") }
+        lines += accounts.map { "  + " + $0 }
+        if !pool.isEmpty { lines.append("Claude account pool written:") }
+        lines += pool.map { "  " + $0 }
+        if !gateway.isEmpty || !gatewayRemarks.isEmpty { lines.append("Gateway:") }
+        lines += (gateway + gatewayRemarks).map { "  " + $0 }
         lines += notes
+        if changedNothing { lines.append(Self.unchanged) }
         return lines
     }
 }

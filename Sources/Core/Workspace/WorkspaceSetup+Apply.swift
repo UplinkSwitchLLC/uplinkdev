@@ -11,7 +11,10 @@ public enum WorkspaceSetupRefused: Error, Equatable {
 }
 
 public enum WorkspaceSetupApplier {
-    public static func apply(_ setup: WorkspaceSetup, manager: WorkspaceManager) async throws -> WorkspaceSetupReport {
+    public static func apply(
+        _ setup: WorkspaceSetup, manager: WorkspaceManager,
+        environment: WorkspaceSetupEnvironment = .offline(userHome: FileManager.default.homeDirectoryForCurrentUser)
+    ) async throws -> WorkspaceSetupReport {
         let problems = setup.problems
         guard problems.isEmpty else { throw WorkspaceSetupRefused.problems(problems) }
         var report = WorkspaceSetupReport()
@@ -39,6 +42,9 @@ public enum WorkspaceSetupApplier {
         try await savePresets(setup.presets, defaultName: setup.defaultPreset, hub: hub, store: store, report: &report)
         if let defaults = setup.defaults { try await save(defaults, store: store) }
         if let prompt = setup.nativeSystemPrompt { try await NativeSystemPrompt.save(prompt, in: store) }
+        try await WorkspaceSetupAccounts.link(setup.claudeAccounts ?? [], store: store, environment: environment, report: &report)
+        try await WorkspaceSetupAccounts.savePool(setup.claudePool, store: store, report: &report)
+        try await WorkspaceSetupGateway.save(setup.gateway, store: store, environment: environment, report: &report)
         return report
     }
 

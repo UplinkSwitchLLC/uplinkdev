@@ -1,7 +1,10 @@
 import Foundation
 
 public enum WorkspaceSetupSummary {
-    public static func lines(store: Store) async throws -> [String] {
+    public static func lines(
+        store: Store,
+        environment: WorkspaceSetupEnvironment = .offline(userHome: FileManager.default.homeDirectoryForCurrentUser)
+    ) async throws -> [String] {
         var lines: [String] = []
         let active = try await store.activeProfileID()
         let repos = try await store.repos()
@@ -47,6 +50,9 @@ public enum WorkspaceSetupSummary {
         let prompt = await NativeSystemPrompt.stored(in: store)
         let custom = prompt == NativeSystemPrompt.defaultText ? "the default" : "custom, \(prompt.count) characters"
         lines.append("UplinkDev Agent prompt: \(custom)")
+        lines += try await accountLines(store: store, environment: environment)
+        lines += try await poolLines(store: store)
+        lines += await gatewayLines(store: store, environment: environment)
         return lines
     }
 }
