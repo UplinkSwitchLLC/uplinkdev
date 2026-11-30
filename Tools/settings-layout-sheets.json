@@ -12,13 +12,13 @@
     "minimumWidth": 640
   },
   "computer-use|680": {
-    "idealHeight": 1133,
+    "idealHeight": null,
     "idealWidth": 744,
     "minimumHeight": 620,
     "minimumWidth": 560
   },
   "computer-use|None": {
-    "idealHeight": 1133,
+    "idealHeight": null,
     "idealWidth": 744,
     "minimumHeight": 620,
     "minimumWidth": 560
