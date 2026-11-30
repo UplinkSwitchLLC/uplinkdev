@@ -15,7 +15,7 @@
 # tried to second-guess it would be wrong the first time a file moved.
 
 .DEFAULT_GOAL := help
-.PHONY: help build test test-browser app run lint swiftlint master dev dev-fast dev-db preview preview-clean subagents release dmg
+.PHONY: help build test test-browser app run lint swiftlint master dev dev-fast dev-db preview preview-clean settings-probe subagents release dmg
 
 help: ## Show this list
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -61,6 +61,10 @@ preview: ## Build this worktree's own preview app into .build/preview
 
 preview-clean: ## Remove this worktree's preview app, its data and its build cache
 	./Tools/preview-clean.sh
+
+settings-probe: ## Open every settings page in the invisible preview, narrowest and wide, and fail on overflow
+	./Tools/dev-build.sh --preview
+	./Tools/settings-layout-probe.sh
 
 subagents: ## Build HEAD as UplinkDev Subagents, a third app for trying the subagent work out
 	./Tools/subagents-build.sh

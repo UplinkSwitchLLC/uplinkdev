@@ -397,6 +397,16 @@ enum Snapshot {
                 window.displayIfNeeded()
             }
 
+            if let text = CaptureScroll.requestedText {
+                if await !CaptureScroll.reveal(text, in: content) {
+                    FileHandle.standardError.write(Data("nothing in the window reads \(text)\n".utf8))
+                    exit(1)
+                }
+                try? await Task.sleep(for: .seconds(1))
+                window.layoutIfNeeded()
+                window.displayIfNeeded()
+            }
+
             if stage.opensAPopover {
                 settleOnScreen(window)
                 try? await Task.sleep(for: .milliseconds(300))

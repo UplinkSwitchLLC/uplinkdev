@@ -85,6 +85,7 @@ struct UplinkDevApp: App {
         if ArchiveFailureProbe.isRequested { ArchiveFailureProbe.schedule() }
         if ArchivedColumnsProbe.isRequested { ArchivedColumnsProbe.schedule() }
         if UnboundedHeightProbe.isRequested { UnboundedHeightProbe.schedule() }
+        if SettingsLayoutProbe.isRequested { SettingsLayoutProbe.schedule() }
         if ToolbarBandProbe.isRequested { ToolbarBandProbe.schedule() }
         if StreamingRenderingProbe.isRequested { StreamingRenderingProbe.schedule() }
         if MergeContrastProbe.isRequested { MergeContrastProbe.schedule() }

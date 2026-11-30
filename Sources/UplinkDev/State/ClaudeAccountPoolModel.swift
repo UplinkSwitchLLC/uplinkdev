@@ -18,7 +18,17 @@ final class ClaudeAccountPoolModel {
         isLoaded = true
     }
 
+    func adoptSeededPool(holder: ProfileID, store: Store?) async {
+        guard let seeded = PreviewScenario.AgentSettings.seeded()?.pool, pool == ClaudeAccountPool() else { return }
+        pool = seeded.pool(holder: holder, at: Date())
+        await save(store: store)
+    }
+
     func refreshActivity(store: Store?) async {
+        if let seeded = PreviewScenario.AgentSettings.seeded()?.pool {
+            if seeded.activity != activity { activity = seeded.activity }
+            return
+        }
         guard let store, let read = try? await ClaudeAccountPool.activeWorkspaces(in: store) else { return }
         if read != activity { activity = read }
     }

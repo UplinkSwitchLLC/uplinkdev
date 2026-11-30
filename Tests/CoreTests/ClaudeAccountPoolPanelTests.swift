@@ -65,6 +65,11 @@ struct ClaudeAccountPoolPanelTests {
         #expect(past == "Ready")
     }
 
+    @Test func theDefaultIsTheProfilesChoiceOrElseThisMacsLogin() {
+        #expect(panel(PoolFixture.pool([first])).rows.map(\.isDefault) == [true, false, false])
+        #expect(panel(PoolFixture.pool([first]), profileDefault: second.id).rows.map(\.isDefault) == [false, false, true])
+    }
+
     @Test func anAccountOutOfThePoolSaysSo() {
         #expect(panel(PoolFixture.pool([first, second])).rows.first?.status == "Not in the pool")
     }

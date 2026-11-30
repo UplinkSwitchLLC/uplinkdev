@@ -40,8 +40,20 @@ public struct GatewaySecrets: Sendable {
         "provider.\(provider.rawValue)"
     }
 
-    public static func keychain(service: String = GatewaySecrets.service) -> GatewaySecrets {
-        GatewaySecrets(
+    public static let isolationVariable = "UD_GATEWAY_SECRETS"
+
+    private static let isolated = GatewaySecrets.inMemory()
+
+    public static func isIsolated(_ environment: [String: String]) -> Bool {
+        environment[isolationVariable] == "memory"
+    }
+
+    public static func keychain(
+        service: String = GatewaySecrets.service,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> GatewaySecrets {
+        if isIsolated(environment) { return isolated }
+        return GatewaySecrets(
             read: { reference in
                 var found: AnyObject?
                 let status = SecItemCopyMatching(query(service, reference).merging([

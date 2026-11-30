@@ -12,6 +12,7 @@ struct AgentsSettingsView: View {
     @State private var isLoading = true
     @State private var isRefreshing = false
     @State private var saveFailure: String?
+    @State private var customAgents: Int?
     @State private var accountsFlow = AgentAccountsFlow()
     @State private var pathDraft = ""
     @State private var draftKind: AgentKind = .claudeCode
@@ -27,21 +28,45 @@ struct AgentsSettingsView: View {
 
     private var executables: [AgentKind: String] { statuses.compactMapValues(\.executablePath) }
 
+    private var facts: AgentSetupFacts {
+        let gateway = GatewayModel.shared
+        return AgentSetupFacts(
+            usableProviders: gateway.isLoaded
+                ? AgentSetupFacts.usableProviders(in: gateway.configuration, keyed: gateway.keyed)
+                : nil,
+            customAgents: customAgents
+        )
+    }
+
+    private var tileStates: [AgentKind: AgentTileState] {
+        let facts = facts
+        return Dictionary(uniqueKeysWithValues: AgentKind.allCases.map { kind in
+            (kind, AgentChooser.state(of: kind, status: statuses[kind], isLoading: isLoading, facts: facts))
+        })
+    }
+
+    private var readinessSummary: String {
+        let states = tileStates
+        return AgentChooser.summary(AgentKind.allCases.compactMap { states[$0]?.readiness })
+    }
+
+    private var looksForExecutable: Bool { !selection.executableName.isEmpty }
+
     var body: some View {
         Form {
-            ProviderIdleSettingsSection()
             Section {
-                Picker("Agent", selection: $selection) {
-                    ForEach(AgentKind.allCases) { kind in
-                        Text(kind.label)
-                            .tag(kind)
-                            .accessibilityValue(
-                                statuses[kind].map { stateTitle($0.connection) } ?? "Checking"
-                            )
-                    }
+                AgentChooserView(selection: $selection, states: tileStates)
+            } header: {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.gutter) {
+                    Text("Choose an agent")
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
+                    Text(readinessSummary)
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
             }
 
             if let saveFailure {
@@ -82,56 +107,82 @@ struct AgentsSettingsView: View {
 
                 if selection == .claudeCode {
                     ClaudeChromeSettingsSection()
-                    ClaudeAccountPoolSection(canSignIn: status.executablePath != nil) {
-                        accountsFlow.isNamingAccount = true
-                    }
+                    ClaudeAccountsBlock(
+                        accounts: accountPanel,
+                        activity: accounts.activity,
+                        removalNotice: accounts.removalNotice,
+                        onDismissRemovalNotice: { accounts.dismissRemovalNotice() },
+                        canSignIn: status.executablePath != nil,
+                        onAdd: { accountsFlow.isNamingAccount = true },
+                        onRemove: { accountsFlow.removing = $0 },
+                        onSignInAgain: { accountsFlow.signInAgain($0, executable: status.executablePath) }
+                    )
                 }
                 if selection == .custom { CustomAgentsSection() }
                 if AgentModelMemory.listedOnRequest.contains(selection) { AgentModelFetchSection(kind: selection) }
 
-                AgentAccountsSection(
-                    panel: accountPanel,
-                    activity: accounts.activity,
-                    removalNotice: accounts.removalNotice,
-                    onDismissRemovalNotice: { accounts.dismissRemovalNotice() },
-                    canSignIn: status.executablePath != nil,
-                    onAdd: { accountsFlow.isNamingAccount = true },
-                    onRemove: { accountsFlow.removing = $0 },
-                    onSignInAgain: { accountsFlow.signInAgain($0, executable: status.executablePath) }
-                )
+                if selection != .claudeCode {
+                    AgentAccountsSection(
+                        panel: accountPanel,
+                        activity: accounts.activity,
+                        removalNotice: accounts.removalNotice,
+                        onDismissRemovalNotice: { accounts.dismissRemovalNotice() },
+                        canSignIn: status.executablePath != nil,
+                        onAdd: { accountsFlow.isNamingAccount = true },
+                        onRemove: { accountsFlow.removing = $0 },
+                        onSignInAgain: { accountsFlow.signInAgain($0, executable: status.executablePath) }
+                    )
+                }
 
-                if status.connection == .notInstalled {
+                if looksForExecutable, status.connection == .notInstalled {
                     notInstalledSection
                 }
 
-                Section {
-                    DisclosureGroup("Advanced configuration") {
-                        executableSection(status)
-                        configurationSection(status)
+                if looksForExecutable {
+                    Section {
+                        DisclosureGroup("Advanced configuration") {
+                            executableSection(status)
+                            configurationSection(status)
+                        }
                     }
                 }
             }
+
+            ProviderIdleSettingsSection()
         }
         .settingsForm()
         .task { await bootstrap() }
+        .task(id: app.store == nil) { await prepareWithStore() }
         .agentAccountsFlow(
             accountsFlow, app: app, provider: selection, executables: executables,
             onSignInClosed: { Task { await refresh() } }
         )
+        .onAppear {
+            if let requested = AgentSettingsRequest.takePending() { selection = requested }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AgentSettingsRequest.name)) { notification in
+            if let requested = AgentSettingsRequest.kind(in: notification) { selection = requested }
+            _ = AgentSettingsRequest.takePending()
+        }
         .onDisappear { commitPathDraft() }
         .onChange(of: selection) { _, kind in
+            if kind == .custom { Task { await countCustomAgents() } }
             commitPathDraft()
             draftKind = kind
             pathDraft = overrides[kind] ?? ""
         }
     }
 
+    private var shownState: AgentTileState {
+        tileStates[selection] ?? AgentTileState(readiness: .checking, caption: AgentReadiness.checking.title)
+    }
+
     private func statusSection(_ status: AgentStatus) -> some View {
         Section {
             HStack(spacing: Metrics.gutter) {
-                StateDot(connection: status.connection)
+                AgentReadinessDot(readiness: shownState.readiness)
 
-                Text(stateTitle(status.connection))
+                Text(looksForExecutable ? shownState.readiness.title : shownState.caption)
                     .font(Typo.bodyEmphasis)
 
                 if let version = status.version {
@@ -164,7 +215,7 @@ struct AgentsSettingsView: View {
                 }
             }
 
-            if status.connection != .notInstalled {
+            if looksForExecutable, status.connection != .notInstalled {
                 Button(status.connection == .connected ? "Sign in with another account…" : "Sign in…", action: runLogin)
                     .help("Sign in to \(selection.label) in UplinkDev.")
             }
@@ -280,14 +331,6 @@ struct AgentsSettingsView: View {
         return isDirectory.boolValue
     }
 
-    private func stateTitle(_ connection: AgentStatus.Connection) -> String {
-        switch connection {
-        case .connected: "Connected"
-        case .installed: "Installed"
-        case .notInstalled: "Not installed"
-        }
-    }
-
     private func runLogin() {
         guard let executable = status?.executablePath else { return }
         accountsFlow.loginRequest = AgentSignInSheet.Request(
@@ -314,6 +357,24 @@ struct AgentsSettingsView: View {
         commitPathDraft()
     }
 
+    private func countCustomAgents() async {
+        guard let store = app.store else { return }
+        customAgents = await CustomAgentList.load(from: store).agents.count
+    }
+
+    private func prepareWithStore() async {
+        guard let store = app.store else { return }
+        await countCustomAgents()
+        let pool = app.claudeAccountPool
+        await pool.load(store: store)
+        let holder = pool.panel(
+            in: app.activeProfileID, book: accounts.book, standings: accounts.standings, at: .now
+        ).holder
+        await pool.adoptSeededPool(holder: holder, store: store)
+        await pool.refreshActivity(store: store)
+        await accounts.reload(store: store)
+    }
+
     private func bootstrap() async {
         let loaded = await loadOverrides()
         overrides = loaded
@@ -328,6 +389,7 @@ struct AgentsSettingsView: View {
     }
 
     private func refresh() async {
+        await countCustomAgents()
         guard let catalog else { return }
         isRefreshing = true
         await catalog.invalidate()
@@ -381,25 +443,6 @@ struct AgentsSettingsView: View {
             self.catalog = catalog
             await read(from: catalog)
             await accounts.askIfDue(after: 0, executables: executables, store: app.store)
-        }
-    }
-}
-
-private struct StateDot: View {
-    let connection: AgentStatus.Connection
-
-    var body: some View {
-        Circle()
-            .fill(tint)
-            .frame(width: Metrics.dot, height: Metrics.dot)
-            .accessibilityHidden(true)
-    }
-
-    private var tint: Color {
-        switch connection {
-        case .connected: Palette.positive
-        case .installed: Palette.warning
-        case .notInstalled: Palette.textTertiary
         }
     }
 }

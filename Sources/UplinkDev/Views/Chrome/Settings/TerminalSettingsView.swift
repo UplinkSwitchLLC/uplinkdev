@@ -15,11 +15,15 @@ struct TerminalSettingsView: View {
 
                 SettingsRow("Text size") {
                     HStack(spacing: Metrics.gutter) {
-                        Stepper(value: sizeBinding, in: TerminalTextSize.range, step: TerminalTextSize.step) {
+                        HStack(spacing: Metrics.spacingSmall) {
                             Text("\(Int(effectiveTerminalSize)) pt")
                                 .monospacedDigit()
+                                .accessibilityHidden(true)
+
+                            Stepper("Text size", value: sizeBinding, in: TerminalTextSize.range, step: TerminalTextSize.step)
+                                .labelsHidden()
+                                .accessibilityValue("\(Int(effectiveTerminalSize)) points")
                         }
-                        .fixedSize()
 
                         Button("Use Default") { TerminalTextSize.override = nil }
                             .disabled(terminalFontSize == 0)
