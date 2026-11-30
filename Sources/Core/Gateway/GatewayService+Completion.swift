@@ -18,6 +18,7 @@ extension GatewayService {
     enum Delivery: Sendable {
         case done
         case empty
+        case refusedFirst(GatewayUpstreamError)
     }
 
     struct Exchange: Sendable {
@@ -125,7 +126,7 @@ extension GatewayService {
                 let encoded = GatewayCodecs.upstream(target.provider.wire).encodeRequest(shaped, definition: target.definition)
                 attempt = Attempt(target: target, body: encoded.body, notes: shaped.notes + encoded.notes, repairsToolCalls: repairs)
             }
-            let adapted = GatewayAdaptation.apply(target.profile, to: attempt.body, wire: target.provider.wire)
+            let adapted = GatewayAdaptation.apply(target.profile, to: attempt.body, wire: target.provider.wire, model: target.model)
             attempt.body = adapted.body
             attempt.notes += adapted.notes
             await note(attempt.notes, on: record.id, target: target)
@@ -133,6 +134,7 @@ extension GatewayService {
             exchange.routeGeneration = await routeHealth.generation(target.label)
             var outcome = await send(attempt, request: request, exchange: exchange)
             var pendingCorrection: GatewayCorrection?
+            var correctedOnce = false
             if case .refused(let failure, let raw, _, _) = outcome,
                let correction = GatewayParameterRefusal.correction(
                    status: failure.status,
@@ -141,6 +143,7 @@ extension GatewayService {
                ),
                let fixed = correction.applied(to: attempt.body) {
                 pendingCorrection = correction
+                correctedOnce = true
                 attempt.body = fixed
                 await note([correction.note], on: record.id, target: target)
                 outcome = await send(attempt, request: request, exchange: exchange)
@@ -161,6 +164,22 @@ extension GatewayService {
                         response, attempt: attempt, exchange: exchange, client: client,
                         body: body, canonical: canonical, responder: responder, holdsEmpty: raised != nil
                     )
+                    if case .refusedFirst(let failure) = delivered {
+                        if pendingCorrection == nil, !correctedOnce,
+                           let correction = GatewayParameterRefusal.correction(
+                               status: failure.status, message: failure.message, body: attempt.body, wire: target.provider.wire
+                           ),
+                           let fixed = correction.applied(to: attempt.body) {
+                            correctedOnce = true
+                            pendingCorrection = correction
+                            attempt.body = fixed
+                            await note([correction.note], on: record.id, target: target)
+                            outcome = await send(attempt, request: request, exchange: exchange)
+                            continue
+                        }
+                        outcome = .refused(failure, raw: Data(), retryAfter: nil, headers: response.headers)
+                        continue
+                    }
                     guard case .empty = delivered, let limit, let raised else {
                         if !retriesEmpty, let limit {
                             learn(target.key) { profile, date in GatewayEmptyAnswer.learn(limit: limit, into: &profile, at: date) }
@@ -472,6 +491,7 @@ extension GatewayService {
         var headers = responseHeaders(from: response.headers, exchange: exchange, target: target, contentType: "text/event-stream")
         headers["cache-control"] = "no-cache"
         var holding = holdsEmpty
+        var awaitingFirst = true
         var begun = false
         var pending = Data()
 
@@ -488,7 +508,6 @@ extension GatewayService {
         }
 
         do {
-            if !holding { try await open() }
             for try await chunk in response.body {
                 var events: [GatewayStreamEvent] = []
                 for line in parser.append(chunk) {
@@ -496,8 +515,24 @@ extension GatewayService {
                     events += decoder.decode(line)
                 }
                 meter.add(events, at: .now)
+                if awaitingFirst, let first = events.first {
+                    if case .failure(let status, let kind, let message) = first {
+                        response.cancel()
+                        return .refusedFirst(GatewayUpstreamError(status: status, kind: kind, message: message))
+                    }
+                    awaitingFirst = false
+                }
                 let passed = relay.pass(events)
                 let out = relay.translates ? translated(passed) : chunk
+                if awaitingFirst {
+                    pending.append(out)
+                    if pending.count > GatewayEmptyAnswer.holdBytes {
+                        awaitingFirst = false
+                        if !holding { try await open() }
+                    }
+                    continue
+                }
+                if !holding, !begun { try await open() }
                 if holding {
                     pending.append(out)
                     if events.contains(where: GatewayEmptyAnswer.isContent) || meter.failure != nil

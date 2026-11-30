@@ -1,15 +1,39 @@
 import Foundation
 
 public struct NativeModelFailure: Error, Sendable, Hashable, CustomStringConvertible {
+    public static let upstreamHeader = "x-uplinkdev-upstream"
+
     public let status: Int
     public let message: String
+    public let upstream: String?
+    public let midAnswer: Bool
 
-    public init(status: Int, message: String) {
+    public init(status: Int, message: String, upstream: String? = nil, midAnswer: Bool = false) {
         self.status = status
         self.message = message
+        self.upstream = upstream.flatMap { $0.isEmpty ? nil : $0 }
+        self.midAnswer = midAnswer
     }
 
-    public var description: String { message }
+    public var provider: String? {
+        upstream.map { label in label.firstIndex(of: "/").map { String(label[..<$0]) } ?? label }
+    }
+
+    public var model: String? {
+        guard let upstream, let slash = upstream.firstIndex(of: "/") else { return nil }
+        let model = String(upstream[upstream.index(after: slash)...])
+        return model.isEmpty ? nil : model
+    }
+
+    public var description: String {
+        guard let provider else { return message }
+        let model = model.map { " for \($0)" } ?? ""
+        let said = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lead = midAnswer
+            ? "The provider \(provider) stopped mid-answer\(model)"
+            : "The provider \(provider) answered \(status)\(model)"
+        return said.isEmpty ? lead + "." : lead + ": " + said
+    }
 }
 
 public struct NativeModelClient: Sendable {
@@ -55,7 +79,7 @@ public struct NativeModelClient: Sendable {
         guard (200 ..< 300).contains(response.status) else {
             let data = try await response.collected(limit: Self.errorBodyLimit)
             let error = AnthropicMessagesCodec.decodeError(status: response.status, body: data)
-            throw NativeModelFailure(status: error.status, message: error.message)
+            throw NativeModelFailure(status: error.status, message: error.message, upstream: response.headers[NativeModelFailure.upstreamHeader])
         }
         var parser = ServerSentEventParser()
         var decoder = AnthropicMessagesCodec.makeStreamDecoder()
@@ -86,7 +110,10 @@ public struct NativeModelClient: Sendable {
         }
         for decoded in decoder.finish() { assembler.add(decoded) }
         if let failure = assembler.failure {
-            throw NativeModelFailure(status: failure.status, message: failure.message)
+            throw NativeModelFailure(
+                status: failure.status, message: failure.message,
+                upstream: response.headers[NativeModelFailure.upstreamHeader], midAnswer: true
+            )
         }
         guard finished else {
             throw NativeModelFailure(status: 0, message: "The gateway closed the reply before the model finished it.")

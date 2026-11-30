@@ -197,10 +197,21 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
             maxTokens = fallbackMaxTokens
             notes.append("Sent max_tokens \(fallbackMaxTokens) because the request and the model set no output limit.")
         }
-        let budget = thinkingBudget(request.reasoning, maxTokens: &maxTokens, cap: definition?.maxOutputTokens, notes: &notes)
+        let mode = AnthropicThinking.tableMode(request.model) ?? .budget
+        let effort = mode == .adaptive ? request.reasoning.flatMap(AnthropicThinking.level(for:)) : nil
+        let budget = mode == .budget
+            ? thinkingBudget(request.reasoning, maxTokens: &maxTokens, cap: definition?.maxOutputTokens, notes: &notes)
+            : nil
+        let thinking: GatewayJSON? = if let budget {
+            .fields(["type": .string("enabled"), "budget_tokens": .integer(budget)])
+        } else if effort != nil {
+            .fields(["type": .string("adaptive")])
+        } else {
+            nil
+        }
         var temperature = request.temperature
         var topP = request.topP
-        if budget != nil {
+        if thinking != nil {
             if let value = temperature, value != 1 {
                 temperature = nil
                 notes.append("Left out temperature \(value) because Anthropic does not accept it with thinking enabled.")
@@ -217,7 +228,8 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
             "messages": .array(messages),
             "tools": tools.isEmpty ? nil : .array(tools),
             "tool_choice": toolChoice,
-            "thinking": budget.map { .fields(["type": .string("enabled"), "budget_tokens": .integer($0)]) },
+            "thinking": thinking,
+            "output_config": effort.map { .fields(["effort": .string($0)]) },
             "temperature": temperature.map(GatewayJSON.decimal),
             "top_p": topP.map(GatewayJSON.decimal),
             "stop_sequences": request.stop.isEmpty ? nil : .array(request.stop.map(GatewayJSON.string)),
@@ -526,6 +538,12 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
 
     static func status(forErrorKind kind: String) -> Int {
         switch kind {
+        case "invalid_request_error": 400
+        case "authentication_error": 401
+        case "billing_error": 402
+        case "permission_error": 403
+        case "not_found_error": 404
+        case "request_too_large": 413
         case "overloaded_error": 529
         case "rate_limit_error": 429
         default: 500
