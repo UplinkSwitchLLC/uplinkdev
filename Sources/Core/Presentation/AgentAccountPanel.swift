@@ -206,7 +206,8 @@ public struct AgentAccountPanel: Sendable, Equatable {
                     forAccountNamed: title,
                     provider: home.provider,
                     folderExists: standing.directoryExists,
-                    chosenBy: owner?.choosers[home.id] ?? []
+                    chosenBy: owner?.choosers[home.id] ?? [],
+                    isLinked: AgentAccountLink.isLinked(home)
                 ),
             isUnfinished: false
         )
@@ -226,6 +227,7 @@ public struct AgentAccountPanel: Sendable, Equatable {
         var sentences: [String] = []
         if let role = role(of: home, owner: owner) { sentences.append(role) }
         if home.isDefault { return (sentences.first, false) }
+        if AgentAccountLink.isLinked(home) { sentences.append(AgentAccountLink.note(for: home)) }
         if !standing.directoryExists {
             sentences.append("This account's folder is no longer on this Mac.")
         }

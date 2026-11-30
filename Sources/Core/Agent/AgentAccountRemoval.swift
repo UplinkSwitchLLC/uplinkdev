@@ -43,8 +43,16 @@ public enum AgentAccountRemoval {
     }
 
     public static func warning(
-        forAccountNamed title: String, provider: AgentKind, folderExists: Bool, chosenBy projects: [String] = []
+        forAccountNamed title: String, provider: AgentKind, folderExists: Bool, chosenBy projects: [String] = [],
+        isLinked: Bool = false
     ) -> Warning {
+        if isLinked {
+            return Warning(
+                title: "Remove \(title)?",
+                message: AgentAccountLink.removalMessage + fallsBack(projects),
+                actionTitle: "Remove account"
+            )
+        }
         let consequence = switch (folderExists, provider == .claudeCode) {
         case (true, true):
             "This deletes the account's folder on this Mac, including the conversation transcripts kept there, and the sign-in this account saved in your keychain, and no other."
@@ -100,6 +108,10 @@ public enum AgentAccountRemoval {
         }
         let running = try await AgentAccountUsage.runningWorkspaces(under: home, store: store)
         guard running.isEmpty else { throw AgentAccountError.inUse(workspaces: running) }
+        if AgentAccountLink.isLinked(home) {
+            try await store.forgetAgentAccount(home.id)
+            return
+        }
         if let directory = directory(of: home, support: support) {
             try requireNothingHolds(directory, processes: processes)
             let unread = try await SpendIndexer(store: store).read(account: home)
@@ -136,6 +148,7 @@ public enum AgentAccountRemoval {
         processes: @Sendable () -> [ProcessVector]? = ProcessVectors.ofOtherProcesses
     ) async throws {
         guard !home.isDefault else { throw AgentAccountError.isDefault(home.id) }
+        guard !AgentAccountLink.isLinked(home) else { throw AgentAccountError.folderLeftAlone(home.directory.path) }
         try deleteFolder(of: home, support: support, processes: processes)
         try await deleteKeychainEntries(of: home, support: support, keychain: keychain)
     }
@@ -145,6 +158,7 @@ public enum AgentAccountRemoval {
     ) -> [AgentAccountKeychain.Entry] {
         guard home.provider == .claudeCode,
               !home.isDefault,
+              !AgentAccountLink.isLinked(home),
               !AgentAccountHome.isDefaultID(home.id),
               directory(of: home, support: support) != nil
         else { return [] }

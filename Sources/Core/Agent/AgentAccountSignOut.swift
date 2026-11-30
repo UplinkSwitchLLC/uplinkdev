@@ -48,6 +48,7 @@ public enum AgentAccountSignOut {
         guard let standing, !standing.home.isDefault, !AgentAccountSignInAgain.isOffered(for: standing) else {
             return "Sign in to it again in Settings, under Agents, \(provider.label)."
         }
+        if AgentAccountLink.isLinked(standing.home) { return AgentAccountLink.recovery }
         return "UplinkDev cannot sign this account in again, because its folder is gone or does not keep its "
             + "login apart. Remove it in Settings, under Agents, \(provider.label)."
     }

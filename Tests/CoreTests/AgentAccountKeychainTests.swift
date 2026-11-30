@@ -190,7 +190,7 @@ struct AgentAccountKeychainTests {
         func message(_ provider: AgentKind, folderExists: Bool = true) throws -> String {
             let home = AgentAccountHome(
                 provider: provider, id: AgentAccountID("client"),
-                directory: URL(filePath: "/tmp/\(provider.rawValue)/client", directoryHint: .isDirectory), isDefault: false
+                directory: URL(filePath: "/tmp/AgentAccounts/\(provider.rawValue)/client", directoryHint: .isDirectory), isDefault: false
             )
             let standing = AgentAccountStanding(
                 home: home, identity: AgentAccountIdentity(), cliReport: .claimsSession, isolationDoubt: nil, directoryExists: folderExists
@@ -275,7 +275,7 @@ struct AgentAccountKeychainTests {
         #expect(AgentAccountRemoval.keychainEntries(of: home, support: support, environment: environment, username: "x").isEmpty)
     }
 
-    @Test func aFolderLeftAloneKeepsItsEntries() async throws {
+    @Test func aLinkedFolderKeepsItsEntries() async throws {
         let store = try makeTestStore("keychain")
         let support = scratchSupport()
         let elsewhere = URL(filePath: TestScratch.unique("not-ours"), directoryHint: .isDirectory)
@@ -283,9 +283,7 @@ struct AgentAccountKeychainTests {
         let home = AgentAccountHome(provider: .claudeCode, id: AgentAccountID("odd"), directory: elsewhere, isDefault: false)
         try await store.add(AgentAccountRow(id: home.id, provider: .claudeCode, directory: elsewhere.path))
 
-        await #expect(throws: AgentAccountError.folderLeftAlone(elsewhere.path)) {
-            try await AgentAccountRemoval.remove(home, support: support, store: store, keychain: recording, processes: { [] })
-        }
+        try await AgentAccountRemoval.remove(home, support: support, store: store, keychain: recording, processes: { [] })
 
         #expect(await deleted.entries.isEmpty)
     }

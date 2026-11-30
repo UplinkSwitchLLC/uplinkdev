@@ -23,7 +23,7 @@ enum AccountFixture {
         AgentAccountHome(
             provider: provider,
             id: AgentAccountID(name),
-            directory: URL(filePath: "/support/\(provider.rawValue)/\(name)", directoryHint: .isDirectory),
+            directory: URL(filePath: "/support/AgentAccounts/\(provider.rawValue)/\(name)", directoryHint: .isDirectory),
             isDefault: false
         )
     }

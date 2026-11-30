@@ -55,7 +55,7 @@ struct AgentAccountRemovalTests {
         #expect(try await store.agentAccounts().isEmpty)
     }
 
-    @Test func aFolderOutsideTheAccountsRootIsForgottenNeverDeletedAndTheOwnerIsTold() async throws {
+    @Test func aLinkedFolderOutsideTheAccountsRootIsForgottenAndNeverDeleted() async throws {
         let store = try makeTestStore("removal")
         let support = scratchSupport()
         let elsewhere = URL(filePath: TestScratch.unique("not-ours"), directoryHint: .isDirectory)
@@ -65,9 +65,7 @@ struct AgentAccountRemovalTests {
         )
         try await store.add(AgentAccountRow(id: home.id, provider: .claudeCode, directory: elsewhere.path))
 
-        await #expect(throws: AgentAccountError.folderLeftAlone(elsewhere.path)) {
-            try await AgentAccountRemoval.remove(home, support: support, store: store, keychain: .untouched, processes: { [] })
-        }
+        try await AgentAccountRemoval.remove(home, support: support, store: store, keychain: .untouched, processes: { [] })
 
         #expect(FileManager.default.fileExists(atPath: elsewhere.path))
         #expect(try await store.agentAccounts().isEmpty)
