@@ -27,21 +27,27 @@ struct AgentsSettingsView: View {
 
     private var executables: [AgentKind: String] { statuses.compactMapValues(\.executablePath) }
 
+    private var readinessSummary: String {
+        AgentChooser.summary(AgentKind.allCases.map {
+            AgentChooserView.readiness(of: $0, in: statuses, isLoading: isLoading)
+        })
+    }
+
     var body: some View {
         Form {
-            ProviderIdleSettingsSection()
             Section {
-                Picker("Agent", selection: $selection) {
-                    ForEach(AgentKind.allCases) { kind in
-                        Text(kind.label)
-                            .tag(kind)
-                            .accessibilityValue(
-                                statuses[kind].map { stateTitle($0.connection) } ?? "Checking"
-                            )
-                    }
+                AgentChooserView(selection: $selection, statuses: statuses, isLoading: isLoading)
+            } header: {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.gutter) {
+                    Text("Choose an agent")
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
+                    Text(readinessSummary)
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
             }
 
             if let saveFailure {
@@ -111,6 +117,8 @@ struct AgentsSettingsView: View {
                     }
                 }
             }
+
+            ProviderIdleSettingsSection()
         }
         .settingsForm()
         .task { await bootstrap() }
@@ -118,6 +126,13 @@ struct AgentsSettingsView: View {
             accountsFlow, app: app, provider: selection, executables: executables,
             onSignInClosed: { Task { await refresh() } }
         )
+        .onAppear {
+            if let requested = AgentSettingsRequest.takePending() { selection = requested }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AgentSettingsRequest.name)) { notification in
+            if let requested = AgentSettingsRequest.kind(in: notification) { selection = requested }
+            _ = AgentSettingsRequest.takePending()
+        }
         .onDisappear { commitPathDraft() }
         .onChange(of: selection) { _, kind in
             commitPathDraft()
@@ -129,7 +144,7 @@ struct AgentsSettingsView: View {
     private func statusSection(_ status: AgentStatus) -> some View {
         Section {
             HStack(spacing: Metrics.gutter) {
-                StateDot(connection: status.connection)
+                AgentReadinessDot(readiness: AgentReadiness(status.connection))
 
                 Text(stateTitle(status.connection))
                     .font(Typo.bodyEmphasis)
@@ -281,11 +296,7 @@ struct AgentsSettingsView: View {
     }
 
     private func stateTitle(_ connection: AgentStatus.Connection) -> String {
-        switch connection {
-        case .connected: "Connected"
-        case .installed: "Installed"
-        case .notInstalled: "Not installed"
-        }
+        AgentReadiness(connection).title
     }
 
     private func runLogin() {
@@ -381,25 +392,6 @@ struct AgentsSettingsView: View {
             self.catalog = catalog
             await read(from: catalog)
             await accounts.askIfDue(after: 0, executables: executables, store: app.store)
-        }
-    }
-}
-
-private struct StateDot: View {
-    let connection: AgentStatus.Connection
-
-    var body: some View {
-        Circle()
-            .fill(tint)
-            .frame(width: Metrics.dot, height: Metrics.dot)
-            .accessibilityHidden(true)
-    }
-
-    private var tint: Color {
-        switch connection {
-        case .connected: Palette.positive
-        case .installed: Palette.warning
-        case .notInstalled: Palette.textTertiary
         }
     }
 }

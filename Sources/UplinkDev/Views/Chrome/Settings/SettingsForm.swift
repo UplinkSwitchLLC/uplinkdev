@@ -23,14 +23,16 @@ struct SettingsLabelColumn: ViewModifier {
 
 struct SettingsColumnMargin: ViewModifier {
     @Environment(\.settingsColumnWidth) private var column
-    @State private var available = 0.0
 
     func body(content: Content) -> some View {
-        content
-            .contentMargins(
-                .horizontal, SettingsColumn.sideMargin(in: available, column: column), for: .scrollContent
-            )
-            .onGeometryChange(for: Double.self) { $0.size.width } action: { available = $0 }
+        GeometryReader { offered in
+            content
+                .contentMargins(
+                    .horizontal,
+                    SettingsColumn.sideMargin(in: offered.size.width, column: column),
+                    for: .scrollContent
+                )
+        }
     }
 }
 

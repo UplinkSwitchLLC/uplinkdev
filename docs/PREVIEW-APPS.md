@@ -193,6 +193,27 @@ carry a sentence long enough to wrap in any column, and a second holding the sam
 options that cannot wrap, which is the control the first is compared against. The names are
 deliberately unreadable; a scenario that made them comfortable would not make anything wrap.
 
+`Tools/scenarios/agent-settings.json` is also what `Tools/settings-layout-probe.sh` launches the
+preview with (`make settings-probe` builds the preview first). Launched with
+`--settings-layout-probe <file>`, the preview opens Settings without activating, draws every window
+at alpha 0, and visits every `SettingsTab`, every agent on the Agents tab and every pane of the
+project settings window, first at the window's minimum size with the sidebar at its widest (a 500
+point detail column) and then at 1440 wide. For each page it records the window's width, the detail
+column, the minimum the split view asks of that column, and the frame of every control and every
+accessibility element under it, and it fails when the window grew, when a page asks for more than
+its column, or when anything is drawn past the column's edge (`SettingsColumn.overflowing` in the
+core decides that). A watchdog thread fails the run when the main thread stops answering for twenty
+seconds, which is how a debug build shows a layout that never settles, and the script reads any
+crash report the preview left. The run refuses to start without `UD_GATEWAY_SECRETS=memory`, which
+the script passes, so the probe never reads or writes the login keychain: with that variable set,
+`GatewaySecrets.keychain()` hands every caller one store held in the process.
+
+It exists because a segmented picker of every agent outgrew the column: the form's side margin was
+read back from the form's own width, so a page wider than the column grew by its overflow on every
+pass (744, 808, 872 points and on, 64 at a time) until AppKit threw "needs another Update
+Constraints pass". The margin is now taken from the width the window offers, through a
+`GeometryReader`, so nothing a page draws can feed back into it.
+
 `Tools/scenarios/toolbar-band.json` seeds `breakwater` with one workspace of one chat, one of three
 chats and one with sixty changed files, the cases to compare the top of the window in. Launched with
 `--toolbar-band-probe <file>`, the preview writes to that file what the toolbar's background views

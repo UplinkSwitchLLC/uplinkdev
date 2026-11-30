@@ -80,6 +80,7 @@ Everything real is a script in `Tools/`; the `Makefile` is the index.
     make dev-db     copy the real database into the dev copy
     make preview    build this worktree's own preview app into .build/preview
     make preview-clean  remove that preview and everything it made
+    make settings-probe  every settings page in the preview, at the narrowest and a wide window
     make release    sign, notarise and staple a zip and a disk image into dist/
     make dmg        wrap the newest built .app in the disk image
 
