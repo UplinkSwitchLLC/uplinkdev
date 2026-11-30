@@ -32,7 +32,7 @@ struct AgentAccountInventoryTests {
         let present = row("present", at: try makeDirectory("present"))
         let probe = AskedLog()
 
-        let standings = await AgentAccountInventory.standings(rows: [present], defaults: [], report: probe.report)
+        let standings = await AgentAccountInventory.standings(rows: [present], support: URL(filePath: "/nowhere"), defaults: [], report: probe.report)
 
         #expect(standings.map(\.directoryExists) == [true])
         #expect(standings.map(\.cliReport) == [.claimsSession])
@@ -44,7 +44,7 @@ struct AgentAccountInventoryTests {
         let gone = row("gone", at: missing)
         let probe = AskedLog()
 
-        let standings = await AgentAccountInventory.standings(rows: [gone], defaults: [], report: probe.report)
+        let standings = await AgentAccountInventory.standings(rows: [gone], support: URL(filePath: "/nowhere"), defaults: [], report: probe.report)
 
         #expect(standings.map(\.directoryExists) == [false])
         #expect(standings.map(\.cliReport) == [.unanswered])
@@ -58,7 +58,7 @@ struct AgentAccountInventoryTests {
         let probe = AskedLog()
 
         let standings = await AgentAccountInventory.standings(
-            rows: [row("file", at: file)], defaults: [], report: probe.report
+            rows: [row("file", at: file)], support: URL(filePath: "/nowhere"), defaults: [], report: probe.report
         )
 
         #expect(standings.map(\.directoryExists) == [false])
@@ -69,7 +69,7 @@ struct AgentAccountInventoryTests {
         let present = row("present", at: try makeDirectory("present"))
         let gone = row("gone", at: TestScratch.unique("missing"))
 
-        let standings = await AgentAccountInventory.standingsWithoutAsking(rows: [present, gone], defaults: [])
+        let standings = await AgentAccountInventory.standingsWithoutAsking(rows: [present, gone], support: URL(filePath: "/nowhere"), defaults: [])
 
         #expect(standings.map(\.cliReport) == [.unanswered, .unanswered])
         #expect(standings.map(\.directoryExists) == [true, false])
@@ -81,7 +81,7 @@ struct AgentAccountInventoryTests {
             .write(to: URL(filePath: directory).appending(path: ".claude.json"))
 
         let standings = await AgentAccountInventory.standingsWithoutAsking(
-            rows: [row("work", at: directory)], defaults: []
+            rows: [row("work", at: directory)], support: URL(filePath: "/nowhere"), defaults: []
         )
 
         #expect(standings.first?.identity.email == "work@client.com")
@@ -96,7 +96,7 @@ struct AgentAccountInventoryTests {
             directory: URL(filePath: codexHome, directoryHint: .isDirectory), isDefault: true
         )
 
-        let standings = await AgentAccountInventory.standingsWithoutAsking(rows: [], defaults: [home])
+        let standings = await AgentAccountInventory.standingsWithoutAsking(rows: [], support: URL(filePath: "/nowhere"), defaults: [home])
 
         #expect(standings.first?.isolationIsGuaranteed == false)
     }
@@ -104,7 +104,7 @@ struct AgentAccountInventoryTests {
     @Test func aRoundThatWasCancelledIsNotAnAnswer() async throws {
         let present = row("present", at: try makeDirectory("present"))
         let round = Task {
-            await AgentAccountInventory.standingsUnlessCancelled(rows: [present], defaults: []) { _ in
+            await AgentAccountInventory.standingsUnlessCancelled(rows: [present], support: URL(filePath: "/nowhere"), defaults: []) { _ in
                 try? await Task.sleep(for: .seconds(30))
                 return .unanswered
             }
@@ -119,7 +119,7 @@ struct AgentAccountInventoryTests {
         let probe = AskedLog()
 
         let standings = await AgentAccountInventory.standingsUnlessCancelled(
-            rows: [present], defaults: [], report: probe.report
+            rows: [present], support: URL(filePath: "/nowhere"), defaults: [], report: probe.report
         )
 
         #expect(standings?.map(\.cliReport) == [.claimsSession])

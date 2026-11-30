@@ -15,7 +15,7 @@ struct AgentAccountRowGateTests {
         try AgentAccountCreation.prepareDirectory(of: made.home)
         try await store.add(AgentAccountRow(id: made.id, provider: .claudeCode, directory: made.directory.path, label: "Client"))
         let standings = await AgentAccountInventory.standingsWithoutAsking(
-            rows: try await store.agentAccounts(), defaults: []
+            rows: try await store.agentAccounts(), support: AgentAccountHomes.support(ofDatabase: store.path), defaults: []
         )
         let row = try #require(
             AgentAccountPanel.make(provider: .claudeCode, standings: standings, codexStorageMode: .file).rows.first

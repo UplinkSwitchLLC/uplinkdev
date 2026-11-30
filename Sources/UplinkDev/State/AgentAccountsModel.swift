@@ -51,7 +51,9 @@ final class AgentAccountsModel {
         do {
             let rows = try await store.agentAccounts()
             let defaults = SpendAccounts.defaultHomes()
-            let plain = await AgentAccountInventory.standingsWithoutAsking(rows: rows, defaults: defaults)
+            let plain = await AgentAccountInventory.standingsWithoutAsking(
+                rows: rows, support: Self.support(of: store), defaults: defaults
+            )
             await adopt(plain.map { $0.reporting(answers) }, rows: rows, defaults: defaults, store: store)
         } catch {
             failure = "Could not read the accounts: \(error.readableMessage)"
@@ -69,7 +71,7 @@ final class AgentAccountsModel {
         let defaults = SpendAccounts.defaultHomes()
         let liveness = AgentAccountLiveness.using(executables: executables)
         guard let rows = try? await store.agentAccounts(),
-              let asked = await AgentAccountInventory.standingsUnlessCancelled(rows: rows, defaults: defaults, report: {
+              let asked = await AgentAccountInventory.standingsUnlessCancelled(rows: rows, support: Self.support(of: store), defaults: defaults, report: {
                   await liveness.report(for: $0)
               })
         else {
@@ -182,6 +184,6 @@ final class AgentAccountsModel {
     }
 
     private static func support(of store: Store) -> URL {
-        URL(filePath: store.path).deletingLastPathComponent()
+        AgentAccountHomes.support(ofDatabase: store.path)
     }
 }

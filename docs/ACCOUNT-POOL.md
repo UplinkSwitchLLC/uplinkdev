@@ -41,8 +41,12 @@ instead would make two holders of one refresh token, and the first to refresh wo
 out. Because the path string is the key, the setup file's path has to be the one the other app uses;
 `--workspace-summary` says "signed in (keychain)" when the item for that exact path is there.
 
-A linked account is any non-default account whose folder is not inside an `AgentAccounts` folder
-(`AgentAccountLink.isLinked`). For it, UplinkDev:
+A linked account is any non-default account whose folder, with links resolved, is not inside this
+build's own accounts folder, `AgentAccounts` beside its database (`AgentAccountLink.isLinked(_:support:)`,
+the same containment test removal uses). A folder of another app that happens to have a component
+named `AgentAccounts` is still linked. The decision is taken once, where the accounts are read
+(`AgentAccountRoster.standings(support:)`), and carried on `AgentAccountStanding.isLinked` and
+`AgentAccountPanel.Row.isLinked`, which the Settings row's Linked chip reads. For it, UplinkDev:
 
 - **removes by forgetting.** Remove in Settings forgets the row, frees the project and profile choices
   and the chats recorded on it, as for any account, and leaves the folder, its transcripts and its

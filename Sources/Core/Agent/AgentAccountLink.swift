@@ -1,11 +1,9 @@
 import Foundation
 
 public enum AgentAccountLink {
-    public static let ownedFolderName = "AgentAccounts"
-
-    public static func isLinked(_ home: AgentAccountHome) -> Bool {
+    public static func isLinked(_ home: AgentAccountHome, support: URL) -> Bool {
         guard !home.isDefault, !AgentAccountHome.isDefaultID(home.id) else { return false }
-        return !home.directory.standardizedFileURL.pathComponents.contains(ownedFolderName)
+        return !TranscriptHome.isInside(home.directory, of: AgentAccountHomes.root(support: support))
     }
 
     public static let removalMessage =

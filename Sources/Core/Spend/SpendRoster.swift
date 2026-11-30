@@ -21,7 +21,7 @@ public struct SpendRoster: Sendable, Equatable {
         defaults: [AgentAccountHome] = SpendAccounts.defaultHomes()
     ) async throws -> SpendRoster {
         SpendRoster(standings: await AgentAccountInventory.standingsWithoutAsking(
-            rows: try await store.agentAccounts(), defaults: defaults
+            rows: try await store.agentAccounts(), support: AgentAccountHomes.support(ofDatabase: store.path), defaults: defaults
         ))
     }
 

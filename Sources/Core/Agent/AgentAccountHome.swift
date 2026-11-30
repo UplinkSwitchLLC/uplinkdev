@@ -84,6 +84,10 @@ public struct AgentAccountHome: Sendable, Hashable {
 }
 
 public enum AgentAccountHomes {
+    public static func support(ofDatabase path: String) -> URL {
+        URL(filePath: path).deletingLastPathComponent()
+    }
+
     public static func root(support: URL) -> URL {
         support.appending(path: "AgentAccounts", directoryHint: .isDirectory)
     }

@@ -36,22 +36,49 @@ struct AgentAccountLinkTests {
     private func standing(_ home: AgentAccountHome) -> AgentAccountStanding {
         AgentAccountStanding(
             home: home, identity: AgentAccountIdentity(email: "hello@example.com"), cliReport: .claimsNoSession,
-            isolationDoubt: nil, directoryExists: true
+            isolationDoubt: nil, directoryExists: true, isLinked: true
         )
     }
 
-    @Test func aFolderOutsideAnyAccountsFolderIsLinkedAndOneInsideIsOwned() {
+    @Test func onlyAFolderInsideThisBuildsAccountsRootIsOwned() {
         let support = URL(filePath: "/support", directoryHint: .isDirectory)
         let owned = AgentAccountCreation.plan(provider: .claudeCode, label: "work", existing: [], support: support).home
-        let linked = AgentAccountHome(
-            provider: .claudeCode, id: AgentAccountID("hello-1"),
-            directory: URL(filePath: "/Users/me/Library/Application Support/orca/claude-profiles/x/home"), isDefault: false
-        )
+        func home(_ path: String) -> AgentAccountHome {
+            AgentAccountHome(provider: .claudeCode, id: AgentAccountID("hello-1"), directory: URL(filePath: path), isDefault: false)
+        }
         let mine = AgentAccountHome.defaultHome(for: .claudeCode, home: URL(filePath: "/Users/me"))
 
-        #expect(!AgentAccountLink.isLinked(owned))
-        #expect(AgentAccountLink.isLinked(linked))
-        #expect(mine.map(AgentAccountLink.isLinked) == false)
+        #expect(!AgentAccountLink.isLinked(owned, support: support))
+        #expect(AgentAccountLink.isLinked(home("/Users/me/Library/Application Support/orca/claude-profiles/x/home"), support: support))
+        #expect(AgentAccountLink.isLinked(home("/x/AgentAccounts/y/home"), support: support))
+        #expect(AgentAccountLink.isLinked(home("/other/AgentAccounts/claudeCode/hello-1"), support: support))
+        #expect(AgentAccountLink.isLinked(owned, support: URL(filePath: "/another-build")))
+        #expect(mine.map { AgentAccountLink.isLinked($0, support: support) } == false)
+    }
+
+    @Test func standingsCarryTheDecisionFromTheRealRoot() async throws {
+        let store = try makeTestStore("link-standing")
+        let support = AgentAccountHomes.support(ofDatabase: store.path)
+        let home = try await linked(in: store)
+        let decoy = URL(filePath: TestScratch.unique("decoy"), directoryHint: .isDirectory)
+            .appending(path: "AgentAccounts/claudeCode/decoy-1", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: decoy, withIntermediateDirectories: true)
+        try await store.add(AgentAccountRow(id: AgentAccountID("decoy-1"), provider: .claudeCode, directory: decoy.path, label: "decoy"))
+        let made = AgentAccountCreation.plan(provider: .claudeCode, label: "own", existing: [], support: support)
+        try AgentAccountCreation.prepareDirectory(of: made.home)
+        try await store.add(AgentAccountRow(id: made.id, provider: .claudeCode, directory: made.directory.path, label: "own"))
+
+        let standings = await AgentAccountInventory.standingsWithoutAsking(
+            rows: try await store.agentAccounts(), support: support, defaults: []
+        )
+        let linkedness = Dictionary(uniqueKeysWithValues: standings.map { ($0.home.label, $0.isLinked) })
+        #expect(linkedness == ["hello": true, "decoy": true, "own": false])
+        #expect(home.label == "hello")
+
+        let panel = AgentAccountPanel.make(provider: .claudeCode, standings: standings, codexStorageMode: .file)
+        let rows = Dictionary(uniqueKeysWithValues: panel.rows.map { ($0.home.label, $0) })
+        #expect(rows["decoy"]?.isLinked == true && rows["decoy"]?.offersSignInAgain == false)
+        #expect(rows["own"]?.isLinked == false)
     }
 
     @Test func removingALinkedAccountForgetsItAndLeavesTheFolderAndTheKeychainAlone() async throws {
@@ -104,6 +131,7 @@ struct AgentAccountLinkTests {
         #expect(row.removal?.message.contains("deletes") == false)
         #expect(!row.offersSignInAgain)
         #expect(row.note?.contains("another app") == true)
+        #expect(row.isLinked)
         #expect(AgentAccountSignOut.recovery(provider: .claudeCode, standing: standing(home)) == AgentAccountLink.recovery)
     }
 }

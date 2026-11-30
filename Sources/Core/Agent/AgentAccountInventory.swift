@@ -3,11 +3,13 @@ import Foundation
 public enum AgentAccountInventory {
     public static func standings(
         rows: [AgentAccountRow],
+        support: URL,
         defaults: [AgentAccountHome] = SpendAccounts.defaultHomes(),
         report: @escaping @Sendable (AgentAccountHome) async -> AgentAccountLiveness.CliReport
     ) async -> [AgentAccountStanding] {
         await AgentAccountRoster.standings(
             rows: rows,
+            support: support,
             defaults: defaults,
             read: read,
             codexStorageMode: codexStorageMode(among: defaults),
@@ -18,18 +20,20 @@ public enum AgentAccountInventory {
 
     public static func standingsUnlessCancelled(
         rows: [AgentAccountRow],
+        support: URL,
         defaults: [AgentAccountHome] = SpendAccounts.defaultHomes(),
         report: @escaping @Sendable (AgentAccountHome) async -> AgentAccountLiveness.CliReport
     ) async -> [AgentAccountStanding]? {
-        let asked = await standings(rows: rows, defaults: defaults, report: report)
+        let asked = await standings(rows: rows, support: support, defaults: defaults, report: report)
         return Task.isCancelled ? nil : asked
     }
 
     public static func standingsWithoutAsking(
         rows: [AgentAccountRow],
+        support: URL,
         defaults: [AgentAccountHome] = SpendAccounts.defaultHomes()
     ) async -> [AgentAccountStanding] {
-        await standings(rows: rows, defaults: defaults, report: { _ in .unanswered })
+        await standings(rows: rows, support: support, defaults: defaults, report: { _ in .unanswered })
     }
 
     public static func concluding(

@@ -7,7 +7,7 @@ public enum AgentAccountUsage {
         defaults: [AgentAccountHome] = SpendAccounts.defaultHomes()
     ) async throws -> [String] {
         let standings = await AgentAccountInventory.standingsWithoutAsking(
-            rows: try await store.agentAccounts(), defaults: defaults
+            rows: try await store.agentAccounts(), support: AgentAccountHomes.support(ofDatabase: store.path), defaults: defaults
         )
         let book = try await store.agentAccountChoices()
         var names: Set<String> = []

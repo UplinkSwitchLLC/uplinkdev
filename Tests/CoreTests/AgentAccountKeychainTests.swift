@@ -126,7 +126,7 @@ struct AgentAccountKeychainTests {
         let store = try makeTestStore("keychain")
         let support = scratchSupport()
         let home = try await created("Client", in: store, support: support)
-        let standings = await AgentAccountInventory.standingsWithoutAsking(rows: try await store.agentAccounts(), defaults: [])
+        let standings = await AgentAccountInventory.standingsWithoutAsking(rows: try await store.agentAccounts(), support: AgentAccountHomes.support(ofDatabase: store.path), defaults: [])
         let row = try #require(
             AgentAccountPanel.make(provider: .claudeCode, standings: standings, codexStorageMode: .file).rows.first
         )

@@ -82,7 +82,7 @@ public enum AgentAccountResolver {
         if let workspaceID { workspace = try await store.workspace(id: workspaceID) }
         let project = repoID ?? workspace?.repoID
         let every = await AgentAccountInventory.standingsWithoutAsking(
-            rows: try await store.agentAccounts(),
+            rows: try await store.agentAccounts(), support: AgentAccountHomes.support(ofDatabase: store.path),
             defaults: defaults
         )
         let book = try await store.agentAccountChoices()

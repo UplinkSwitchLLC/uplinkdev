@@ -108,7 +108,7 @@ public enum AgentAccountRemoval {
         }
         let running = try await AgentAccountUsage.runningWorkspaces(under: home, store: store)
         guard running.isEmpty else { throw AgentAccountError.inUse(workspaces: running) }
-        if AgentAccountLink.isLinked(home) {
+        if AgentAccountLink.isLinked(home, support: support) {
             try await store.forgetAgentAccount(home.id)
             return
         }
@@ -148,7 +148,7 @@ public enum AgentAccountRemoval {
         processes: @Sendable () -> [ProcessVector]? = ProcessVectors.ofOtherProcesses
     ) async throws {
         guard !home.isDefault else { throw AgentAccountError.isDefault(home.id) }
-        guard !AgentAccountLink.isLinked(home) else { throw AgentAccountError.folderLeftAlone(home.directory.path) }
+        guard !AgentAccountLink.isLinked(home, support: support) else { throw AgentAccountError.folderLeftAlone(home.directory.path) }
         try deleteFolder(of: home, support: support, processes: processes)
         try await deleteKeychainEntries(of: home, support: support, keychain: keychain)
     }
@@ -158,7 +158,7 @@ public enum AgentAccountRemoval {
     ) -> [AgentAccountKeychain.Entry] {
         guard home.provider == .claudeCode,
               !home.isDefault,
-              !AgentAccountLink.isLinked(home),
+              !AgentAccountLink.isLinked(home, support: support),
               !AgentAccountHome.isDefaultID(home.id),
               directory(of: home, support: support) != nil
         else { return [] }

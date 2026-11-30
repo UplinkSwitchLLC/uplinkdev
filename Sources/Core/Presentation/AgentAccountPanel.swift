@@ -21,6 +21,8 @@ public struct AgentAccountPanel: Sendable, Equatable {
         public let warns: Bool
         public let removal: AgentAccountRemoval.Warning?
         public let isUnfinished: Bool
+        public let isLinked: Bool
+        public let isProfileDefault: Bool
 
         public var isDefault: Bool { home.isDefault }
         public var signInAgainHome: AgentAccountHome? { offersSignInAgain ? home : nil }
@@ -170,7 +172,9 @@ public struct AgentAccountPanel: Sendable, Equatable {
             offersSignInAgain: false,
             warns: true,
             removal: AgentAccountRemoval.warningForUnfinishedSignIn(named: title, provider: home.provider),
-            isUnfinished: true
+            isUnfinished: true,
+            isLinked: false,
+            isProfileDefault: false
         )
     }
 
@@ -207,9 +211,11 @@ public struct AgentAccountPanel: Sendable, Equatable {
                     provider: home.provider,
                     folderExists: standing.directoryExists,
                     chosenBy: owner?.choosers[home.id] ?? [],
-                    isLinked: AgentAccountLink.isLinked(home)
+                    isLinked: standing.isLinked
                 ),
-            isUnfinished: false
+            isUnfinished: false,
+            isLinked: standing.isLinked,
+            isProfileDefault: isProfileDefault(home, owner: owner)
         )
     }
 
@@ -227,7 +233,7 @@ public struct AgentAccountPanel: Sendable, Equatable {
         var sentences: [String] = []
         if let role = role(of: home, owner: owner) { sentences.append(role) }
         if home.isDefault { return (sentences.first, false) }
-        if AgentAccountLink.isLinked(home) { sentences.append(AgentAccountLink.note(for: home)) }
+        if standing.isLinked { sentences.append(AgentAccountLink.note(for: home)) }
         if !standing.directoryExists {
             sentences.append("This account's folder is no longer on this Mac.")
         }
@@ -236,6 +242,11 @@ public struct AgentAccountPanel: Sendable, Equatable {
         }
         let warns = !standing.directoryExists || standing.isolationDoubt != nil
         return (sentences.isEmpty ? nil : sentences.joined(separator: " "), warns)
+    }
+
+    static func isProfileDefault(_ home: AgentAccountHome, owner: Owner?) -> Bool {
+        guard let owner else { return home.isDefault }
+        return owner.defaultAccount == home.id || (owner.defaultAccount == nil && home.isDefault)
     }
 
     private static func role(of home: AgentAccountHome, owner: Owner?) -> String? {

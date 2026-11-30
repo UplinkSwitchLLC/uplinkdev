@@ -8,7 +8,7 @@ public enum AgentAccountSignInAgain {
         userHome: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> Bool {
         !standing.home.isDefault
-            && !AgentAccountLink.isLinked(standing.home)
+            && !standing.isLinked
             && !standing.home.isTheCliOwnDirectory(under: userHome)
             && standing.directoryExists
             && standing.isolationIsGuaranteed

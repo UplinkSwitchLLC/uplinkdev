@@ -38,7 +38,7 @@ struct AgentAccountRosterTests {
 
     @Test func theRosterIsTheDefaultDirectoryPlusTheOnesTheAppMade() async {
         let standings = await AgentAccountRoster.standings(
-            rows: [workRow], defaults: [defaultClaude], read: readsNothing,
+            rows: [workRow], support: URL(filePath: "/nowhere"), defaults: [defaultClaude], read: readsNothing,
             codexStorageMode: .file, exists: allExist, report: claimsNothing
         )
         #expect(standings.map(\.home.id) == [defaultClaude.id, workRow.id])
@@ -46,7 +46,7 @@ struct AgentAccountRosterTests {
 
     @Test func aRowBecomesAHomeThatIsNotTheDefault() async {
         let standings = await AgentAccountRoster.standings(
-            rows: [workRow], defaults: [], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
+            rows: [workRow], support: URL(filePath: "/nowhere"), defaults: [], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
         )
         #expect(standings[0].home.directory.path == workRow.directory)
         #expect(standings[0].home.provider == .claudeCode)
@@ -57,7 +57,7 @@ struct AgentAccountRosterTests {
     @Test func twoAccountsReportingTheSameEmailStayTwoStandings() async {
         let same = claudeIdentity(email: "a@b.c")
         let standings = await AgentAccountRoster.standings(
-            rows: [workRow], defaults: [defaultClaude], read: { _ in (same, nil) },
+            rows: [workRow], support: URL(filePath: "/nowhere"), defaults: [defaultClaude], read: { _ in (same, nil) },
             codexStorageMode: .file, exists: allExist, report: claimsNothing
         )
         #expect(standings.count == 2)
@@ -68,7 +68,7 @@ struct AgentAccountRosterTests {
     @Test func eachStandingIsReadFromItsOwnHome() async {
         let work = workRow
         let standings = await AgentAccountRoster.standings(
-            rows: [work], defaults: [defaultClaude],
+            rows: [work], support: URL(filePath: "/nowhere"), defaults: [defaultClaude],
             read: { home in
                 (self.claudeIdentity(email: home.isDefault ? "me@home" : "me@work"), nil)
             },
@@ -84,7 +84,7 @@ struct AgentAccountRosterTests {
             defaultCodex.id: .unanswered,
         ]
         let standings = await AgentAccountRoster.standings(
-            rows: [workRow], defaults: [defaultClaude, defaultCodex], read: readsNothing,
+            rows: [workRow], support: URL(filePath: "/nowhere"), defaults: [defaultClaude, defaultCodex], read: readsNothing,
             codexStorageMode: .file, exists: allExist, report: { reports[$0.id] ?? .unanswered }
         )
         #expect(standings.map(\.cliReport) == [.claimsSession, .unanswered, .claimsNoSession])
@@ -95,7 +95,7 @@ struct AgentAccountRosterTests {
             AgentAccountRow(id: AgentAccountID("r\($0)"), provider: .claudeCode, directory: "/support/r\($0)")
         }
         let standings = await AgentAccountRoster.standings(
-            rows: rows, defaults: [defaultClaude], read: readsNothing, codexStorageMode: .file, exists: allExist,
+            rows: rows, support: URL(filePath: "/nowhere"), defaults: [defaultClaude], read: readsNothing, codexStorageMode: .file, exists: allExist,
             report: { home in
                 let delay = home.id.rawValue == "r0" ? 80 : 1
                 try? await Task.sleep(for: .milliseconds(delay))
@@ -111,7 +111,7 @@ struct AgentAccountRosterTests {
         let gone = AgentAccountRow(id: AgentAccountID("gone"), provider: provider, directory: "/support/gone")
         let asked = AskedHomes()
         let standings = await AgentAccountRoster.standings(
-            rows: [gone], defaults: [], read: readsNothing, codexStorageMode: .file,
+            rows: [gone], support: URL(filePath: "/nowhere"), defaults: [], read: readsNothing, codexStorageMode: .file,
             exists: { _ in false },
             report: { home in
                 await asked.record(home.id)
@@ -127,7 +127,7 @@ struct AgentAccountRosterTests {
         let gone = AgentAccountRow(id: AgentAccountID("gone"), provider: .claudeCode, directory: "/support/gone")
         let asked = AskedHomes()
         let standings = await AgentAccountRoster.standings(
-            rows: [gone, workRow], defaults: [defaultClaude], read: readsNothing, codexStorageMode: .file,
+            rows: [gone, workRow], support: URL(filePath: "/nowhere"), defaults: [defaultClaude], read: readsNothing, codexStorageMode: .file,
             exists: { $0.id != gone.id },
             report: { home in
                 await asked.record(home.id)
@@ -144,7 +144,7 @@ struct AgentAccountRosterTests {
             id: defaultClaude.id, provider: .claudeCode, directory: "/support/impostor", label: "Impostor"
         )
         let standings = await AgentAccountRoster.standings(
-            rows: [collision, workRow], defaults: [defaultClaude], read: readsNothing,
+            rows: [collision, workRow], support: URL(filePath: "/nowhere"), defaults: [defaultClaude], read: readsNothing,
             codexStorageMode: .file, exists: allExist, report: claimsNothing
         )
         #expect(standings.map(\.home.id) == [defaultClaude.id, workRow.id])
@@ -153,7 +153,7 @@ struct AgentAccountRosterTests {
 
     @Test func codexIsolationIsNotGuaranteedWhenTheStorageModeIsNotFile() async {
         let standings = await AgentAccountRoster.standings(
-            rows: [], defaults: [defaultCodex], read: readsNothing, codexStorageMode: .keyring, exists: allExist, report: claimsNothing
+            rows: [], support: URL(filePath: "/nowhere"), defaults: [defaultCodex], read: readsNothing, codexStorageMode: .keyring, exists: allExist, report: claimsNothing
         )
         #expect(standings[0].isolationIsGuaranteed == false)
         #expect(standings[0].isolationDoubt?.isEmpty == false)
@@ -161,7 +161,7 @@ struct AgentAccountRosterTests {
 
     @Test func codexIsolationIsGuaranteedInFileMode() async {
         let standings = await AgentAccountRoster.standings(
-            rows: [], defaults: [defaultCodex], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
+            rows: [], support: URL(filePath: "/nowhere"), defaults: [defaultCodex], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
         )
         #expect(standings[0].isolationIsGuaranteed == true)
         #expect(standings[0].isolationDoubt == nil)
@@ -169,7 +169,7 @@ struct AgentAccountRosterTests {
 
     @Test func claudeIsolationDoesNotDependOnTheCodexStorageMode() async {
         let standings = await AgentAccountRoster.standings(
-            rows: [], defaults: [defaultClaude], read: readsNothing, codexStorageMode: .keyring, exists: allExist, report: claimsNothing
+            rows: [], support: URL(filePath: "/nowhere"), defaults: [defaultClaude], read: readsNothing, codexStorageMode: .keyring, exists: allExist, report: claimsNothing
         )
         #expect(standings[0].isolationIsGuaranteed == true)
         #expect(standings[0].isolationDoubt == nil)
@@ -177,7 +177,7 @@ struct AgentAccountRosterTests {
 
     @Test func grokIsolationIsGuaranteedBecauseGrokHomeWasMeasured() async {
         let standings = await AgentAccountRoster.standings(
-            rows: [], defaults: [defaultGrok], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
+            rows: [], support: URL(filePath: "/nowhere"), defaults: [defaultGrok], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
         )
         #expect(standings[0].isolationIsGuaranteed == true)
         #expect(standings[0].isolationDoubt == nil)
@@ -185,7 +185,7 @@ struct AgentAccountRosterTests {
 
     @Test func aRowWhoseDirectoryIsGoneIsStillListedWithAnEmptyIdentity() async {
         let standings = await AgentAccountRoster.standings(
-            rows: [workRow], defaults: [], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
+            rows: [workRow], support: URL(filePath: "/nowhere"), defaults: [], read: readsNothing, codexStorageMode: .file, exists: allExist, report: claimsNothing
         )
         #expect(standings.count == 1)
         #expect(standings[0].identity == AgentAccountIdentity())

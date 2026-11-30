@@ -6,6 +6,7 @@ public struct AgentAccountStanding: Sendable, Hashable {
     public let cliReport: AgentAccountLiveness.CliReport
     public let isolationDoubt: String?
     public let directoryExists: Bool
+    public let isLinked: Bool
 
     public var isolationIsGuaranteed: Bool { isolationDoubt == nil }
 
@@ -15,7 +16,8 @@ public struct AgentAccountStanding: Sendable, Hashable {
             identity: identity,
             cliReport: answers[home.id] ?? cliReport,
             isolationDoubt: isolationDoubt,
-            directoryExists: directoryExists
+            directoryExists: directoryExists,
+            isLinked: isLinked
         )
     }
 
@@ -24,13 +26,15 @@ public struct AgentAccountStanding: Sendable, Hashable {
         identity: AgentAccountIdentity,
         cliReport: AgentAccountLiveness.CliReport,
         isolationDoubt: String?,
-        directoryExists: Bool = true
+        directoryExists: Bool = true,
+        isLinked: Bool = false
     ) {
         self.home = home
         self.identity = identity
         self.cliReport = cliReport
         self.isolationDoubt = isolationDoubt
         self.directoryExists = directoryExists
+        self.isLinked = isLinked
     }
 }
 
@@ -42,6 +46,7 @@ public enum AgentAccountRoster {
 
     public static func standings(
         rows: [AgentAccountRow],
+        support: URL,
         defaults: [AgentAccountHome],
         read: (AgentAccountHome) -> (identity: Data?, credential: Data?),
         codexStorageMode: CodexAuthStorageMode,
@@ -61,7 +66,8 @@ public enum AgentAccountRoster {
                 identity: identities[index],
                 cliReport: reports[index],
                 isolationDoubt: isolationDoubt(for: homes[index].provider, codexStorageMode: codexStorageMode),
-                directoryExists: present[index]
+                directoryExists: present[index],
+                isLinked: AgentAccountLink.isLinked(homes[index], support: support)
             )
         }
     }

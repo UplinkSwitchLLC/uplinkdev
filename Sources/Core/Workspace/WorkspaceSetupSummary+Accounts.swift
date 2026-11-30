@@ -11,7 +11,7 @@ extension WorkspaceSetupSummary {
         }
         for row in rows {
             let home = AgentAccountHome(row)
-            let kind = AgentAccountLink.isLinked(home) ? "linked" : "owned"
+            let kind = AgentAccountLink.isLinked(home, support: AgentAccountHomes.support(ofDatabase: store.path)) ? "linked" : "owned"
             let profile = profiles.first { $0.id == owners.owner(of: home) }?.name ?? "Unified"
             lines.append("  " + line(label: row.label, home: home, kind: kind + ", " + profile, environment: environment))
         }

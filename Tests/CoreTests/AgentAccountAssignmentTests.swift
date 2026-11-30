@@ -98,7 +98,7 @@ struct AgentAccountAssignmentTests {
         try await AgentAccountAssignment.choose(ChosenAgentAccount(defaultClaude), forRepo: repo.id, in: store)
 
         let standings = await AgentAccountInventory.standingsWithoutAsking(
-            rows: try await store.agentAccounts(), defaults: [defaultClaude]
+            rows: try await store.agentAccounts(), support: AgentAccountHomes.support(ofDatabase: store.path), defaults: [defaultClaude]
         )
 
         #expect(standings.map(\.home.id) == [defaultClaude.id])
