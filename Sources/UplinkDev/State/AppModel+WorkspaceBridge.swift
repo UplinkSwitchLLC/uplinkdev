@@ -294,8 +294,10 @@ extension AppModel {
 
         if agent == .claudeCode {
             let offered = GatewayModel.shared.service?.agentModels() ?? []
-            let listed = ComposerModelCatalog.shared.options(for: .claudeCode)
-                .map { AgentModel(id: $0.id, displayName: $0.label) } + offered
+            let listed = AgentModelSource.merged(
+                ComposerModelCatalog.shared.options(for: .claudeCode).map { AgentModel(id: $0.id, displayName: $0.label) },
+                offering: offered
+            )
             if let model = order.model {
                 guard case .listed = WorkspaceModelCheck.check(requested: model, on: agent, listed: listed) else {
                     throw BridgeWorkspaceModelFailure.invalid(

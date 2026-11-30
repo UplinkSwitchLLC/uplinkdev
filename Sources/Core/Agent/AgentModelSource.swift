@@ -36,8 +36,7 @@ public struct AgentModelSource: Sendable {
             models: {
                 let offered = extra()
                 do {
-                    let listed = try await own()
-                    return listed + offered.filter { model in !listed.contains { $0.id == model.id } }
+                    return AgentModelSource.merged(try await own(), offering: offered)
                 } catch {
                     guard !offered.isEmpty else { throw error }
                     return offered
@@ -46,6 +45,11 @@ public struct AgentModelSource: Sendable {
             invalidate: invalidate,
             isInstalled: isInstalled
         )
+    }
+
+    public static func merged(_ listed: [AgentModel], offering offered: [AgentModel]) -> [AgentModel] {
+        var seen = Set<String>()
+        return (listed + offered).filter { seen.insert($0.id).inserted }
     }
 
     public static func live(
