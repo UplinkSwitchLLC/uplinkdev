@@ -29,16 +29,25 @@ public struct GatewaySecrets: Sendable {
         service(forBundleIdentifier: Bundle.main.bundleIdentifier)
     }
 
+    public enum Lookup: Equatable, Sendable {
+        case found(String)
+        case missing
+        case failed(String)
+    }
+
     public var read: @Sendable (_ reference: String) -> String?
+    public var lookup: @Sendable (_ reference: String) -> Lookup
     public var write: @Sendable (_ reference: String, _ secret: String) throws -> Void
     public var delete: @Sendable (_ reference: String) throws -> Void
 
     public init(
         read: @escaping @Sendable (String) -> String?,
+        lookup: (@Sendable (String) -> Lookup)? = nil,
         write: @escaping @Sendable (String, String) throws -> Void,
         delete: @escaping @Sendable (String) throws -> Void
     ) {
         self.read = read
+        self.lookup = lookup ?? { reference in read(reference).map(Lookup.found) ?? .missing }
         self.write = write
         self.delete = delete
     }
@@ -67,14 +76,10 @@ public struct GatewaySecrets: Sendable {
         if isIsolated(environment) { return isolated }
         return GatewaySecrets(
             read: { reference in
-                var found: AnyObject?
-                let status = SecItemCopyMatching(query(service, reference).merging([
-                    kSecReturnData as String: true,
-                    kSecMatchLimit as String: kSecMatchLimitOne,
-                ]) { _, new in new } as CFDictionary, &found)
-                guard status == errSecSuccess, let data = found as? Data else { return nil }
-                return String(data: data, encoding: .utf8)
+                guard case .found(let value) = lookUp(service, reference) else { return nil }
+                return value
             },
+            lookup: { reference in lookUp(service, reference) },
             write: { reference, secret in
                 let data = Data(secret.utf8)
                 let update = SecItemUpdate(
@@ -96,6 +101,25 @@ public struct GatewaySecrets: Sendable {
                 }
             }
         )
+    }
+
+    private static func lookUp(_ service: String, _ reference: String) -> Lookup {
+        var found: AnyObject?
+        let status = SecItemCopyMatching(query(service, reference).merging([
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]) { _, new in new } as CFDictionary, &found)
+        switch status {
+        case errSecSuccess:
+            guard let data = found as? Data, let value = String(data: data, encoding: .utf8) else {
+                return .failed("the item is not text")
+            }
+            return .found(value)
+        case errSecItemNotFound:
+            return .missing
+        default:
+            return .failed(GatewaySecretError.keychain(status).readableMessage)
+        }
     }
 
     private static func query(_ service: String, _ reference: String) -> [String: Any] {

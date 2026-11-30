@@ -3,6 +3,7 @@ import Foundation
 public enum GatewayModelDiscoveryError: Error, Equatable, Sendable {
     case badAddress
     case refused(status: Int, message: String)
+    case unreachable(String)
     case unreadable
 
     public var readableMessage: String {
@@ -11,6 +12,8 @@ public enum GatewayModelDiscoveryError: Error, Equatable, Sendable {
             "The base URL is not an address the gateway can call."
         case .refused(let status, let message):
             "The provider answered \(status): \(message)"
+        case .unreachable(let reason):
+            "The provider could not be reached: \(reason)"
         case .unreadable:
             "The provider answered, but not with a list of models."
         }
@@ -30,13 +33,21 @@ public enum GatewayModelDiscovery {
         guard let url = provider.modelsURL else { throw GatewayModelDiscoveryError.badAddress }
         var headers = provider.requestHeaders(apiKey: apiKey)
         headers["accept"] = "application/json"
-        let response = try await upstream.send(GatewayUpstreamRequest(url: url, method: "GET", headers: headers, timeout: 30))
-        let raw = try await response.collected(limit: 8 * 1024 * 1024)
-        guard (200 ..< 300).contains(response.status) else {
-            let failure = GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw)
-            let held = [apiKey].compactMap(\.self) + provider.headers.map(\.value)
+        let held = [apiKey].compactMap(\.self) + provider.headers.map(\.value)
+        let status: Int
+        let raw: Data
+        do {
+            let response = try await upstream.send(GatewayUpstreamRequest(url: url, method: "GET", headers: headers, timeout: 30))
+            status = response.status
+            raw = try await response.collected(limit: 8 * 1024 * 1024)
+        } catch {
+            throw GatewayModelDiscoveryError.unreachable(GatewaySecretRedaction.redact(error.readableMessage, secrets: held))
+        }
+        guard (200 ..< 300).contains(status) else {
+            let cleaned = Data(GatewaySecretRedaction.redact(String(decoding: raw, as: UTF8.self), secrets: held).utf8)
+            let failure = GatewayCodecs.upstream(provider.wire).decodeError(status: status, body: cleaned)
             throw GatewayModelDiscoveryError.refused(
-                status: response.status, message: GatewaySecretRedaction.redact(failure.message, secrets: held)
+                status: status, message: GatewaySecretRedaction.redact(failure.message, secrets: held)
             )
         }
         guard let body = GatewayJSON.parse(raw), let models = GatewayModelCatalogue.models(in: body, wire: provider.wire) else {

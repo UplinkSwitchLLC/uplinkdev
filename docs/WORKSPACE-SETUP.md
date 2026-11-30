@@ -222,8 +222,8 @@ share one reference. `keyFile` is an absolute path (or `~`) to a file holding th
 It is opened a single time with `O_NOFOLLOW`, and everything is checked on that open descriptor
 (`fstat`) before reading from it, so the file cannot be swapped between the check and the read: it
 must be a regular file and not a symbolic link, owned by the user running the command, with no
-group or other permission bits, at most 64 KB, and not inside a git checkout (judged from its
-folder with links resolved). Access control lists are not inspected: a file whose mode is 600 but
+group or other permission bits, at most 64 KB, and not inside a git checkout (judged from the
+opened file's own real path, `fcntl(F_GETPATH)`, so a folder link into a checkout does not hide it). Access control lists are not inspected: a file whose mode is 600 but
 which an ACL opens to others is accepted. Only the last path component is protected against a
 link; a linked folder above it is followed. Its trimmed contents are stored through
 `GatewaySecrets` under the reference (`key`'s, the provider's existing one, or
@@ -232,19 +232,33 @@ it and later launches of the same signed app read it without asking. The report 
 stored (<reference>)" or "Key of <id> unchanged (<reference>)", and never the value. Delete the
 key file afterwards if nothing else reads it.
 
-**Order.** A new key is stored before the configuration is written. A key the file makes obsolete
-(the last provider using its reference is removed) is deleted only after the configuration has been
-saved. If saving fails, every key this run stored is put back as it was (removed again, or its
-previous value restored) and the error stops the run. A key that cannot be deleted after a
-successful save is reported as refused and left in place.
+**Order.** Every reference the file writes is read first, with a read that tells a missing item
+from one the Keychain refused to read (`GatewaySecrets.lookup`); if any read fails, the whole
+`gateway` block is refused before anything is written: "nothing in it was written, because the
+keychain could not be read for <reference>". The key writes, the model reads and the save of the
+configuration then run as one step: if any of them fails, every key this run touched is put back
+from that snapshot (its previous value written again, or removed when there was none) and the run
+stops with "The gateway was not written: <cause>. Every key it stored was put back.", or, when a
+key could not be put back, "...The keychain could not be put back for <references>, so check those
+references in Keychain Access." Obsolete keys are deleted only after the save succeeded, and one
+that cannot be deleted is reported as refused and left in place.
+
+**Only a provider's own key is ever deleted.** Removing a provider deletes its key only when the
+reference is the provider's default one, `provider.<id>`, which the gateway made, and no remaining
+provider uses it. A key under any reference written as `keychain:<reference>` is borrowed (the same
+service holds MCP credentials and custom agents' values) and is never deleted, and `owner.token`
+never is.
 
 **Models.** After writing, the command reads each listed provider's models the way Settings does on
 Save (`GatewayModelDiscovery`, a `GET` of the provider's models list with its key) and stores the
-names, reporting "Models of <id> read: <n>" or "Models of <id> not read: <reason>". The reason is the
-provider's own error text with the key, any secret-named header value, and anything shaped like a
-`Bearer` token, an `sk-` key or an `api_key=` value replaced by `[redacted]`
-(`GatewaySecretRedaction`), since a provider can echo what it was sent. Settings reads models
-through the same `GatewayModelDiscovery.fetch`, so its error line is redacted the same way. What is learned
+names, reporting "Models of <id> read: <n>" or "Models of <id> not read: <reason>". The reason never
+carries the provider's text, since a provider can echo what it was sent: it is "the provider
+answered <status>", "the provider could not be reached", "the base URL is not an address the gateway
+can call" or "the provider answered, but not with a list of models". Settings shows the provider's
+own message, and `GatewayModelDiscovery.fetch` redacts it for both: every known credential (the key
+and every header value, however short) and anything shaped like a `Bearer` token, an `sk-` key or an
+`api_key=` value become `[redacted]` in the raw body before it is decoded or cut to length, and a
+thrown transport or stream error goes through the same redaction (`GatewaySecretRedaction`). What is learned
 of each model beyond its name (context, prices, capabilities) is read when the app next starts.
 
 Per provider, and the rest applied: "its keyFile is a relative path; write it from / or ~", "its

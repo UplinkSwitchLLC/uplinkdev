@@ -1,6 +1,10 @@
 import Foundation
 
 public enum WorkspaceSetupGateway {
+    static func ownsKey(_ reference: String, of provider: GatewayProviderID) -> Bool {
+        reference == GatewaySecrets.reference(for: provider) && reference != GatewayTokens.ownerReference
+    }
+
     struct Plan {
         var configuration: GatewayConfiguration
         var keys: [(provider: GatewayProviderID, reference: String, value: String)] = []
@@ -46,7 +50,8 @@ public enum WorkspaceSetupGateway {
                 continue
             }
             plan.configuration.providers.removeAll { $0.id == id }
-            if let reference = gone.apiKeyRef, !plan.configuration.providers.contains(where: { $0.apiKeyRef == reference }) {
+            if let reference = gone.apiKeyRef, ownsKey(reference, of: id),
+               !plan.configuration.providers.contains(where: { $0.apiKeyRef == reference }) {
                 plan.dropKeys.append(reference)
             }
             plan.lines.append("Provider \(id.rawValue) removed")
@@ -111,42 +116,59 @@ public enum WorkspaceSetupGateway {
             ))
             return
         }
+        var snapshot: [String: String?] = [:]
+        for key in plan.keys where snapshot[key.reference] == nil {
+            switch environment.secrets.lookup(key.reference) {
+            case .found(let value): snapshot[key.reference] = .some(value)
+            case .missing: snapshot[key.reference] = .some(nil)
+            case .failed(let why):
+                report.refused.append(.init(
+                    path: "gateway",
+                    reason: "nothing in it was written, because the keychain could not be read for \(key.reference): \(why)"
+                ))
+                return
+            }
+        }
         report.refused += plan.refused
         report.gateway += plan.lines
-        var stored = [(reference: String, previous: String?)]()
-        for key in plan.keys {
-            let previous = environment.secrets.read(key.reference)
-            if previous == key.value {
-                report.gatewayRemarks.append("Key of \(key.provider.rawValue) unchanged (\(key.reference))")
-            } else {
-                try environment.secrets.write(key.reference, key.value)
-                stored.append((key.reference, previous))
-                report.gateway.append("Key of \(key.provider.rawValue) stored (\(key.reference))")
-            }
-        }
-        var configuration = plan.configuration
-        let named = Set((wanted.providers ?? []).map(\.providerID))
-        for provider in configuration.providers where named.contains(provider.id) {
-            switch await discover(provider, in: &configuration, environment: environment) {
-            case .read(let line)?: report.gateway.append(line)
-            case .unread(let line)?: report.gatewayRemarks.append(line)
-            case nil: break
-            }
-        }
-        for provider in configuration.providers where named.contains(provider.id) {
-            if let remark = remark(on: provider, environment: environment) { report.gatewayRemarks.append(remark) }
-        }
+        var touched: [String] = []
         do {
-            if configuration != original { try await environment.saveGateway(configuration, store) }
-        } catch {
-            for key in stored.reversed() {
-                if let previous = key.previous {
-                    try? environment.secrets.write(key.reference, previous)
+            for key in plan.keys {
+                if touched.contains(key.reference) || snapshot[key.reference] != .some(key.value) {
+                    if !touched.contains(key.reference) { touched.append(key.reference) }
+                    try environment.secrets.write(key.reference, key.value)
+                    report.gateway.append("Key of \(key.provider.rawValue) stored (\(key.reference))")
                 } else {
-                    try? environment.secrets.delete(key.reference)
+                    report.gatewayRemarks.append("Key of \(key.provider.rawValue) unchanged (\(key.reference))")
                 }
             }
-            throw error
+            var configuration = plan.configuration
+            let named = Set((wanted.providers ?? []).map(\.providerID))
+            for provider in configuration.providers where named.contains(provider.id) {
+                switch await discover(provider, in: &configuration, environment: environment) {
+                case .read(let line)?: report.gateway.append(line)
+                case .unread(let line)?: report.gatewayRemarks.append(line)
+                case nil: break
+                }
+            }
+            for provider in configuration.providers where named.contains(provider.id) {
+                if let remark = remark(on: provider, environment: environment) { report.gatewayRemarks.append(remark) }
+            }
+            if configuration != original { try await environment.saveGateway(configuration, store) }
+        } catch {
+            var left: [String] = []
+            for reference in touched.reversed() {
+                do {
+                    if case .some(.some(let previous)) = snapshot[reference] {
+                        try environment.secrets.write(reference, previous)
+                    } else {
+                        try environment.secrets.delete(reference)
+                    }
+                } catch {
+                    left.append(reference)
+                }
+            }
+            throw WorkspaceSetupGatewayFailure(cause: error.readableMessage, notRestored: left.reversed())
         }
         for reference in plan.dropKeys {
             do {
@@ -187,9 +209,29 @@ public enum WorkspaceSetupGateway {
             configuration.providers[index].discovered = names
             return .read("Models of \(provider.id.rawValue) read: \(names.count)")
         } catch let refusal as GatewayModelDiscoveryError {
-            return .unread("Models of \(provider.id.rawValue) not read: " + GatewaySecretRedaction.redact(refusal.readableMessage, keeping: key))
+            return .unread("Models of \(provider.id.rawValue) not read: " + summary(of: refusal))
         } catch {
-            return .unread("Models of \(provider.id.rawValue) not read: " + GatewaySecretRedaction.redact(error.readableMessage, keeping: key))
+            return .unread("Models of \(provider.id.rawValue) not read: the provider could not be reached")
         }
+    }
+
+    static func summary(of refusal: GatewayModelDiscoveryError) -> String {
+        switch refusal {
+        case .badAddress: "the base URL is not an address the gateway can call"
+        case .refused(let status, _): "the provider answered \(status)"
+        case .unreachable: "the provider could not be reached"
+        case .unreadable: "the provider answered, but not with a list of models"
+        }
+    }
+}
+
+public struct WorkspaceSetupGatewayFailure: Error, Equatable, LocalizedError {
+    public let cause: String
+    public let notRestored: [String]
+
+    public var errorDescription: String? {
+        guard !notRestored.isEmpty else { return "The gateway was not written: \(cause). Every key it stored was put back." }
+        return "The gateway was not written: \(cause). The keychain could not be put back for "
+            + ProseList.joined(notRestored) + ", so check those references in Keychain Access."
     }
 }

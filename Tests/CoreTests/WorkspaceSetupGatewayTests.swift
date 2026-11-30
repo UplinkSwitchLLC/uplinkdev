@@ -157,8 +157,8 @@ struct WorkspaceSetupGatewayTests {
     @Test("a provider an alias still routes to is not removed, unless the file replaces that alias")
     func removal() async throws {
         let manager = try manager("gateway-remove")
-        let secrets = GatewaySecrets.inMemory(["old": "x", "shared": "y"])
-        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "old")
+        let secrets = GatewaySecrets.inMemory(["provider.old": "x", "shared": "y"])
+        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "provider.old")
         let new = GatewayProvider(id: GatewayProviderID("new"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:2/v1", apiKeyRef: "shared")
         let alias = GatewayModelAlias(alias: "fast", primary: GatewayRouteTarget(provider: old.id, model: "m"))
         try await GatewayConfiguration(providers: [old, new], aliases: [alias]).save(to: manager.store)
@@ -175,9 +175,9 @@ struct WorkspaceSetupGatewayTests {
             manager: manager, environment: environment(secrets)
         )
         #expect(gone.refused.isEmpty)
-        #expect(gone.gateway == ["Alias fast written", "Provider old removed", "Key old removed with its last provider"])
+        #expect(gone.gateway == ["Alias fast written", "Provider old removed", "Key provider.old removed with its last provider"])
         #expect(await GatewayConfiguration.load(from: manager.store).providers == [new])
-        #expect(secrets.read("old") == nil && secrets.read("shared") == "y")
+        #expect(secrets.read("provider.old") == nil && secrets.read("shared") == "y")
     }
 
     @Test("a configuration problem refuses the whole gateway block and writes no key")
@@ -295,9 +295,9 @@ struct WorkspaceSetupGatewayTests {
     func saveFailureRollsKeysBack() async throws {
         struct Refused: Error {}
         let manager = try manager("gateway-rollback")
-        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "old")
+        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "provider.old")
         try await GatewayConfiguration(providers: [old]).save(to: manager.store)
-        let secrets = GatewaySecrets.inMemory(["old": "kept-old-value", "shared": "earlier-value"])
+        let secrets = GatewaySecrets.inMemory(["provider.old": "kept-old-value", "shared": "earlier-value"])
         var refusing = environment(secrets)
         refusing.saveGateway = { _, _ in throw Refused() }
         let setup = WorkspaceSetup(profiles: [], gateway: .init(
@@ -308,13 +308,13 @@ struct WorkspaceSetupGatewayTests {
             removeProviders: ["old"]
         ))
 
-        await #expect(throws: Refused.self) {
+        await #expect(throws: WorkspaceSetupGatewayFailure.self) {
             try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: refusing)
         }
 
         #expect(secrets.read("provider.fresh") == nil)
         #expect(secrets.read("shared") == "earlier-value")
-        #expect(secrets.read("old") == "kept-old-value")
+        #expect(secrets.read("provider.old") == "kept-old-value")
         #expect(await GatewayConfiguration.load(from: manager.store).providers == [old])
     }
 
@@ -322,9 +322,9 @@ struct WorkspaceSetupGatewayTests {
     func deleteFailureAfterSave() async throws {
         struct Locked: Error {}
         let manager = try manager("gateway-delete-fails")
-        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "old")
+        let old = GatewayProvider(id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "provider.old")
         try await GatewayConfiguration(providers: [old]).save(to: manager.store)
-        let held = GatewaySecrets.inMemory(["old": "kept-old-value"])
+        let held = GatewaySecrets.inMemory(["provider.old": "kept-old-value"])
         let secrets = GatewaySecrets(read: held.read, write: held.write, delete: { _ in throw Locked() })
 
         let report = try await WorkspaceSetupApplier.apply(
@@ -332,9 +332,9 @@ struct WorkspaceSetupGatewayTests {
         )
 
         #expect(await GatewayConfiguration.load(from: manager.store).providers.isEmpty)
-        #expect(report.refused.map(\.path) == ["old"])
+        #expect(report.refused.map(\.path) == ["provider.old"])
         #expect(report.refused.first?.reason.hasPrefix("the provider was removed, but its key could not be deleted") == true)
-        #expect(held.read("old") == "kept-old-value")
+        #expect(held.read("provider.old") == "kept-old-value")
     }
 
     @Test("a provider that echoes the key in its error never puts the key in a report line or remark")
@@ -358,7 +358,7 @@ struct WorkspaceSetupGatewayTests {
         let text = (report.lines + report.gatewayRemarks + report.refused.map(\.reason)).joined(separator: "\n")
         #expect(!text.contains(secret))
         #expect(!text.contains("0123456789abcdef"))
-        #expect(report.gatewayRemarks.contains { $0.hasPrefix("Models of echo not read: The provider answered 401: bad key [redacted]") })
+        #expect(report.gatewayRemarks.contains("Models of echo not read: the provider answered 401"))
     }
 
     @Test("the discovery error Settings shows is redacted at its source")
@@ -380,6 +380,178 @@ struct WorkspaceSetupGatewayTests {
         let out = GatewaySecretRedaction.redact(text, secrets: ["mysecretvalue"])
         #expect(!out.contains("abc.def") && !out.contains("ZZZZ") && !out.contains("xyz123456") && !out.contains("qqqqqqqq"))
         #expect(!out.contains("mysecretvalue"))
+    }
+
+    @Test("a key file reached through a folder link into a checkout is refused, judged on the opened file's real path")
+    func keyFileThroughALinkIntoACheckout() throws {
+        let checkout = TestScratch.unique("checkout")
+        try FileManager.default.createDirectory(atPath: checkout + "/.git", withIntermediateDirectories: true)
+        _ = try keyFile(dummy, in: checkout + "/secrets")
+        let outside = TestScratch.unique("outside")
+        try FileManager.default.createDirectory(atPath: outside, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: outside + "/via", withDestinationPath: checkout + "/secrets")
+
+        guard case .failure(.insideCheckout(let root)) = WorkspaceSetupKeyFile.read(at: outside + "/via/token") else {
+            Issue.record("a key file inside a checkout was read")
+            return
+        }
+        #expect(root.hasSuffix((checkout as NSString).lastPathComponent))
+    }
+
+    private struct Broken: Error {}
+
+    private func failing(
+        _ held: GatewaySecrets, firstWriteFails: String? = nil, deleteFails: Bool = false, lookupFails: String? = nil
+    ) -> GatewaySecrets {
+        let failed = Box(false)
+        return GatewaySecrets(
+            read: held.read,
+            lookup: { reference in reference == lookupFails ? .failed("refused") : held.lookup(reference) },
+            write: { reference, value in
+                if reference == firstWriteFails, !failed.value {
+                    failed.value = true
+                    throw Broken()
+                }
+                try held.write(reference, value)
+            },
+            delete: { reference in
+                if deleteFails { throw Broken() }
+                try held.delete(reference)
+            }
+        )
+    }
+
+    private func twoKeys() throws -> WorkspaceSetup {
+        WorkspaceSetup(profiles: [], gateway: .init(providers: [
+            .init(id: "one", wire: .openAIChat, baseURL: "http://127.0.0.1:2/v1", keyFile: try keyFile("first-new-value")),
+            .init(id: "two", wire: .openAIChat, baseURL: "http://127.0.0.1:3/v1", key: "keychain:shared", keyFile: try keyFile("second-new-value")),
+        ]))
+    }
+
+    @Test("a second key write that fails puts the first back, and nothing is saved")
+    func secondWriteFails() async throws {
+        let manager = try manager("gateway-second-write")
+        let held = GatewaySecrets.inMemory(["shared": "earlier-value"])
+
+        await #expect(throws: WorkspaceSetupGatewayFailure.self) {
+            try await WorkspaceSetupApplier.apply(try twoKeys(), manager: manager, environment: environment(failing(held, firstWriteFails: "shared")))
+        }
+
+        #expect(held.read("provider.one") == nil)
+        #expect(held.read("shared") == "earlier-value")
+        #expect(await GatewayConfiguration.load(from: manager.store).providers.isEmpty)
+    }
+
+    @Test("a rollback that cannot finish names the references it could not put back")
+    func rollbackFails() async throws {
+        let manager = try manager("gateway-rollback-fails")
+        let held = GatewaySecrets.inMemory()
+        var env = environment(failing(held, deleteFails: true))
+        env.saveGateway = { _, _ in throw Broken() }
+
+        do {
+            _ = try await WorkspaceSetupApplier.apply(try twoKeys(), manager: manager, environment: env)
+            Issue.record("the save refuses")
+        } catch let failure as WorkspaceSetupGatewayFailure {
+            #expect(failure.notRestored == ["provider.one", "shared"])
+            #expect(failure.localizedDescription.contains("provider.one and shared"))
+            #expect(!failure.localizedDescription.contains("new-value"))
+        }
+    }
+
+    @Test("a keychain read that fails refuses the gateway before any key is written")
+    func snapshotReadFails() async throws {
+        let manager = try manager("gateway-snapshot")
+        let held = GatewaySecrets.inMemory(["shared": "earlier-value"])
+
+        let report = try await WorkspaceSetupApplier.apply(
+            try twoKeys(), manager: manager, environment: environment(failing(held, lookupFails: "shared"))
+        )
+
+        #expect(report.refused.map(\.path) == ["gateway"])
+        #expect(report.refused.first?.reason.contains("could not be read for shared") == true)
+        #expect(report.gateway.isEmpty)
+        #expect(held.read("provider.one") == nil && held.read("shared") == "earlier-value")
+        #expect(await GatewayConfiguration.load(from: manager.store).providers.isEmpty)
+    }
+
+    @Test("removing a provider never deletes a key under a reference it borrowed, nor the owner token")
+    func borrowedKeysStay() async throws {
+        let manager = try manager("gateway-borrowed")
+        let held = GatewaySecrets.inMemory(["mcp.tracker": "mcp-value", GatewayTokens.ownerReference: "owner-value"])
+        let borrowing = GatewayProvider(
+            id: GatewayProviderID("borrow"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "mcp.tracker"
+        )
+        let owner = GatewayProvider(
+            id: GatewayProviderID("owner"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:2/v1",
+            apiKeyRef: GatewayTokens.ownerReference
+        )
+        try await GatewayConfiguration(providers: [borrowing, owner]).save(to: manager.store)
+
+        let report = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(profiles: [], gateway: .init(removeProviders: ["borrow", "owner"])),
+            manager: manager, environment: environment(held)
+        )
+
+        #expect(report.gateway == ["Provider borrow removed", "Provider owner removed"])
+        #expect(held.read("mcp.tracker") == "mcp-value")
+        #expect(held.read(GatewayTokens.ownerReference) == "owner-value")
+        #expect(!WorkspaceSetupGateway.ownsKey(GatewayTokens.ownerReference, of: GatewayProviderID("owner")))
+        #expect(WorkspaceSetupGateway.ownsKey("provider.x", of: GatewayProviderID("x")))
+    }
+
+    private func refusal(body: String, key: String, throwing: Bool = false) async -> String? {
+        let provider = GatewayProvider(id: GatewayProviderID("p"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:5/v1")
+        do {
+            _ = try await GatewayModelDiscovery.fetch(provider, apiKey: key, upstream: CannedUpstream(body: body, throwing: throwing))
+            return nil
+        } catch let refusal as GatewayModelDiscoveryError {
+            return refusal.readableMessage
+        } catch {
+            return "unexpected \(error)"
+        }
+    }
+
+    @Test("Settings' discovery error carries no key: a short one, one cut by the length limit, or one in a thrown stream error")
+    func discoveryEdges() async throws {
+        let short = "k9Z"
+        let shortText = await refusal(body: "denied for k9Z here", key: short)
+        #expect(shortText?.contains(short) == false)
+
+        let long = "opaque-key-that-crosses-the-limit"
+        let crossing = String(repeating: "x", count: 1_990) + long + " tail"
+        let crossingText = try #require(await refusal(body: crossing, key: long))
+        #expect(!crossingText.contains("opaque-key"))
+        #expect(!crossingText.contains(String(long.prefix(10))))
+
+        let streamed = "stream-secret-value"
+        let streamText = try #require(await refusal(body: "the stream broke after stream-secret-value", key: streamed, throwing: true))
+        #expect(streamText.hasPrefix("The provider could not be reached"))
+        #expect(!streamText.contains(streamed))
+    }
+}
+
+private struct CannedUpstream: GatewayUpstream {
+    struct StreamBroke: Error, LocalizedError {
+        let text: String
+        var errorDescription: String? { text }
+    }
+
+    let body: String
+    let throwing: Bool
+
+    func send(_ request: GatewayUpstreamRequest) async throws -> GatewayUpstreamResponse {
+        let data = Data(body.utf8)
+        let throwing = throwing
+        let text = body
+        return GatewayUpstreamResponse(status: 401, headers: GatewayHTTPHeaders(), body: AsyncThrowingStream { continuation in
+            if throwing {
+                continuation.finish(throwing: StreamBroke(text: text))
+            } else {
+                continuation.yield(data)
+                continuation.finish()
+            }
+        })
     }
 }
 

@@ -2,7 +2,6 @@ import Foundation
 
 public enum GatewaySecretRedaction {
     public static let mark = "[redacted]"
-    static let shortest = 6
 
     public static func redact(_ text: String, keeping secrets: String?...) -> String {
         redact(text, secrets: secrets.compactMap(\.self))
@@ -11,7 +10,7 @@ public enum GatewaySecretRedaction {
     public static func redact(_ text: String, secrets: [String]) -> String {
         var out = text
         for secret in secrets.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
-            .filter({ $0.count >= shortest }).sorted(by: { $0.count > $1.count }) {
+            .filter({ !$0.isEmpty }).sorted(by: { $0.count > $1.count }) {
             out = out.replacingOccurrences(of: secret, with: mark)
         }
         for pattern in patterns {

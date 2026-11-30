@@ -44,7 +44,8 @@ public enum WorkspaceSetupKeyFile {
         guard info.st_uid == getuid() else { return .failure(.notOwned) }
         guard info.st_mode & 0o077 == 0 else { return .failure(.readableByOthers) }
         guard info.st_size <= sizeLimit else { return .failure(.tooLarge) }
-        if let root = checkout(containing: URL(filePath: path)) { return .failure(.insideCheckout(root)) }
+        guard let opened = realPath(of: descriptor) else { return .failure(.unreadable("its real path could not be read")) }
+        if let root = checkout(containing: URL(filePath: opened)) { return .failure(.insideCheckout(root)) }
         let data: Data
         do {
             data = try FileHandle(fileDescriptor: descriptor, closeOnDealloc: false).read(upToCount: sizeLimit + 1) ?? Data()
@@ -64,8 +65,18 @@ public enum WorkspaceSetupKeyFile {
         }
     }
 
+    static func realPath(of descriptor: Int32) -> String? {
+        var buffer = [UInt8](repeating: 0, count: Int(MAXPATHLEN))
+        let status = buffer.withUnsafeMutableBytes { bytes -> Int32 in
+            guard let base = bytes.baseAddress else { return -1 }
+            return fcntl(descriptor, F_GETPATH, base)
+        }
+        guard status != -1 else { return nil }
+        return String(decoding: buffer.prefix { $0 != 0 }, as: UTF8.self)
+    }
+
     static func checkout(containing file: URL) -> String? {
-        var folder = file.deletingLastPathComponent().resolvingSymlinksInPath()
+        var folder = file.deletingLastPathComponent()
         while folder.path != "/" && !folder.path.isEmpty {
             if FileManager.default.fileExists(atPath: folder.appending(path: ".git").path) { return folder.path }
             folder = folder.deletingLastPathComponent()
