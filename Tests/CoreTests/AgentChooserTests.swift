@@ -129,4 +129,9 @@ struct AgentChooserTests {
         #expect(AgentSetupFacts.usableProviders(in: configuration, keyed: [GatewayProviderID("anthropic"), GatewayProviderID("openrouter")]) == 2)
         #expect(AgentSetupFacts.usableProviders(in: GatewayConfiguration(), keyed: []) == 0)
     }
+
+    @Test func eachTileSaysItsPlaceInTheGroup() {
+        #expect(AgentChooser.spokenValue(caption: "Connected", index: 1, count: 10) == "Connected, 2 of 10")
+        #expect(AgentChooser.groupLabel == "Agent")
+    }
 }

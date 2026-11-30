@@ -58,6 +58,11 @@ public enum AgentChooser {
     public static let spacing = 8.0
     public static let needsProvider = "Needs a provider"
     public static let noneDefined = "None defined"
+    public static let groupLabel = "Agent"
+
+    public static func spokenValue(caption: String, index: Int, count: Int) -> String {
+        "\(caption), \(index + 1) of \(count)"
+    }
 
     public static func state(
         of kind: AgentKind, status: AgentStatus?, isLoading: Bool, facts: AgentSetupFacts

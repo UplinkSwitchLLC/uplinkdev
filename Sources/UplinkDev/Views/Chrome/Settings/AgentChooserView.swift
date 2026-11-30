@@ -18,9 +18,10 @@ struct AgentChooserView: View {
             alignment: .leading,
             spacing: AgentChooser.spacing
         ) {
-            ForEach(kinds) { kind in
+            ForEach(Array(kinds.enumerated()), id: \.element) { index, kind in
                 AgentChooserTile(
                     kind: kind,
+                    position: (index, kinds.count),
                     state: states[kind] ?? AgentTileState(readiness: .checking, caption: AgentReadiness.checking.title),
                     isSelected: kind == selection,
                     showsFocus: isFocused && kind == selection
@@ -53,7 +54,8 @@ struct AgentChooserView: View {
             return .handled
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Agent")
+        .accessibilityLabel(AgentChooser.groupLabel)
+        .accessibilityValue(selection.label)
         .accessibilityIdentifier("agent-chooser")
     }
 
@@ -68,6 +70,7 @@ struct AgentChooserView: View {
 
 private struct AgentChooserTile: View {
     let kind: AgentKind
+    let position: (index: Int, count: Int)
     let state: AgentTileState
     let isSelected: Bool
     let showsFocus: Bool
@@ -112,8 +115,9 @@ private struct AgentChooserTile: View {
         .animation(Motion.hover, value: isHovering)
         .help("\(kind.label): \(state.caption)")
         .accessibilityLabel(kind.label)
-        .accessibilityValue(state.caption)
+        .accessibilityValue(AgentChooser.spokenValue(caption: state.caption, index: position.index, count: position.count))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilitySortPriority(Double(position.count - position.index))
         .accessibilityIdentifier("agent-chooser-\(kind.rawValue)")
     }
 
