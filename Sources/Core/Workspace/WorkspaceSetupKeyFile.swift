@@ -32,8 +32,26 @@ public enum WorkspaceSetupKeyFile {
         }
     }
 
+    public struct Identity: Hashable, Sendable {
+        public let device: UInt64
+        public let inode: UInt64
+    }
+
+    public struct Contents: Equatable, Sendable {
+        public let value: String
+        public let identity: Identity
+    }
+
+    public static func expanded(_ raw: String) -> String {
+        (raw as NSString).expandingTildeInPath
+    }
+
     public static func read(at raw: String) -> Result<String, Refusal> {
-        let path = (raw as NSString).expandingTildeInPath
+        contents(at: raw).map(\.value)
+    }
+
+    public static func contents(at raw: String) -> Result<Contents, Refusal> {
+        let path = expanded(raw)
         guard path.hasPrefix("/") else { return .failure(.relative) }
         let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
         guard descriptor >= 0 else { return .failure(refusal(opening: errno)) }
@@ -54,7 +72,10 @@ public enum WorkspaceSetupKeyFile {
         }
         guard data.count <= sizeLimit else { return .failure(.tooLarge) }
         let value = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        return value.isEmpty ? .failure(.empty) : .success(value)
+        guard !value.isEmpty else { return .failure(.empty) }
+        return .success(Contents(
+            value: value, identity: Identity(device: UInt64(UInt32(bitPattern: info.st_dev)), inode: UInt64(info.st_ino))
+        ))
     }
 
     static func refusal(opening code: Int32) -> Refusal {

@@ -226,4 +226,21 @@ struct AgentAccountLinkTests {
         #expect(!FileManager.default.fileExists(atPath: home.directory.path))
         #expect(await calls.entries.count == 2)
     }
+
+    @Test func aRedirectedProviderFolderRefusesToCreateASignIn() throws {
+        let support = URL(filePath: TestScratch.unique("support"), directoryHint: .isDirectory)
+        let foreign = URL(filePath: TestScratch.unique("foreign"), directoryHint: .isDirectory)
+        let root = AgentAccountHomes.root(support: support)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: foreign, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: root.appending(path: "claudeCode"), withDestinationURL: foreign)
+        let redirected = URL(filePath: TranscriptHome.settled(support), directoryHint: .isDirectory)
+            .appending(path: AgentAccountHomes.rootName, directoryHint: .isDirectory)
+            .appending(path: "claudeCode", directoryHint: .isDirectory)
+
+        #expect(throws: AgentAccountError.accountsFolderRedirected(redirected.path)) {
+            try AgentAccountCreation.reserve(provider: .claudeCode, label: "new", existing: [], support: support)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: foreign.path).isEmpty)
+    }
 }

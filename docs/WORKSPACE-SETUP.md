@@ -234,15 +234,19 @@ key file afterwards if nothing else reads it.
 
 **One write per reference.** Providers that name the same reference share one key: the key file is
 read once and the reference is written once, reported as "Key of a, b and c stored (<reference>)"
-or "...unchanged (<reference>)". Two different key files for one reference refuse the whole
-`gateway` block: "The gateway providers a and b give different keys for the reference <reference>."
+or "...unchanged (<reference>)". A key file is one file by its identity, the device and inode of the
+opened descriptor, so `~/x`, its absolute path, a path through a linked folder and a hard link are
+all the same file. Two different files for one reference refuse the whole `gateway` block, even when
+they hold the same key: "The gateway providers a and b name different key files for the reference
+<reference>."
 
 **Order.** Every reference the file writes is read first, with a read that tells a missing item
 from one the Keychain refused to read (`GatewaySecrets.lookup`); if any read fails, the whole
 `gateway` block is refused before anything is written: "nothing in it was written, because the
 keychain could not be read for <reference>". The key writes and the save of the configuration then
 run as one step: if a write or the save fails, every key this run wrote is put back from that
-snapshot (its previous value written again, or the item this run created removed) and the run stops
+snapshot (its previous value written again, or the item this run created removed; a write that
+failed created nothing, so nothing is removed for it) and the run stops
 with "The gateway was not written: <cause>. Every key it stored was put back.", or, when a key could
 not be put back, "...The keychain could not be put back for <references>, so check those references
 in Keychain Access."
@@ -251,7 +255,8 @@ in Keychain Access."
 replacing one leaves every Keychain item where it is, whoever made it: the same service holds MCP
 credentials, custom agents' values and `owner.token`, and a reference written as
 `keychain:provider.<id>` looks exactly like one the gateway made. Each reference no provider uses
-any more is reported once: "The key under <reference> is left in the keychain". Delete it in
+any more is reported once, without reading the Keychain, so a reference whose item cannot be read is
+reported too: "The key under <reference> is left in the keychain". Delete it in
 Keychain Access if nothing else uses it.
 
 **Models.** After writing, the command reads each listed provider's models the way Settings does on
