@@ -7,6 +7,10 @@ public enum GatewaySecretRedaction {
         redact(text, secrets: secrets.compactMap(\.self))
     }
 
+    public static func redact(_ body: Data, secrets: [String]) -> Data {
+        Data(redact(String(decoding: body, as: UTF8.self), secrets: secrets).utf8)
+    }
+
     public static func redact(_ text: String, secrets: [String]) -> String {
         var out = text
         for secret in secrets.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
