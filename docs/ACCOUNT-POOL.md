@@ -41,10 +41,13 @@ instead would make two holders of one refresh token, and the first to refresh wo
 out. Because the path string is the key, the setup file's path has to be the one the other app uses;
 `--workspace-summary` says "signed in (keychain)" when the item for that exact path is there.
 
-A linked account is any non-default account whose folder, with links resolved, is not inside this
-build's own accounts folder, `AgentAccounts` beside its database (`AgentAccountLink.isLinked(_:support:)`,
-the same containment test removal uses). A folder of another app that happens to have a component
-named `AgentAccounts` is still linked. The decision is taken once, where the accounts are read
+An account is owned only when its folder is `<support>/AgentAccounts/<provider>/<id>`, where
+`<support>` is the folder of this build's database with links resolved, and `AgentAccounts`, the
+provider folder and the account folder are each a real folder, checked with `lstat`, never a
+symbolic link (`AgentAccountLink.ownedDirectory(of:support:)`). Every other non-default account is
+linked: another app's folder, a folder that merely has a component named `AgentAccounts`, and an
+account under an `AgentAccounts` that points elsewhere. That one function decides removal, the
+orphan sweep, Sign In Again and the Keychain cleanup. The decision is taken once, where the accounts are read
 (`AgentAccountRoster.standings(support:)`), and carried on `AgentAccountStanding.isLinked` and
 `AgentAccountPanel.Row.isLinked`, which the Settings row's Linked chip reads. For it, UplinkDev:
 
@@ -57,6 +60,11 @@ named `AgentAccounts` is still linked. The decision is taken once, where the acc
   that owns the folder.
 - **never lists it as an unfinished sign-in.** The orphan sweep reads only UplinkDev's own accounts
   folder.
+
+What is not defended: the folder is deleted by path after the check, so a process running as the
+same user that swaps a parent folder for a link between the check and the delete could redirect
+it. Such a process can already delete the folder itself, and removal deletes by path as it did
+before linking existed.
 
 A linked account is a member of the pool like any other. `AgentAccountLinkTests` holds all of this.
 

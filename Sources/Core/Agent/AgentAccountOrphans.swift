@@ -54,6 +54,8 @@ public enum AgentAccountOrphans {
                 return Candidate(provider: provider, name: name, directory: directory)
             }
         }
-        return orphans(among: candidates, rows: rows, defaults: defaults, excluding: busy)
+        return orphans(among: candidates, rows: rows, defaults: defaults, excluding: busy).filter {
+            AgentAccountLink.ownedDirectory(of: $0, support: support) != nil
+        }
     }
 }

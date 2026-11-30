@@ -87,13 +87,7 @@ public enum AgentAccountRemoval {
     }
 
     public static func directory(of home: AgentAccountHome, support: URL) -> URL? {
-        guard home.directory.lastPathComponent == home.id.rawValue else { return nil }
-        let expected = AgentAccountHomes.directory(for: home.id, provider: home.provider, support: support)
-        let settled = TranscriptHome.settled(home.directory)
-        guard settled == TranscriptHome.settled(expected),
-              TranscriptHome.isInside(settled: settled, of: TranscriptHome.settled(AgentAccountHomes.root(support: support)))
-        else { return nil }
-        return home.directory
+        AgentAccountLink.ownedDirectory(of: home, support: support)
     }
 
     public static func remove(

@@ -151,7 +151,7 @@ private struct AgentAccountListRow: View {
     private func content(pool: ClaudeAccountPoolPanel.Row?) -> some View {
         let reading = reading(pool)
         let plan = pool?.plan ?? field("Plan").map(AgentAccountListReading.plan)
-        let isDefault = pool?.isDefault ?? row.isDefault
+        let isDefault = pool?.isDefault ?? row.isProfileDefault
         return VStack(alignment: .leading, spacing: Metrics.spacing) {
             HStack(alignment: .center, spacing: Metrics.inset) {
                 AccountToneDot(tone: reading.tone)

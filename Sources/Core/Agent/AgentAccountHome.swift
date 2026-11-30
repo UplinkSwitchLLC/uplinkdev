@@ -88,8 +88,10 @@ public enum AgentAccountHomes {
         URL(filePath: path).deletingLastPathComponent()
     }
 
+    public static let rootName = "AgentAccounts"
+
     public static func root(support: URL) -> URL {
-        support.appending(path: "AgentAccounts", directoryHint: .isDirectory)
+        support.appending(path: rootName, directoryHint: .isDirectory)
     }
 
     public static func directory(for id: AgentAccountID, provider: AgentKind, support: URL) -> URL {

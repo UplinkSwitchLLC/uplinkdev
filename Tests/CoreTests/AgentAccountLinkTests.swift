@@ -134,4 +134,60 @@ struct AgentAccountLinkTests {
         #expect(row.isLinked)
         #expect(AgentAccountSignOut.recovery(provider: .claudeCode, standing: standing(home)) == AgentAccountLink.recovery)
     }
+
+    private func redirected(_ link: String) async throws -> (store: Store, support: URL, home: AgentAccountHome, foreign: URL) {
+        let store = try makeTestStore("link-redirect")
+        let support = URL(filePath: TestScratch.unique("support"), directoryHint: .isDirectory)
+        let foreign = URL(filePath: TestScratch.unique("foreign"), directoryHint: .isDirectory)
+        let id = AgentAccountID("work-1a2b3c4d")
+        let real = foreign.appending(path: "claudeCode/\(id.rawValue)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        try Data("keep".utf8).write(to: real.appending(path: "transcript.jsonl"))
+        let root = AgentAccountHomes.root(support: support)
+        switch link {
+        case "root":
+            try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(at: root, withDestinationURL: foreign)
+        case "provider":
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(
+                at: root.appending(path: "claudeCode"), withDestinationURL: foreign.appending(path: "claudeCode")
+            )
+        default:
+            try FileManager.default.createDirectory(at: root.appending(path: "claudeCode"), withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(at: root.appending(path: "claudeCode/\(id.rawValue)"), withDestinationURL: real)
+        }
+        let home = AgentAccountHome(
+            provider: .claudeCode, id: id,
+            directory: AgentAccountHomes.directory(for: id, provider: .claudeCode, support: support), isDefault: false
+        )
+        try await store.add(AgentAccountRow(id: id, provider: .claudeCode, directory: home.directory.path, label: "work"))
+        return (store, support, home, real)
+    }
+
+    @Test(arguments: ["root", "provider", "account"])
+    func aRedirectedAccountsFolderMakesTheAccountLinkedAndRemovalDeletesNothing(link: String) async throws {
+        let setup = try await redirected(link)
+
+        #expect(AgentAccountLink.isLinked(setup.home, support: setup.support))
+        #expect(AgentAccountLink.ownedDirectory(of: setup.home, support: setup.support) == nil)
+        #expect(AgentAccountRemoval.keychainEntries(of: setup.home, support: setup.support, environment: [:], username: "x").isEmpty)
+        let orphans = AgentAccountOrphans.find(support: setup.support, rows: [], defaults: [])
+        #expect(orphans.isEmpty)
+
+        try await AgentAccountRemoval.remove(setup.home, support: setup.support, store: setup.store, keychain: recording, processes: { [] })
+
+        #expect(try await setup.store.agentAccounts().isEmpty)
+        #expect(FileManager.default.fileExists(atPath: setup.foreign.appending(path: "transcript.jsonl").path))
+        #expect(await calls.entries.isEmpty)
+    }
+
+    @Test func aRealAccountsFolderStillOwnsItsAccounts() throws {
+        let support = URL(filePath: TestScratch.unique("support"), directoryHint: .isDirectory)
+        let made = AgentAccountCreation.plan(provider: .claudeCode, label: "own", existing: [], support: support)
+        #expect(AgentAccountLink.ownedDirectory(of: made.home, support: support) == made.home.directory)
+        try AgentAccountCreation.prepareDirectory(of: made.home)
+        #expect(AgentAccountLink.ownedDirectory(of: made.home, support: support) == made.home.directory)
+        #expect(!AgentAccountLink.isLinked(made.home, support: support))
+    }
 }

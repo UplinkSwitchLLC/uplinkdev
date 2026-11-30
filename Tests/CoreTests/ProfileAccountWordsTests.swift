@@ -105,6 +105,28 @@ struct ProfileAccountWordsTests {
         )
     }
 
+    @Test("a row marks the profile's default for any agent, not the CLI's own login, Codex included")
+    func profileDefaultRow() {
+        let client = AccountFixture.extra("client", provider: .codex)
+        let standings = [AccountFixture.standing(AccountFixture.defaultCodex), AccountFixture.standing(client)]
+        let chosen = AgentAccountPanel.make(
+            provider: .codex, standings: standings, codexStorageMode: .file,
+            owner: AgentAccountPanel.Owner(
+                name: "Client", holderName: "Client", inherits: false, refusesWithoutAccount: false, defaultAccount: client.id
+            )
+        )
+        #expect(chosen.rows.map(\.isProfileDefault) == [false, true])
+        #expect(chosen.rows.first?.isDefault == true)
+
+        let none = AgentAccountPanel.make(
+            provider: .codex, standings: standings, codexStorageMode: .file,
+            owner: AgentAccountPanel.Owner(
+                name: "Client", holderName: "Client", inherits: false, refusesWithoutAccount: false, defaultAccount: nil
+            )
+        )
+        #expect(none.rows.map(\.isProfileDefault) == [true, false])
+    }
+
     @Test("Settings says which account is the profile's default, and what the Mac's own login is for")
     func panelRoles() {
         let made = panel(AgentAccountPanel.Owner(
