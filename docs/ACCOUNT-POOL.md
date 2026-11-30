@@ -47,7 +47,12 @@ provider folder and the account folder are each a real folder, checked with `lst
 symbolic link (`AgentAccountLink.ownedDirectory(of:support:)`). Every other non-default account is
 linked: another app's folder, a folder that merely has a component named `AgentAccounts`, and an
 account under an `AgentAccounts` that points elsewhere. That one function decides removal, the
-orphan sweep, Sign In Again and the Keychain cleanup. The decision is taken once, where the accounts are read
+orphan sweep, Sign In Again and the Keychain cleanup, and the same walk gates a new sign-in:
+creating an account under an `AgentAccounts` or provider folder that is a link is refused with
+"UplinkDev's accounts folder is a link to somewhere else, so it did not sign in there: <folder>",
+and the setup file's "inside UplinkDev's own accounts folder" refusal uses it too. The support
+folder itself may be a link (the whole `Application Support/UplinkDev` moved elsewhere): it is
+resolved first, and everything below it is checked. The decision is taken once, where the accounts are read
 (`AgentAccountRoster.standings(support:)`), and carried on `AgentAccountStanding.isLinked` and
 `AgentAccountPanel.Row.isLinked`, which the Settings row's Linked chip reads. For it, UplinkDev:
 

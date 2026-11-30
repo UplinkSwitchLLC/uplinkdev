@@ -190,4 +190,40 @@ struct AgentAccountLinkTests {
         #expect(AgentAccountLink.ownedDirectory(of: made.home, support: support) == made.home.directory)
         #expect(!AgentAccountLink.isLinked(made.home, support: support))
     }
+
+    @Test func aRedirectedAccountsRootRefusesToCreateASignIn() throws {
+        let support = URL(filePath: TestScratch.unique("support"), directoryHint: .isDirectory)
+        let foreign = URL(filePath: TestScratch.unique("foreign"), directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: foreign, withIntermediateDirectories: true)
+        let root = AgentAccountHomes.root(support: support)
+        try FileManager.default.createSymbolicLink(at: root, withDestinationURL: foreign)
+
+        #expect(throws: AgentAccountError.accountsFolderRedirected(
+            URL(filePath: TranscriptHome.settled(support), directoryHint: .isDirectory)
+                .appending(path: AgentAccountHomes.rootName, directoryHint: .isDirectory).path
+        )) {
+            try AgentAccountCreation.reserve(provider: .claudeCode, label: "new", existing: [], support: support)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: foreign.path).isEmpty)
+        #expect(!AgentAccountLink.isInsideOwnedRoot(foreign.appending(path: "x"), support: support))
+    }
+
+    @Test func aSupportFolderThatIsItselfALinkStillCreatesOwnsAndRemoves() async throws {
+        let real = URL(filePath: TestScratch.unique("real-support"), directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        let support = URL(filePath: TestScratch.unique("linked-support"), directoryHint: .isDirectory)
+        try FileManager.default.createSymbolicLink(at: support, withDestinationURL: real)
+        let store = try Store(path: support.appending(path: "uplinkdev.sqlite").path)
+
+        let reservation = try AgentAccountCreation.reserve(provider: .claudeCode, label: "own", existing: [], support: support)
+        let home = reservation.plan.home
+        try await store.add(AgentAccountRow(id: home.id, provider: .claudeCode, directory: home.directory.path, label: "own"))
+
+        #expect(AgentAccountLink.ownedDirectory(of: home, support: support) == home.directory)
+        #expect(AgentAccountLink.isInsideOwnedRoot(home.directory, support: support))
+        try await AgentAccountRemoval.remove(home, support: support, store: store, keychain: recording, processes: { [] })
+        #expect(!FileManager.default.fileExists(atPath: home.directory.path))
+        #expect(await calls.entries.count == 2)
+    }
 }

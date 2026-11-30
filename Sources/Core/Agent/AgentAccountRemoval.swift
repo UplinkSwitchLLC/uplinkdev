@@ -5,6 +5,7 @@ public enum AgentAccountError: Error, Equatable, LocalizedError {
     case inUse(workspaces: [String])
     case folderLeftAlone(String)
     case folderAlreadyThere(String)
+    case accountsFolderRedirected(String)
     case folderInUse(String)
     case folderUseUnknown(String)
     case forgottenWithFolderKept(String)
@@ -19,6 +20,8 @@ public enum AgentAccountError: Error, Equatable, LocalizedError {
             "An agent is running under this account in \(workspaces.joined(separator: ", ")). Stop it first, or reopen UplinkDev if it has already stopped."
         case .folderLeftAlone(let path):
             "The folder is not where UplinkDev expected it, so it was left alone: \(path)"
+        case .accountsFolderRedirected(let path):
+            "UplinkDev's accounts folder is a link to somewhere else, so it did not sign in there: \(path)"
         case .folderAlreadyThere(let path):
             "A folder for this account already exists, so UplinkDev did not reuse it: \(path)"
         case .folderInUse(let path):

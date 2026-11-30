@@ -48,6 +48,9 @@ extension AgentAccountCreation {
             support: support,
             discriminant: discriminant
         )
+        if let redirected = AgentAccountLink.redirectedFolder(for: made.home, support: support) {
+            throw AgentAccountError.accountsFolderRedirected(redirected.path)
+        }
         guard !made.directoryExists else { throw AgentAccountError.folderAlreadyThere(made.directory.path) }
         try prepareDirectory(of: made.home)
         return AgentAccountReservation(plan: made, support: support)

@@ -70,7 +70,7 @@ public enum WorkspaceSetupAccounts {
            TranscriptHome.isSame(directory, as: own.directory) {
             return .defaultAccount
         }
-        if TranscriptHome.isInside(directory, of: AgentAccountHomes.root(support: support)) { return .ownedFolder }
+        if AgentAccountLink.isInsideOwnedRoot(directory, support: support) { return .ownedFolder }
         let identity = directory.appending(path: ".claude.json")
         guard FileManager.default.fileExists(atPath: identity.path) else { return .noIdentity }
         let email = Self.email(in: identity)

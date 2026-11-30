@@ -10,19 +10,37 @@ public enum AgentAccountLink {
         guard !home.isDefault, !AgentAccountHome.isDefaultID(home.id),
               home.directory.lastPathComponent == home.id.rawValue
         else { return nil }
-        let anchor = URL(filePath: TranscriptHome.settled(support), directoryHint: .isDirectory)
         let below = [AgentAccountHomes.rootName, home.provider.rawValue, home.id.rawValue]
-        let expected = below.reduce(anchor) { $0.appending(path: $1, directoryHint: .isDirectory) }
-        var step = anchor
-        walk: for name in below {
+        guard redirected(below, support: support) == nil else { return nil }
+        let expected = below.reduce(anchor(of: support)) { $0.appending(path: $1, directoryHint: .isDirectory) }
+        return sameFolder(home.directory, expected) ? home.directory : nil
+    }
+
+    public static func redirectedFolder(for home: AgentAccountHome, support: URL) -> URL? {
+        redirected([AgentAccountHomes.rootName, home.provider.rawValue, home.id.rawValue], support: support)
+    }
+
+    public static func isInsideOwnedRoot(_ directory: URL, support: URL) -> Bool {
+        guard redirected([AgentAccountHomes.rootName], support: support) == nil else { return false }
+        let root = anchor(of: support).appending(path: AgentAccountHomes.rootName, directoryHint: .isDirectory)
+        return TranscriptHome.isInside(settled: TranscriptHome.settled(directory), of: root.path)
+    }
+
+    static func anchor(of support: URL) -> URL {
+        URL(filePath: TranscriptHome.settled(support), directoryHint: .isDirectory)
+    }
+
+    static func redirected(_ below: [String], support: URL) -> URL? {
+        var step = anchor(of: support)
+        for name in below {
             step = step.appending(path: name, directoryHint: .isDirectory)
             switch kind(of: step) {
-            case .missing: break walk
+            case .missing: return nil
             case .directory: continue
-            case .other: return nil
+            case .other: return step
             }
         }
-        return sameFolder(home.directory, expected) ? home.directory : nil
+        return nil
     }
 
     enum Kind {
@@ -38,8 +56,19 @@ public enum AgentAccountLink {
     }
 
     private static func sameFolder(_ directory: URL, _ expected: URL) -> Bool {
-        TranscriptHome.settled(directory) == TranscriptHome.settled(expected)
-            || directory.standardizedFileURL.path == expected.standardizedFileURL.path
+        settled(directory) == settled(expected)
+    }
+
+    static func settled(_ url: URL) -> String {
+        var existing = url.standardizedFileURL
+        var missing: [String] = []
+        while existing.path != "/", !FileManager.default.fileExists(atPath: existing.path) {
+            missing.insert(existing.lastPathComponent, at: 0)
+            existing = existing.deletingLastPathComponent()
+        }
+        return missing.reduce(URL(filePath: TranscriptHome.settled(existing), directoryHint: .isDirectory)) {
+            $0.appending(path: $1)
+        }.standardizedFileURL.path
     }
 
     public static let removalMessage =
