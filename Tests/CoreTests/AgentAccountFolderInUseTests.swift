@@ -106,7 +106,7 @@ struct AgentAccountFolderInUseTests {
         #expect(try await store.agentAccounts().isEmpty)
     }
 
-    @Test func aRowOutsideTheAccountsRootIsForgottenEvenWhileAProcessNamesIt() async throws {
+    @Test func aLinkedRowIsForgottenEvenWhileAProcessNamesItsFolder() async throws {
         let store = try makeTestStore("in-use")
         let support = scratchSupport()
         let elsewhere = URL(filePath: TestScratch.unique("not-ours"), directoryHint: .isDirectory)
@@ -117,9 +117,7 @@ struct AgentAccountFolderInUseTests {
         try await store.add(AgentAccountRow(id: home.id, provider: .claudeCode, directory: elsewhere.path))
         let holder = ProcessVector(pid: 7, strings: ["X=\(elsewhere.path)"])
 
-        await #expect(throws: AgentAccountError.folderLeftAlone(elsewhere.path)) {
-            try await AgentAccountRemoval.remove(home, support: support, store: store, keychain: .untouched, processes: { [holder] })
-        }
+        try await AgentAccountRemoval.remove(home, support: support, store: store, keychain: .untouched, processes: { [holder] })
 
         #expect(FileManager.default.fileExists(atPath: elsewhere.path))
         #expect(try await store.agentAccounts().isEmpty)

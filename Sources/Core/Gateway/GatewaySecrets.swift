@@ -17,6 +17,18 @@ public enum GatewaySecretError: Error, Equatable, Sendable {
 public struct GatewaySecrets: Sendable {
     public static let service = "UplinkDev Gateway"
 
+    public static func service(forBundleIdentifier identifier: String?) -> String {
+        switch identifier {
+        case Store.primaryBundleIdentifier: service
+        case .some(let other) where !other.isEmpty: "\(service) (\(other))"
+        default: "\(service) (unbundled)"
+        }
+    }
+
+    public static var ownService: String {
+        service(forBundleIdentifier: Bundle.main.bundleIdentifier)
+    }
+
     public var read: @Sendable (_ reference: String) -> String?
     public var write: @Sendable (_ reference: String, _ secret: String) throws -> Void
     public var delete: @Sendable (_ reference: String) throws -> Void
@@ -49,7 +61,7 @@ public struct GatewaySecrets: Sendable {
     }
 
     public static func keychain(
-        service: String = GatewaySecrets.service,
+        service: String = GatewaySecrets.ownService,
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> GatewaySecrets {
         if isIsolated(environment) { return isolated }

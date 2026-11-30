@@ -176,7 +176,7 @@ struct QuotaAccountOfferTests {
     @Test func aSignOutOfAnAccountThatCannotSignInAgainDoesNotPromiseIt() {
         let gone = AgentAccountHome(
             provider: .claudeCode, id: AgentAccountID("client"),
-            directory: URL(filePath: "/tmp/gone/client", directoryHint: .isDirectory), isDefault: false
+            directory: URL(filePath: "/tmp/gone/AgentAccounts/claudeCode/client", directoryHint: .isDirectory), isDefault: false
         )
         let lost = AgentAccountStanding(
             home: gone, identity: AgentAccountIdentity(), cliReport: .claimsNoSession, isolationDoubt: nil, directoryExists: false

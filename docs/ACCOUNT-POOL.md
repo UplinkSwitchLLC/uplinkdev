@@ -24,6 +24,38 @@ profile that uses Unified's accounts shares Unified's pool, and a profile with a
 its own. Removing an account leaves its id in the list, and an id that is no longer among the present
 accounts is never picked.
 
+## Linked accounts
+
+A Claude Code account another app already signed in, such as one of Orca's profiles, can be
+**linked** rather than signed in again. Linking adds an `agent_accounts` row whose `directory` is
+that app's folder, exactly as written, and nothing else: no folder is made, nothing is copied, and
+the sign-in is not touched. It is done by the workspace setup file's `claudeAccounts` key
+([WORKSPACE-SETUP.md](WORKSPACE-SETUP.md)); there is no button for it.
+
+It is the only safe way for two apps to share one sign-in. Claude Code keeps the sign-in of an
+account that is not `~/.claude` in the login Keychain under `Claude Code-credentials-<first 8 hex
+of sha256 of the CLAUDE_CONFIG_DIR path>`, so a sign-in belongs to the exact path string. UplinkDev
+starts `claude` with `CLAUDE_CONFIG_DIR` set to the linked path, the CLI finds the same Keychain
+item the other app uses, and a token it refreshes is refreshed for both. Copying the credential
+instead would make two holders of one refresh token, and the first to refresh would sign the other
+out. Because the path string is the key, the setup file's path has to be the one the other app uses;
+`--workspace-summary` says "signed in (keychain)" when the item for that exact path is there.
+
+A linked account is any non-default account whose folder is not inside an `AgentAccounts` folder
+(`AgentAccountLink.isLinked`). For it, UplinkDev:
+
+- **removes by forgetting.** Remove in Settings forgets the row, frees the project and profile choices
+  and the chats recorded on it, as for any account, and leaves the folder, its transcripts and its
+  Keychain items as they are. The warning says so: "This forgets the account. Its folder belongs to
+  another app and is left as it is, with the sign-in kept in your keychain."
+- **never signs it in again.** Sign In Again is not offered, since it would write the other app's
+  Keychain item; when the CLI reports it signed out, the notice says to sign it in again in the app
+  that owns the folder.
+- **never lists it as an unfinished sign-in.** The orphan sweep reads only UplinkDev's own accounts
+  folder.
+
+A linked account is a member of the pool like any other. `AgentAccountLinkTests` holds all of this.
+
 ## What it saves
 
 One setting, `agents.claudePool`, JSON, read and written by `ClaudeAccountPool`:
