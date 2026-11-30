@@ -292,7 +292,8 @@ public struct GatewayModelProbe: Sendable {
         case .openAIChat: body["reasoning_effort"] != nil ? "reasoning_effort" : nil
         case .openAIResponses: body["reasoning"]?["effort"] != nil ? "reasoning.effort" : nil
         case .anthropicMessages:
-            body["thinking"] != nil ? "thinking" : (body["output_config"]?["effort"] != nil ? "output_config.effort" : nil)
+            AnthropicThinking.sentMode(in: body)?.parameter
+                ?? (body["thinking"] != nil ? "thinking" : (body["output_config"]?["effort"] != nil ? "output_config.effort" : nil))
         case .gemini: body["generationConfig"]?["thinkingConfig"] != nil ? "thinkingConfig" : nil
         }
     }
@@ -301,7 +302,7 @@ public struct GatewayModelProbe: Sendable {
         let profile = book.profile(key)
         let definition = profile.map { $0.definition(over: provider.definition(of: model)) } ?? provider.definition(of: model)
         let body = GatewayCodecs.upstream(provider.wire).encodeRequest(request, definition: definition).body
-        return GatewayAdaptation.apply(profile, to: body, wire: provider.wire).body
+        return GatewayAdaptation.apply(profile, to: body, wire: provider.wire, model: model).body
     }
 
     private func upstreamRequest(_ body: GatewayJSON, streams: Bool) -> GatewayUpstreamRequest? {

@@ -126,7 +126,7 @@ extension GatewayService {
                 let encoded = GatewayCodecs.upstream(target.provider.wire).encodeRequest(shaped, definition: target.definition)
                 attempt = Attempt(target: target, body: encoded.body, notes: shaped.notes + encoded.notes, repairsToolCalls: repairs)
             }
-            let adapted = GatewayAdaptation.apply(target.profile, to: attempt.body, wire: target.provider.wire)
+            let adapted = GatewayAdaptation.apply(target.profile, to: attempt.body, wire: target.provider.wire, model: target.model)
             attempt.body = adapted.body
             attempt.notes += adapted.notes
             await note(attempt.notes, on: record.id, target: target)
@@ -134,6 +134,7 @@ extension GatewayService {
             exchange.routeGeneration = await routeHealth.generation(target.label)
             var outcome = await send(attempt, request: request, exchange: exchange)
             var pendingCorrection: GatewayCorrection?
+            var correctedOnce = false
             if case .refused(let failure, let raw, _, _) = outcome,
                let correction = GatewayParameterRefusal.correction(
                    status: failure.status,
@@ -142,6 +143,7 @@ extension GatewayService {
                ),
                let fixed = correction.applied(to: attempt.body) {
                 pendingCorrection = correction
+                correctedOnce = true
                 attempt.body = fixed
                 await note([correction.note], on: record.id, target: target)
                 outcome = await send(attempt, request: request, exchange: exchange)
@@ -163,6 +165,18 @@ extension GatewayService {
                         body: body, canonical: canonical, responder: responder, holdsEmpty: raised != nil
                     )
                     if case .refusedFirst(let failure) = delivered {
+                        if pendingCorrection == nil, !correctedOnce,
+                           let correction = GatewayParameterRefusal.correction(
+                               status: failure.status, message: failure.message, body: attempt.body, wire: target.provider.wire
+                           ),
+                           let fixed = correction.applied(to: attempt.body) {
+                            correctedOnce = true
+                            pendingCorrection = correction
+                            attempt.body = fixed
+                            await note([correction.note], on: record.id, target: target)
+                            outcome = await send(attempt, request: request, exchange: exchange)
+                            continue
+                        }
                         outcome = .refused(failure, raw: Data(), retryAfter: nil, headers: response.headers)
                         continue
                     }

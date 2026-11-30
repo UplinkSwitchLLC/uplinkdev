@@ -62,12 +62,31 @@ public enum GatewayAdaptation {
         return .object(fields.map { $0.key == key ? GatewayJSONField(name, $0.value) : $0 })
     }
 
+    static func thinking(
+        in body: GatewayJSON, model: String, reasoning: GatewayFact<GatewayReasoningControl>?
+    ) -> (body: GatewayJSON, note: String)? {
+        guard let sent = AnthropicThinking.sentMode(in: body),
+              let wanted = AnthropicThinking.mode(model: model, reasoning: reasoning?.value), wanted != sent,
+              let converted = AnthropicThinking.converting(body, to: wanted) else { return nil }
+        let source = reasoning.flatMap { $0.value.parameter == nil ? nil : $0.source.label } ?? GatewayFactSource.table.label
+        let note = wanted == .adaptive
+            ? "Sent adaptive thinking with output_config.effort in place of a thinking budget: \(model) takes adaptive thinking (\(source))."
+            : "Sent a thinking budget in place of adaptive thinking: \(model) takes thinking.budget_tokens (\(source))."
+        return (converted, note)
+    }
+
     public static func apply(
         _ profile: GatewayModelProfile?,
         to body: GatewayJSON,
-        wire: GatewayWireProtocol
+        wire: GatewayWireProtocol,
+        model named: String? = nil
     ) -> GatewayEncodedRequest {
-        guard let profile else { return GatewayEncodedRequest(body: body) }
+        guard let profile else {
+            guard wire == .anthropicMessages, let named, let fitted = thinking(in: body, model: named, reasoning: nil) else {
+                return GatewayEncodedRequest(body: body)
+            }
+            return GatewayEncodedRequest(body: fitted.body, notes: [fitted.note])
+        }
         var body = body
         var notes: [String] = []
         let model = profile.key.model
@@ -77,6 +96,11 @@ public enum GatewayAdaptation {
            let present = limitKey(in: body, wire: wire), present != wanted.value.rawValue {
             body = renaming(present, to: wanted.value.rawValue, in: body)
             notes.append("Sent \(wanted.value.rawValue) in place of \(present): \(model) takes \(wanted.value.rawValue) (\(wanted.source.label)).")
+        }
+
+        if wire == .anthropicMessages, let fitted = thinking(in: body, model: model, reasoning: profile.reasoning) {
+            body = fitted.body
+            notes.append(fitted.note)
         }
 
         if let refused = profile.refusedParameters {

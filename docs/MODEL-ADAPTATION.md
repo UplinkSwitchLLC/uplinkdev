@@ -134,6 +134,19 @@ remembered with source `learned` so later requests are right from the start:
   holds only in a condition ("only allowed when tools are specified") or is about a value range is
   corrected for that request and not remembered. The Anthropic token limit is never removed, since
   the protocol requires it. A second refusal goes back to the client as the provider wrote it.
+- **A thinking mode.** Anthropic Messages has two ways to ask for thinking: `thinking: {type:
+  enabled, budget_tokens}` for Claude models before 4.6 (Haiku 4.5, Sonnet 4.5, Opus 4.5 and older),
+  and `thinking: {type: adaptive}` with `output_config.effort` for Opus and Sonnet 4.6 and later, the
+  5.x models, Fable and Mythos, which refuse a budget with a `400`. `AnthropicThinking` decides which:
+  the profile's `reasoning` fact first (`thinking` means a budget, `output_config.effort` means
+  adaptive), then the model's name (`AnthropicThinking.tableMode`), and a model it cannot place
+  keeps a budget. The encoder sends what the name says, and `GatewayAdaptation.apply` converts a body
+  to what the profile or the name of the route's model says, so a client that sent the other mode
+  is corrected on the way out. A `400` or `422` naming thinking ("requires adaptive thinking",
+  "adaptive thinking is not supported", `budget_tokens` refused) is corrected once to the other mode
+  and remembered as the `reasoning` fact, whether it came as an HTTP status or as the first event of
+  a stream. Adaptive takes the effort the client named, or the nearest level to its budget
+  (`minimal` is sent as `low`); a budget fitted to an adaptive body stays below `max_tokens`.
 - **An empty answer.** No text and no tool call, with the finish reason being the output limit or
   all of the output spent on reasoning (`GatewayEmptyAnswer`). It is sent once more with eight times
   the limit (at least 1024, at most the model's output limit or 32,000), the empty attempt is kept

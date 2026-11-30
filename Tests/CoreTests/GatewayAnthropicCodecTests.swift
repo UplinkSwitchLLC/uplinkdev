@@ -42,7 +42,7 @@ private func payloads(_ events: [ServerSentEvent]) -> [GatewayJSON] {
 @Suite("Anthropic Messages request codec", .tags(.agentProtocol))
 struct GatewayAnthropicRequestCodecTests {
     static let full = #"""
-    {"model":"claude-opus-5","max_tokens":4096,\#
+    {"model":"claude-opus-4-5","max_tokens":4096,\#
     "system":[{"type":"text","text":"You are terse.","cache_control":{"type":"ephemeral"}},{"type":"text","text":"Second."}],\#
     "messages":[\#
     {"role":"user","content":[{"type":"text","text":"Read the file.","cache_control":{"type":"ephemeral","ttl":"1h"}},\#
@@ -61,6 +61,17 @@ struct GatewayAnthropicRequestCodecTests {
     "thinking":{"type":"enabled","budget_tokens":2048},\#
     "stop_sequences":["END"],"stream":true}
     """#
+
+    @Test("adaptive thinking with an effort survives decode and encode for a model that takes it")
+    func adaptiveRoundTrip() throws {
+        let adaptive = #"""
+        {"model":"claude-opus-5","max_tokens":4096,"messages":[{"role":"user","content":"hi"}],\#
+        "thinking":{"type":"adaptive"},"output_config":{"effort":"xhigh"},"stream":true}
+        """#
+        let (body, encoded) = try roundTrip(adaptive)
+        #expect(encoded.body == body)
+        #expect(encoded.notes.isEmpty)
+    }
 
     @Test("a full request survives decode and encode byte for byte, cache_control and schema key order included")
     func fullRoundTrip() throws {
