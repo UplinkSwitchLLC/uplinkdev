@@ -246,8 +246,8 @@ extension GatewayService {
         do {
             let response = try await upstream.send(GatewayUpstreamRequest(url: url, headers: headers, body: attempt.body.data))
             if (200 ..< 300).contains(response.status) { return .answered(response) }
-            let raw = (try? await response.collected(limit: 1024 * 1024)) ?? Data()
-            let failure = GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw)
+            let raw = redacting((try? await response.collected(limit: 1024 * 1024)) ?? Data(), for: provider)
+            let failure = redacting(GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw), for: provider)
             return .refused(
                 failure, raw: raw, retryAfter: GatewayRouteHealth.retryAfter(response.headers, now: now()), headers: response.headers
             )
@@ -255,7 +255,7 @@ extension GatewayService {
             if Task.isCancelled { return .cancelled }
             return .refused(GatewayUpstreamError(
                 status: 502, kind: "api_error",
-                message: "\(provider.title) could not be reached at \(provider.host): \(error.readableMessage)"
+                message: redacting("\(provider.title) could not be reached at \(provider.host): \(error.readableMessage)", for: provider)
             ), raw: nil, retryAfter: nil, headers: .init())
         }
     }
@@ -357,10 +357,11 @@ extension GatewayService {
         do {
             raw = try await response.collected()
         } catch {
+            let reason = redacting(error.readableMessage, for: target.provider)
             await responder.respond(.json(502, client.encodeError(GatewayUpstreamError(
-                status: 502, kind: "api_error", message: "\(target.provider.title) stopped answering: \(error.readableMessage)"
+                status: 502, kind: "api_error", message: "\(target.provider.title) stopped answering: \(reason)"
             )), headers: identity(exchange, target: target, json: true)))
-            await finish(exchange, status: 502, failure: error.readableMessage, target: target)
+            await finish(exchange, status: 502, failure: reason, target: target)
             return .done
         }
         let decoded = GatewayJSON.parse(raw).flatMap { try? codec.decodeResponse($0) }
@@ -514,7 +515,7 @@ extension GatewayService {
             response.cancel()
             broke = Task.isCancelled || error is GatewayResponderError
                 ? "The client went away while the answer was streaming."
-                : "\(target.provider.title) stopped mid-answer: \(error.readableMessage)"
+                : redacting("\(target.provider.title) stopped mid-answer: \(error.readableMessage)", for: target.provider)
         }
 
         if broke == nil, Task.isCancelled {
@@ -558,7 +559,7 @@ extension GatewayService {
         if broke == nil || relay.translates { await responder.end() }
         await recordRepairs(relay.notes, learned: relay.writesToolCallsAsText, target: target, exchange: exchange)
 
-        let failure = broke ?? meter.failure?.message
+        let failure = (broke ?? meter.failure?.message).map { redacting($0, for: target.provider) }
         await finish(
             exchange,
             status: failure == nil ? 200 : (meter.failure?.status ?? 502),

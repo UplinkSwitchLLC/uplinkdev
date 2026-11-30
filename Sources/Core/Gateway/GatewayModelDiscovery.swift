@@ -26,14 +26,14 @@ public enum GatewayModelDiscovery {
     public static let endedEarly = "the connection ended early"
     public static let cancelled = "the request was cancelled"
 
-    public static func publicReason(for error: any Error) -> String {
+    public static func publicReason(for error: any Error, otherwise fallback: String = notReached) -> String {
         if error is CancellationError { return cancelled }
-        guard let failure = error as? URLError else { return notReached }
+        guard let failure = error as? URLError else { return fallback }
         switch failure.code {
         case .timedOut: return timedOut
         case .networkConnectionLost: return endedEarly
         case .cancelled: return cancelled
-        default: return notReached
+        default: return fallback
         }
     }
 
@@ -61,7 +61,7 @@ public enum GatewayModelDiscovery {
         do {
             raw = try await response.collected(limit: 8 * 1024 * 1024)
         } catch {
-            throw GatewayModelDiscoveryError.unreachable(error is CancellationError ? cancelled : endedEarly)
+            throw GatewayModelDiscoveryError.unreachable(publicReason(for: error, otherwise: endedEarly))
         }
         guard (200 ..< 300).contains(status) else {
             let cleaned = Data(GatewaySecretRedaction.redact(String(decoding: raw, as: UTF8.self), secrets: held).utf8)

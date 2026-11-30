@@ -71,6 +71,14 @@ row holds the reference, never the key. A debug build is signed ad hoc, so each 
 program as far as the Keychain is concerned and it asks once before handing the key over; Always
 Allow answers it for that build.
 
+**No key reaches the inspector.** A provider's error is passed through `GatewaySecretRedaction`
+before it reaches the telemetry ring, the wire inspector, a hop's reason or the client: every
+non-empty credential the gateway sent that provider (its key and every header value), ignoring case,
+and anything shaped like a `Bearer` token, an `sk-` key or an `api_key=` value become `[redacted]`.
+The raw error body is redacted before it is decoded or cut to length, and a transport or stream error
+is redacted the same way (`GatewayService+Redaction.swift`, and the same in `GatewayModelProbe`).
+Captured bodies of answers that succeeded are kept as they came.
+
 **Removing a provider in Settings deletes the key under its reference**, and so does Forget Key
 (`GatewayModel.delete`, `forgetKey`). The same service holds MCP credentials, so a provider whose
 reference an MCP server or a custom agent also uses should not be removed there; point it at another

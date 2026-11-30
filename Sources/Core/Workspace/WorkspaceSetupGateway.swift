@@ -5,6 +5,7 @@ public enum WorkspaceSetupGateway {
         var providers: [GatewayProviderID]
         var reference: String
         var value: String
+        var file: WorkspaceSetupKeyFile.Identity
 
         var owners: String { ProseList.joined(providers.map(\.rawValue)) }
     }
@@ -12,7 +13,7 @@ public enum WorkspaceSetupGateway {
     struct Plan {
         var configuration: GatewayConfiguration
         var keys: [Key] = []
-        var files: [String: Result<String, WorkspaceSetupKeyFile.Refusal>] = [:]
+        var files: [String: Result<WorkspaceSetupKeyFile.Contents, WorkspaceSetupKeyFile.Refusal>] = [:]
         var conflicts: [String] = []
         var lines: [String] = []
         var refused: [WorkspaceSetupReport.Refusal] = []
@@ -82,26 +83,27 @@ public enum WorkspaceSetupGateway {
         if let enabled = entry.enabled { provider.isEnabled = enabled }
         if let reference = entry.keyReference { provider.apiKeyRef = reference }
         if let file = entry.keyFile {
-            let read = plan.files[file] ?? WorkspaceSetupKeyFile.read(at: file)
-            plan.files[file] = read
+            let path = WorkspaceSetupKeyFile.expanded(file)
+            let read = plan.files[path] ?? WorkspaceSetupKeyFile.contents(at: path)
+            plan.files[path] = read
             switch read {
             case .failure(let refusal):
                 plan.refused.append(.init(path: id.rawValue, reason: refusal.reason))
                 return
-            case .success(let value):
+            case .success(let read):
                 let reference = provider.apiKeyRef ?? GatewaySecrets.reference(for: id)
                 provider.apiKeyRef = reference
                 if let index = plan.keys.firstIndex(where: { $0.reference == reference }) {
-                    if plan.keys[index].value == value {
+                    if plan.keys[index].file == read.identity {
                         plan.keys[index].providers.append(id)
                     } else {
                         plan.conflicts.append(
-                            "The gateway providers \(plan.keys[index].owners) and \(id.rawValue) give different keys "
+                            "The gateway providers \(plan.keys[index].owners) and \(id.rawValue) name different key files "
                                 + "for the reference \(reference)."
                         )
                     }
                 } else {
-                    plan.keys.append(Key(providers: [id], reference: reference, value: value))
+                    plan.keys.append(Key(providers: [id], reference: reference, value: read.value, file: read.identity))
                 }
             }
         }
@@ -149,8 +151,8 @@ public enum WorkspaceSetupGateway {
         do {
             for key in plan.keys {
                 if snapshot[key.reference] != .some(key.value) {
-                    touched.append(key.reference)
                     try environment.secrets.write(key.reference, key.value)
+                    touched.append(key.reference)
                     report.gateway.append("Key of \(key.owners) stored (\(key.reference))")
                 } else {
                     report.gatewayRemarks.append("Key of \(key.owners) unchanged (\(key.reference))")
@@ -187,8 +189,7 @@ public enum WorkspaceSetupGateway {
         let kept = Set(plan.configuration.providers.compactMap(\.apiKeyRef))
         let dropped = Set(original.providers.compactMap(\.apiKeyRef)).subtracting(kept)
         for reference in dropped.sorted() {
-            guard case .found = environment.secrets.lookup(reference) else { continue }
-            report.gatewayRemarks.append("The key under \(reference) is left in the keychain")
+            report.gatewayRemarks.append("Nothing under \(reference) was deleted from the keychain")
         }
     }
 

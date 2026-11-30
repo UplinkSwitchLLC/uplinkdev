@@ -331,7 +331,8 @@ public struct GatewayModelProbe: Sendable {
                 let raw = try await response.collected(limit: 4 * 1024 * 1024)
                 noteRateLimits(response.headers)
                 guard (200 ..< 300).contains(response.status) else {
-                    let failure = codec.decodeError(status: response.status, body: raw)
+                    let raw = GatewaySecretRedaction.redact(raw, secrets: credentials)
+                    let failure = cleaned(codec.decodeError(status: response.status, body: raw))
                     let text = failure.message + " " + String(decoding: raw.prefix(4_096), as: UTF8.self)
                     if corrects, !corrected,
                        let correction = GatewayParameterRefusal.correction(
@@ -351,7 +352,9 @@ public struct GatewayModelProbe: Sendable {
                 }
                 return .answered(decoded, body: body)
             } catch {
-                return .unreachable("\(provider.title) could not be reached: \(error.readableMessage)")
+                return .unreachable(GatewaySecretRedaction.redact(
+                    "\(provider.title) could not be reached: \(error.readableMessage)", secrets: credentials
+                ))
             }
         }
     }
@@ -368,18 +371,33 @@ public struct GatewayModelProbe: Sendable {
             noteRateLimits(response.headers)
             let raw = try await response.collected(limit: 4 * 1024 * 1024)
             guard (200 ..< 300).contains(response.status) else {
-                return .failure(codec.decodeError(status: response.status, body: raw))
+                return .failure(cleaned(codec.decodeError(
+                    status: response.status, body: GatewaySecretRedaction.redact(raw, secrets: credentials)
+                )))
             }
             var parser = ServerSentEventParser()
             var decoder = codec.makeStreamDecoder()
             var meter = GatewayStreamMeter()
             for event in parser.append(raw) + parser.finish() { meter.add(decoder.decode(event), at: .now) }
             meter.add(decoder.finish(), at: .now)
-            if let failure = meter.failure { return .failure(failure) }
+            if let failure = meter.failure { return .failure(cleaned(failure)) }
             return .success(meter.usage)
         } catch {
-            return .failure(GatewayUpstreamError(status: 502, kind: "api_error", message: error.readableMessage))
+            return .failure(GatewayUpstreamError(
+                status: 502, kind: "api_error", message: GatewaySecretRedaction.redact(error.readableMessage, secrets: credentials)
+            ))
         }
+    }
+
+    private var credentials: [String] {
+        [apiKey].compactMap(\.self) + provider.headers.map(\.value)
+    }
+
+    private func cleaned(_ failure: GatewayUpstreamError) -> GatewayUpstreamError {
+        GatewayUpstreamError(
+            status: failure.status, kind: failure.kind,
+            message: GatewaySecretRedaction.redact(failure.message, secrets: credentials)
+        )
     }
 
     private func noteRateLimits(_ headers: GatewayHTTPHeaders) {

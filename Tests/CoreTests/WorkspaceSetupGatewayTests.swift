@@ -176,7 +176,7 @@ struct WorkspaceSetupGatewayTests {
         )
         #expect(gone.refused.isEmpty)
         #expect(gone.gateway == ["Alias fast written", "Provider old removed"])
-        #expect(gone.gatewayRemarks == ["The key under provider.old is left in the keychain"])
+        #expect(gone.gatewayRemarks == ["Nothing under provider.old was deleted from the keychain"])
         #expect(await GatewayConfiguration.load(from: manager.store).providers == [new])
         #expect(secrets.read("provider.old") == "x" && secrets.read("shared") == "y")
     }
@@ -477,7 +477,7 @@ struct WorkspaceSetupGatewayTests {
 
         #expect(report.gateway == ["Provider borrow removed", "Provider owner removed"])
         #expect(report.gatewayRemarks == [
-            "The key under mcp.tracker is left in the keychain", "The key under owner.token is left in the keychain",
+            "Nothing under mcp.tracker was deleted from the keychain", "Nothing under owner.token was deleted from the keychain",
         ])
         #expect(held.read("mcp.tracker") == "mcp-value")
         #expect(held.read(GatewayTokens.ownerReference) == "owner-value")
@@ -534,8 +534,8 @@ struct WorkspaceSetupGatewayTests {
 
         #expect(held.read("provider.foo") == "borrowed-value")
         #expect(held.read("provider.bar") == "bar-value")
-        #expect(report.gatewayRemarks.filter { $0.hasPrefix("The key under") } == [
-            "The key under provider.bar is left in the keychain", "The key under provider.foo is left in the keychain",
+        #expect(report.gatewayRemarks.filter { $0.hasPrefix("Nothing under") } == [
+            "Nothing under provider.bar was deleted from the keychain", "Nothing under provider.foo was deleted from the keychain",
         ])
     }
 
@@ -568,7 +568,7 @@ struct WorkspaceSetupGatewayTests {
         #expect(again.gatewayRemarks.filter { $0.hasPrefix("Key") } == ["Key of a, b and c unchanged (shared)"])
     }
 
-    @Test("one reference given two different key files refuses the whole gateway block")
+    @Test("one reference given two different key files refuses the whole gateway block, even when they hold the same key")
     func conflictingKeyFiles() async throws {
         let manager = try manager("gateway-conflict")
         let held = GatewaySecrets.inMemory()
@@ -580,7 +580,7 @@ struct WorkspaceSetupGatewayTests {
         let report = try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: environment(held))
 
         #expect(report.refused.map(\.reason) == [
-            "nothing in it was written: The gateway providers a and b give different keys for the reference shared."
+            "nothing in it was written: The gateway providers a and b name different key files for the reference shared."
         ])
         #expect(held.read("shared") == nil)
         #expect(await GatewayConfiguration.load(from: manager.store).providers.isEmpty)
@@ -625,6 +625,112 @@ struct WorkspaceSetupGatewayTests {
 
         let upper = try #require(await refusal(body: "denied: " + key.uppercased(), key: key))
         #expect(!upper.lowercased().contains(key.lowercased()))
+    }
+
+    @Test("two files holding the same key for one reference are still two files, and the block is refused")
+    func sameContentsTwoFiles() async throws {
+        let manager = try manager("gateway-two-files")
+        let held = GatewaySecrets.inMemory()
+        let setup = WorkspaceSetup(profiles: [], gateway: .init(providers: [
+            .init(id: "a", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", key: "keychain:shared", keyFile: try keyFile(dummy)),
+            .init(id: "b", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", key: "keychain:shared", keyFile: try keyFile(dummy)),
+        ]))
+
+        let report = try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: environment(held))
+
+        #expect(report.refused.first?.reason.contains("name different key files for the reference shared") == true)
+        #expect(held.read("shared") == nil)
+    }
+
+    @Test("two spellings of one key file are one file: a linked folder, a hard link, and ~ expands to the same path")
+    func twoSpellingsOneFile() async throws {
+        let manager = try manager("gateway-spellings")
+        let held = GatewaySecrets.inMemory()
+        let real = try keyFile(dummy)
+        let folder = (real as NSString).deletingLastPathComponent
+        let alias = TestScratch.unique("alias")
+        try FileManager.default.createSymbolicLink(atPath: alias, withDestinationPath: folder)
+        let hard = TestScratch.unique("hard-token")
+        try FileManager.default.linkItem(atPath: real, toPath: hard)
+        let setup = WorkspaceSetup(profiles: [], gateway: .init(providers: [
+            .init(id: "a", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", key: "keychain:shared", keyFile: real),
+            .init(id: "b", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", key: "keychain:shared", keyFile: alias + "/token"),
+            .init(id: "c", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", key: "keychain:shared", keyFile: hard),
+        ]))
+
+        let report = try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: environment(held))
+
+        #expect(report.refused.isEmpty)
+        #expect(report.gateway.contains("Key of a, b and c stored (shared)"))
+        #expect(WorkspaceSetupKeyFile.expanded("~/keys/token") == NSHomeDirectory() + "/keys/token")
+    }
+
+    @Test("a first write that fails attempts no delete, because it created nothing")
+    func failedFirstWriteDeletesNothing() async throws {
+        let manager = try manager("gateway-first-write")
+        let held = GatewaySecrets.inMemory()
+        let deletes = Box(0)
+        let secrets = GatewaySecrets(
+            read: held.read, lookup: held.lookup,
+            write: { _, _ in throw Broken() },
+            delete: { reference in
+                deletes.value += 1
+                try held.delete(reference)
+            }
+        )
+        let setup = WorkspaceSetup(profiles: [], gateway: .init(providers: [
+            .init(id: "one", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", keyFile: try keyFile(dummy)),
+        ]))
+
+        await #expect(throws: WorkspaceSetupGatewayFailure.self) {
+            try await WorkspaceSetupApplier.apply(setup, manager: manager, environment: environment(secrets))
+        }
+        #expect(deletes.value == 0)
+    }
+
+    @Test("a reference no provider uses is reported even when the keychain cannot be read")
+    func droppedReferenceReportedWithoutReading() async throws {
+        let manager = try manager("gateway-dropped-unread")
+        let old = GatewayProvider(
+            id: GatewayProviderID("old"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:1/v1", apiKeyRef: "locked"
+        )
+        try await GatewayConfiguration(providers: [old]).save(to: manager.store)
+        let held = GatewaySecrets.inMemory(["locked": "value"])
+        let unreadable = GatewaySecrets(read: { _ in nil }, lookup: { _ in .failed("refused") }, write: held.write, delete: held.delete)
+
+        let report = try await WorkspaceSetupApplier.apply(
+            WorkspaceSetup(profiles: [], gateway: .init(removeProviders: ["old"])), manager: manager, environment: environment(unreadable)
+        )
+
+        #expect(report.gatewayRemarks == ["Nothing under locked was deleted from the keychain"])
+    }
+
+    @Test("a body that stops after the headers says why when it can: cancelled or timed out, otherwise ended early")
+    func bodyStopsAfterHeaders() async throws {
+        let provider = GatewayProvider(id: GatewayProviderID("p"), displayName: "", wire: .openAIChat, baseURL: "http://127.0.0.1:5/v1")
+        for (error, reason) in [
+            (URLError(.timedOut) as any Error, GatewayModelDiscovery.timedOut),
+            (CancellationError(), GatewayModelDiscovery.cancelled),
+            (Broken(), GatewayModelDiscovery.endedEarly),
+        ] {
+            do {
+                _ = try await GatewayModelDiscovery.fetch(provider, apiKey: "k", upstream: BodyFails(error: error))
+                Issue.record("the stub fails")
+            } catch let refusal as GatewayModelDiscoveryError {
+                #expect(refusal == .unreachable(reason))
+            }
+        }
+    }
+}
+
+private struct BodyFails: GatewayUpstream, @unchecked Sendable {
+    let error: any Error
+
+    func send(_ request: GatewayUpstreamRequest) async throws -> GatewayUpstreamResponse {
+        let error = error
+        return GatewayUpstreamResponse(status: 200, headers: GatewayHTTPHeaders(), body: AsyncThrowingStream { continuation in
+            continuation.finish(throwing: error)
+        })
     }
 }
 
