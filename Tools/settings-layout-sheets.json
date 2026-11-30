@@ -1,0 +1,146 @@
+{
+  "catalogue-servers|680": {
+    "idealHeight": 640,
+    "idealWidth": 640,
+    "minimumHeight": 640,
+    "minimumWidth": 640
+  },
+  "catalogue-servers|None": {
+    "idealHeight": 640,
+    "idealWidth": 640,
+    "minimumHeight": 640,
+    "minimumWidth": 640
+  },
+  "computer-use|680": {
+    "idealHeight": 1133,
+    "idealWidth": 744,
+    "minimumHeight": 620,
+    "minimumWidth": 560
+  },
+  "computer-use|None": {
+    "idealHeight": 1133,
+    "idealWidth": 744,
+    "minimumHeight": 620,
+    "minimumWidth": 560
+  },
+  "custom-agent-editor|680": {
+    "idealHeight": 620,
+    "idealWidth": 560,
+    "minimumHeight": 620,
+    "minimumWidth": 560
+  },
+  "custom-agent-editor|None": {
+    "idealHeight": 620,
+    "idealWidth": 560,
+    "minimumHeight": 620,
+    "minimumWidth": 560
+  },
+  "gateway-model-editor|680": {
+    "idealHeight": 520,
+    "idealWidth": 460,
+    "minimumHeight": 520,
+    "minimumWidth": 460
+  },
+  "gateway-model-editor|None": {
+    "idealHeight": 520,
+    "idealWidth": 460,
+    "minimumHeight": 520,
+    "minimumWidth": 460
+  },
+  "gateway-models|680": {
+    "idealHeight": 640,
+    "idealWidth": 640,
+    "minimumHeight": 640,
+    "minimumWidth": 640
+  },
+  "gateway-models|None": {
+    "idealHeight": 640,
+    "idealWidth": 640,
+    "minimumHeight": 640,
+    "minimumWidth": 640
+  },
+  "gateway-provider-editor|680": {
+    "idealHeight": 680,
+    "idealWidth": 560,
+    "minimumHeight": 680,
+    "minimumWidth": 560
+  },
+  "gateway-provider-editor|None": {
+    "idealHeight": 680,
+    "idealWidth": 560,
+    "minimumHeight": 680,
+    "minimumWidth": 560
+  },
+  "mcp-import|680": {
+    "idealHeight": 520,
+    "idealWidth": 560,
+    "minimumHeight": 520,
+    "minimumWidth": 560
+  },
+  "mcp-import|None": {
+    "idealHeight": 520,
+    "idealWidth": 560,
+    "minimumHeight": 520,
+    "minimumWidth": 560
+  },
+  "mcp-server-editor|680": {
+    "idealHeight": 600,
+    "idealWidth": 560,
+    "minimumHeight": 600,
+    "minimumWidth": 560
+  },
+  "mcp-server-editor|None": {
+    "idealHeight": 600,
+    "idealWidth": 560,
+    "minimumHeight": 600,
+    "minimumWidth": 560
+  },
+  "profile-new|680": {
+    "idealHeight": 540,
+    "idealWidth": 440,
+    "minimumHeight": 540,
+    "minimumWidth": 440
+  },
+  "profile-new|None": {
+    "idealHeight": 540,
+    "idealWidth": 440,
+    "minimumHeight": 540,
+    "minimumWidth": 440
+  },
+  "resource-usage|680": {
+    "idealHeight": 92,
+    "idealWidth": 92,
+    "minimumHeight": 0,
+    "minimumWidth": 92
+  },
+  "resource-usage|None": {
+    "idealHeight": 92,
+    "idealWidth": 92,
+    "minimumHeight": 0,
+    "minimumWidth": 92
+  },
+  "spend|680": {
+    "idealHeight": 908,
+    "idealWidth": 520,
+    "minimumHeight": 420,
+    "minimumWidth": 520
+  },
+  "spend|None": {
+    "idealHeight": 908,
+    "idealWidth": 520,
+    "minimumHeight": 420,
+    "minimumWidth": 520
+  },
+  "workspace-links|680": {
+    "idealHeight": 420,
+    "idealWidth": 522,
+    "minimumHeight": 420,
+    "minimumWidth": 520
+  },
+  "workspace-links|None": {
+    "idealHeight": 420,
+    "idealWidth": 522,
+    "minimumHeight": 420,
+    "minimumWidth": 520
+  }
+}

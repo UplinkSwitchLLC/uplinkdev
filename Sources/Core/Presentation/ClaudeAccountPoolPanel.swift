@@ -8,6 +8,7 @@ public struct ClaudeAccountPoolPanel: Sendable, Equatable {
         public let status: String
         public let isMember: Bool
         public let isLimited: Bool
+        public let isDefault: Bool
     }
 
     public static let title = "Account pool"
@@ -92,7 +93,8 @@ public struct ClaudeAccountPoolPanel: Sendable, Equatable {
                     isMember: isMember, cooldown: cooldown, active: input.activity[id] ?? 0, input: input
                 ),
                 isMember: isMember,
-                isLimited: cooldown != nil
+                isLimited: cooldown != nil,
+                isDefault: input.profileDefault.map { $0 == id } ?? standing.home.isDefault
             )
         }
         return ClaudeAccountPoolPanel(

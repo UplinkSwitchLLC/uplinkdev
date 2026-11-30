@@ -134,7 +134,7 @@ A scenario is a JSON file describing the state a test needs. This is a shortened
 | `quotas` | usage readings stored as if the agents had reported them: `provider` (`claudeCode`, `codex` or `grok`), `window` (the key an agent uses, such as `five_hour`, `primary` or `weekly`), and optionally `label`, `hours`, `used` (a fraction, `1` is a limit reached), `resetsInMinutes`, `readMinutesAgo` (how long before launch the reading was taken, for a panel that has to say its age) and `account` (the id of the account the reading belongs to, the provider's default account when left out). A reading is drawn only under the account it was read for, so a reading seeded for one account is never shown while another is in use. A window with no `used` is one the agent named and did not measure, drawn without a figure. A preview seeded with readings stops asking the real agents for them, so they stay as written. |
 | `silentAgents` | agents that answer nothing when the panel asks, so it draws them saying they did not answer, with Try again, instead of a reading. A seeded agent reports no cache of its own, so the longer reason that names when it last reported is not one a scenario can produce. Each has to be one that reports usage. A scenario naming one holds the seeded readings the same way `quotas` does, so the real agents are never asked |
 | `agentsWithoutLimits` | agents that answer the panel to say plan limits do not apply to them, which is what the Claude Code CLI does when it holds no subscription credentials of its own. Each has to be one that reports usage. The panel draws the sentence whether or not the agent still has readings left to show, so a scenario may name one and seed its windows at the same time |
-| `agentSettings` | what the Agents tab of the settings window shows, in place of the CLIs that tab would otherwise probe on this Mac. Only that tab and the GitHub username read it: the setup check behind the Welcome window still asks the real CLIs. `agents` lists, per agent, `agent`, `state` (`connected`, `installed` or `notInstalled`), and optionally `version` and `details`, an ordered list of `{"label", "value"}` rows such as Provider, Login method, Organization and Email. An agent the block does not name is shown as not installed, and one that is not installed carries no version or details. `github` is the GitHub user name a `github_username` branch prefix uses; leaving it out uses none. Without the block the real CLIs and `gh` are asked as before. It is independent of `accounts`, which names the spend screen's rows: a scenario setting both should give each agent the same email in each |
+| `agentSettings` | what the Agents tab of the settings window shows, in place of the CLIs that tab would otherwise probe on this Mac. Only that tab and the GitHub username read it: the setup check behind the Welcome window still asks the real CLIs. `agents` lists, per agent, `agent`, `state` (`connected`, `installed` or `notInstalled`), and optionally `version` and `details`, an ordered list of `{"label", "value"}` rows such as Provider, Login method, Organization and Email. An agent the block does not name is shown as not installed, and one that is not installed carries no version or details. `github` is the GitHub user name a `github_username` branch prefix uses; leaving it out uses none. `pool` seeds the Claude Code account pool: `members` names accounts by `label`, with `default` for the unlabelled one, `limitedMinutes` rate-limits an account for that many minutes from launch, `activeWorkspaces` is what the pool reads as each account's busy workspaces, and `autoPick` and `rotation` are the two settings; every name has to be a Claude Code account of the scenario's `accounts`. Without the block the real CLIs and `gh` are asked as before. It is independent of `accounts`, which names the spend screen's rows: a scenario setting both should give each agent the same email in each |
 | `notifications` | what the bell in the toolbar lists: `event` (a `NotificationEvent` case), `project`, `workspace`, and optionally `chat`, `detail`, `minutesAgo` and `read`. `removed` seeds a row for a workspace that no longer exists, whose name need not be declared. A project, workspace or chat the scenario does not declare is refused |
 | `profile` | the profile the project belongs to, by name: `Unified`, or one declared in `profiles`. Left out it is Unified, so a scenario that never heard of profiles is unchanged. A name the scenario does not declare is refused |
 | `accounts` on a project | the account each agent of that project runs under, as `{"claudeCode": "client"}`, naming a labelled account of the scenario. Every workspace and chat of the project runs it |
@@ -211,8 +211,21 @@ the script passes, so the probe never reads or writes the login keychain: with t
 It exists because a segmented picker of every agent outgrew the column: the form's side margin was
 read back from the form's own width, so a page wider than the column grew by its overflow on every
 pass (744, 808, 872 points and on, 64 at a time) until AppKit threw "needs another Update
-Constraints pass". The margin is now taken from the width the window offers, through a
-`GeometryReader`, so nothing a page draws can feed back into it.
+Constraints pass". Inside a page the margin is now taken from the width a zero minimum frame is
+offered, measured outside the frame, so nothing a page draws can feed back into it; a form with no
+column in its environment, a sheet or a window of its own, is left exactly as it was.
+
+The same run then hosts every sheet and window that uses `.settingsForm()` outside the settings
+window (the MCP server editor and import sheet, the custom agent editor, the gateway provider,
+model and models sheets, the catalogue, the new profile sheet, resource usage, spend, workspace
+links and computer use), alone and with a page's column in its environment. It fails when one has
+no size of its own, draws outside itself, or measures differently from
+`Tools/settings-layout-sheets.json`: the ideal size always, and the minimum where no column is in
+the environment. That file holds the sizes measured on `main` before the margin changed, and
+`./Tools/settings-layout-probe.sh --record` writes it again after a sheet is changed on purpose. A
+`GeometryReader` was tried for the margin first and is the reason the file exists: it has no ideal
+size, so computer use opened at 560 by 620 rather than 744 by 1133, spend at 420 rather than 908
+points tall, and resource usage at 10 by 10.
 
 `Tools/scenarios/toolbar-band.json` seeds `breakwater` with one workspace of one chat, one of three
 chats and one with sixty changed files, the cases to compare the top of the window in. Launched with
@@ -267,6 +280,9 @@ database.
                                draw the Increase Contrast appearances
     --capture-delay <seconds>  how long to settle before shooting
     --stage <name>             what to arrange before shooting
+    --scroll-to <label>        scroll the window's longest scroll view until a control with that
+                               accessibility label is in view, and fail if none has it
+    --scroll-margin <points>   how far below the top of the view that control is left (12)
 
 The same flag already took `--new-workspace`, `--new-project`, `--project-setup`, `--settings`
 with `--settings-tab`, `--repo-settings`, `--about`, `--welcome` and `--sidebar-width`, and still

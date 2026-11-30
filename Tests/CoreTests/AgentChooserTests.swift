@@ -69,9 +69,64 @@ struct AgentChooserTests {
     func summary() {
         let seeded: [AgentReadiness] = [.connected, .connected, .installed, .connected]
             + Array(repeating: .notInstalled, count: 6)
-        #expect(AgentChooser.summary(seeded) == "3 connected \u{00B7} 1 installed \u{00B7} 6 not installed")
+        #expect(AgentChooser.summary(seeded) == "3 ready \u{00B7} 1 needs setting up \u{00B7} 6 not installed")
+        #expect(AgentChooser.summary([.installed, .installed]) == "2 need setting up")
         #expect(AgentChooser.summary([.notInstalled, .notInstalled]) == "2 not installed")
         #expect(AgentChooser.summary([.connected, .checking]) == "Looking for 2 agents on this Mac")
         #expect(AgentChooser.summary([]) == "")
+    }
+
+    @Test("the agent built into the app is ready on its providers, or says it needs one, and is never not installed")
+    func builtInAgent() {
+        let none = AgentChooser.state(of: .native, status: nil, isLoading: false, facts: AgentSetupFacts(usableProviders: 0))
+        #expect(none == AgentTileState(readiness: .installed, caption: "Needs a provider"))
+        let one = AgentChooser.state(of: .native, status: nil, isLoading: false, facts: AgentSetupFacts(usableProviders: 1))
+        #expect(one == AgentTileState(readiness: .connected, caption: "Ready on 1 provider"))
+        let three = AgentChooser.state(of: .native, status: nil, isLoading: true, facts: AgentSetupFacts(usableProviders: 3))
+        #expect(three.caption == "Ready on 3 providers")
+        let unread = AgentChooser.state(of: .native, status: nil, isLoading: false, facts: AgentSetupFacts())
+        #expect(unread.readiness == .checking)
+        let seededAsMissing = AgentChooser.state(
+            of: .native, status: AgentStatus(kind: .native, connection: .notInstalled), isLoading: false,
+            facts: AgentSetupFacts(usableProviders: 2)
+        )
+        #expect(seededAsMissing.readiness != .notInstalled)
+    }
+
+    @Test("custom agents are counted rather than looked for on the PATH")
+    func customAgents() {
+        let missing = AgentStatus(kind: .custom, connection: .notInstalled)
+        let none = AgentChooser.state(of: .custom, status: missing, isLoading: false, facts: AgentSetupFacts(customAgents: 0))
+        #expect(none == AgentTileState(readiness: .notInstalled, caption: "None defined"))
+        let two = AgentChooser.state(of: .custom, status: missing, isLoading: false, facts: AgentSetupFacts(customAgents: 2))
+        #expect(two == AgentTileState(readiness: .connected, caption: "2 defined"))
+        #expect(!none.canSignIn)
+    }
+
+    @Test("a command line agent reads its state and version from the catalogue, and checks while it loads")
+    func commandLineAgents() {
+        let status = AgentStatus(kind: .codex, connection: .connected, version: "0.50.0")
+        let ready = AgentChooser.state(of: .codex, status: status, isLoading: false, facts: AgentSetupFacts())
+        #expect(ready == AgentTileState(readiness: .connected, caption: "Connected \u{00B7} 0.50.0"))
+        #expect(AgentChooser.state(of: .codex, status: status, isLoading: true, facts: AgentSetupFacts()).readiness == .checking)
+        #expect(AgentChooser.state(of: .pi, status: nil, isLoading: false, facts: AgentSetupFacts()).caption == "Not installed")
+    }
+
+    @Test("only an enabled provider with its key, or one that needs none, counts for the built in agent")
+    func usableProviders() {
+        func provider(_ name: String, key: String?, enabled: Bool) -> GatewayProvider {
+            GatewayProvider(
+                id: GatewayProviderID(name), displayName: name, wire: .anthropicMessages,
+                baseURL: "https://\(name).invalid", apiKeyRef: key, isEnabled: enabled
+            )
+        }
+        let configuration = GatewayConfiguration(providers: [
+            provider("anthropic", key: "provider.anthropic", enabled: true),
+            provider("openai", key: "provider.openai", enabled: true),
+            provider("ollama", key: nil, enabled: true),
+            provider("openrouter", key: "provider.openrouter", enabled: false),
+        ])
+        #expect(AgentSetupFacts.usableProviders(in: configuration, keyed: [GatewayProviderID("anthropic"), GatewayProviderID("openrouter")]) == 2)
+        #expect(AgentSetupFacts.usableProviders(in: GatewayConfiguration(), keyed: []) == 0)
     }
 }

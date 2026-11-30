@@ -3,16 +3,11 @@ import SwiftUI
 
 struct AgentChooserView: View {
     @Binding var selection: AgentKind
-    let statuses: [AgentKind: AgentStatus]
-    let isLoading: Bool
+    let states: [AgentKind: AgentTileState]
     var kinds: [AgentKind] = AgentKind.allCases
 
     @State private var columns = 2
     @FocusState private var isFocused: Bool
-
-    static func readiness(of kind: AgentKind, in statuses: [AgentKind: AgentStatus], isLoading: Bool) -> AgentReadiness {
-        isLoading ? .checking : AgentReadiness(statuses[kind]?.connection ?? .notInstalled)
-    }
 
     var body: some View {
         LazyVGrid(
@@ -26,8 +21,7 @@ struct AgentChooserView: View {
             ForEach(kinds) { kind in
                 AgentChooserTile(
                     kind: kind,
-                    readiness: Self.readiness(of: kind, in: statuses, isLoading: isLoading),
-                    version: statuses[kind]?.version,
+                    state: states[kind] ?? AgentTileState(readiness: .checking, caption: AgentReadiness.checking.title),
                     isSelected: kind == selection,
                     showsFocus: isFocused && kind == selection
                 ) {
@@ -74,8 +68,7 @@ struct AgentChooserView: View {
 
 private struct AgentChooserTile: View {
     let kind: AgentKind
-    let readiness: AgentReadiness
-    let version: String?
+    let state: AgentTileState
     let isSelected: Bool
     let showsFocus: Bool
     let choose: () -> Void
@@ -87,16 +80,16 @@ private struct AgentChooserTile: View {
     var body: some View {
         Button(action: choose) {
             HStack(alignment: .center, spacing: Metrics.inset) {
-                AgentReadinessDot(readiness: readiness)
+                AgentReadinessDot(readiness: state.readiness)
 
                 VStack(alignment: .leading, spacing: Metrics.spacingHair) {
                     Text(kind.label)
                         .font(Typo.bodyEmphasis)
-                        .foregroundStyle(readiness == .notInstalled ? Palette.textSecondary : Palette.textPrimary)
+                        .foregroundStyle(state.readiness == .notInstalled ? Palette.textSecondary : Palette.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.tail)
 
-                    Text(AgentChooser.caption(readiness, version: version))
+                    Text(state.caption)
                         .font(Typo.caption)
                         .monospacedDigit()
                         .foregroundStyle(Palette.textSecondary)
@@ -117,9 +110,9 @@ private struct AgentChooserTile: View {
         .focusable(false)
         .onHover { isHovering = $0 }
         .animation(Motion.hover, value: isHovering)
-        .help("\(kind.label): \(readiness.title)")
+        .help("\(kind.label): \(state.caption)")
         .accessibilityLabel(kind.label)
-        .accessibilityValue(AgentChooser.caption(readiness, version: version))
+        .accessibilityValue(state.caption)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("agent-chooser-\(kind.rawValue)")
     }

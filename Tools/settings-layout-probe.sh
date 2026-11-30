@@ -5,6 +5,14 @@
 # control or accessible element is drawn outside the detail column.
 #
 #   make preview && ./Tools/settings-layout-probe.sh
+#   ./Tools/settings-layout-probe.sh --record    write the sheet sizes measured as the expectation
+#
+# It then hosts every sheet and window that uses .settingsForm() outside the settings window, alone
+# and with a page's column in its environment, and fails when one has no size of its own, draws
+# outside itself, or measures differently from Tools/settings-layout-sheets.json, which holds the
+# sizes measured before the margin fix: the ideal size always, and the minimum too where no column
+# is in the environment, because inside a page the minimum width is 0 on purpose. Pictures of each
+# are left in the evidence folder.
 #
 # A segmented picker of every agent once outgrew the column, and the form's margin, read back from
 # the form's own width, grew with it pass after pass until AppKit aborted with "needs another Update
@@ -31,16 +39,19 @@ if [ -n "$(find Sources -type f -newer "$app_path/Contents/MacOS/UplinkDev" -pri
   exit 1
 fi
 
+record=0
+[ "${1:-}" = "--record" ] && record=1
 probe_root="$(mktemp -d "${TMPDIR:-/tmp}/uplinkdev-settings-layout.XXXXXX")"
+mkdir -p "$probe_root/sheets"
 
-python3 - "$app_path" "$app_name" "$probe_root" "$PWD" <<'PY'
+python3 - "$app_path" "$app_name" "$probe_root" "$PWD" "$record" <<'PY'
 import json
 import pathlib
 import subprocess
 import sys
 import time
 
-app, name, root, repo = sys.argv[1:]
+app, name, root, repo, record = sys.argv[1:]
 binary = pathlib.Path(app, 'Contents/MacOS/UplinkDev')
 if b'settings-layout' not in binary.read_bytes():
     raise SystemExit('The preview app predates this probe. Run make preview again.')
@@ -54,6 +65,7 @@ try:
          '--env', 'UD_GATEWAY_SECRETS=memory',
          '--stdout', f'{root}/probe.out', '--stderr', f'{root}/probe.log',
          '--args', '--settings-layout-probe', str(report),
+         '--settings-layout-captures', f'{root}/sheets',
          '--scenario', scenario, '--window-hidden'],
         timeout=900, check=False,
     )
@@ -70,6 +82,29 @@ for page in result.get('pages', []):
 for failure in result.get('failures', []):
     print(f'FAIL {failure}')
 
+expectations = pathlib.Path(repo, 'Tools/settings-layout-sheets.json')
+sheets = {
+    f"{page['sheet']}|{page.get('column')}": {key: round(page[key]) for key in ('idealWidth', 'idealHeight', 'minimumWidth', 'minimumHeight')}
+    for page in result.get('pages', []) if 'sheet' in page
+}
+differ = []
+if record == '1' and sheets:
+    expectations.write_text(json.dumps(sheets, indent=2, sort_keys=True) + '\n')
+    print(f'recorded {len(sheets)} sheet sizes in {expectations}')
+elif expectations.exists() and sheets:
+    expected = json.loads(expectations.read_text())
+    for key, wanted in sorted(expected.items()):
+        got = sheets.get(key)
+        if got is None:
+            differ.append(f'{key}: not measured')
+            continue
+        for field, value in wanted.items():
+            checked = key.endswith('|None') or field.startswith('ideal')
+            if checked and abs(got[field] - value) > 1:
+                differ.append(f'{key}: {field} {got[field]}, expected {value}')
+    for line in differ:
+        print(f'FAIL sheet size {line}')
+
 crashes = sorted(
     (p for p in reports.glob(f'{name}*.ips') if p.stat().st_mtime >= started),
     key=lambda p: p.stat().st_mtime,
@@ -84,8 +119,8 @@ for crash in crashes:
 if not result:
     log = pathlib.Path(root, 'probe.log')
     print(log.read_text()[-4000:] if log.exists() else 'the probe wrote no report and no log')
-if crashes or not result.get('finished') or not result.get('passed'):
-    where = result.get('stalled') or result.get('last') or 'before the first page'
+if crashes or differ or not result.get('finished') or not result.get('passed'):
+    where = result.get('stalled') or result.get('last') or ('the sheets' if result.get('finished') else 'before the first page')
     raise SystemExit(f'the settings layout probe failed at {where}; evidence: {root}')
-print(f'{len(result["pages"])} pages fit their column. Probe evidence: {root}')
+print(f'{len(result["pages"])} pages and sheets fit. Probe evidence: {root}')
 PY

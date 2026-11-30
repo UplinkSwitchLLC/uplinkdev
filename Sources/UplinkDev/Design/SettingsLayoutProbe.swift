@@ -62,7 +62,7 @@ enum SettingsLayoutProbe {
             }
         }
 
-        guard let repo = ProbeHarness.appModel?.repos.first else { harness.fail("the scenario seeded no project") }
+        guard let app = ProbeHarness.appModel, let repo = app.repos.first else { harness.fail("the scenario seeded no project") }
         guard let project = await openProjectSettings() else { harness.fail("the project settings window never opened") }
         for size in sizes {
             await resize(project, to: size)
@@ -70,6 +70,14 @@ enum SettingsLayoutProbe {
                 RepoSettingsPaneRequest.post(pane, for: repo.id)
                 await measure(project, size: size, page: "project/\(pane.rawValue)")
             }
+        }
+
+        let sheets = await measureSheets(
+            app, capturingTo: ProbeHarness.value(for: "--settings-layout-captures")
+        )
+        watch.withLock { state in
+            state.pages += sheets.pages
+            state.failures += sheets.failures
         }
 
         let (pages, failures) = watch.withLock { ($0.pages, $0.failures) }
@@ -225,7 +233,7 @@ enum SettingsLayoutProbe {
         return window.contentViewController.flatMap(walk)?.splitViewItems.last?.minimumThickness
     }
 
-    private static func span(of view: NSView, named name: String, in window: NSWindow) -> SettingsColumn.Span {
+    static func span(of view: NSView, named name: String, in window: NSWindow) -> SettingsColumn.Span {
         let frame = view.convert(view.bounds, to: nil)
         return SettingsColumn.Span(name: name, minX: frame.minX, maxX: frame.maxX)
     }
@@ -235,7 +243,7 @@ enum SettingsLayoutProbe {
         return SettingsColumn.Span(name: "detail", minX: frame.minX, maxX: frame.maxX)
     }
 
-    private static func controls(under root: NSView, in window: NSWindow) -> [SettingsColumn.Span] {
+    static func controls(under root: NSView, in window: NSWindow) -> [SettingsColumn.Span] {
         var found: [SettingsColumn.Span] = []
         func walk(_ view: NSView) {
             guard !view.isHidden, view.alphaValue > 0 else { return }
@@ -248,7 +256,7 @@ enum SettingsLayoutProbe {
         return found
     }
 
-    private static func accessible(under root: NSView, in window: NSWindow) -> [SettingsColumn.Span] {
+    static func accessible(under root: NSView, in window: NSWindow) -> [SettingsColumn.Span] {
         var found: [SettingsColumn.Span] = []
         var visited = 0
         func walk(_ element: Any) {

@@ -25,9 +25,57 @@ public enum AgentReadiness: String, Sendable, CaseIterable {
     public var isReady: Bool { self == .connected }
 }
 
+public struct AgentTileState: Sendable, Equatable {
+    public var readiness: AgentReadiness
+    public var caption: String
+
+    public init(readiness: AgentReadiness, caption: String) {
+        self.readiness = readiness
+        self.caption = caption
+    }
+
+    public var canSignIn: Bool { readiness == .connected || readiness == .installed }
+}
+
+public struct AgentSetupFacts: Sendable, Equatable {
+    public var usableProviders: Int?
+    public var customAgents: Int?
+
+    public init(usableProviders: Int? = nil, customAgents: Int? = nil) {
+        self.usableProviders = usableProviders
+        self.customAgents = customAgents
+    }
+
+    public static func usableProviders(in configuration: GatewayConfiguration, keyed: Set<GatewayProviderID>) -> Int {
+        configuration.providers.filter { provider in
+            provider.isEnabled && (provider.apiKeyRef == nil || keyed.contains(provider.id))
+        }.count
+    }
+}
+
 public enum AgentChooser {
     public static let tileMinimum = 150.0
     public static let spacing = 8.0
+    public static let needsProvider = "Needs a provider"
+    public static let noneDefined = "None defined"
+
+    public static func state(
+        of kind: AgentKind, status: AgentStatus?, isLoading: Bool, facts: AgentSetupFacts
+    ) -> AgentTileState {
+        switch kind {
+        case .native:
+            guard let count = facts.usableProviders else { return AgentTileState(readiness: .checking, caption: AgentReadiness.checking.title) }
+            guard count > 0 else { return AgentTileState(readiness: .installed, caption: needsProvider) }
+            return AgentTileState(readiness: .connected, caption: count == 1 ? "Ready on 1 provider" : "Ready on \(count) providers")
+        case .custom:
+            guard let count = facts.customAgents else { return AgentTileState(readiness: .checking, caption: AgentReadiness.checking.title) }
+            guard count > 0 else { return AgentTileState(readiness: .notInstalled, caption: noneDefined) }
+            return AgentTileState(readiness: .connected, caption: "\(count) defined")
+        default:
+            let readiness: AgentReadiness = isLoading ? .checking : AgentReadiness(status?.connection ?? .notInstalled)
+            return AgentTileState(readiness: readiness, caption: caption(readiness, version: status?.version))
+        }
+    }
 
     public enum Move: Sendable {
         case left
@@ -76,12 +124,14 @@ public enum AgentChooser {
     public static func summary(_ readiness: [AgentReadiness]) -> String {
         guard !readiness.isEmpty else { return "" }
         if readiness.contains(.checking) { return "Looking for \(readiness.count) agents on this Mac" }
-        let counted: [(AgentReadiness, String)] = [
-            (.connected, "connected"), (.installed, "installed"), (.notInstalled, "not installed"),
+        let counted: [(AgentReadiness, String, String)] = [
+            (.connected, "ready", "ready"),
+            (.installed, "needs setting up", "need setting up"),
+            (.notInstalled, "not installed", "not installed"),
         ]
-        return counted.compactMap { state, words in
+        return counted.compactMap { state, one, many in
             let count = readiness.filter { $0 == state }.count
-            return count > 0 ? "\(count) \(words)" : nil
+            return count > 0 ? "\(count) \(count == 1 ? one : many)" : nil
         }
         .joined(separator: " \u{00B7} ")
     }

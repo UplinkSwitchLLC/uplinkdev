@@ -1,10 +1,26 @@
 {
   "welcome": false,
+  "accounts": [
+    { "provider": "claudeCode", "email": "demo@uplinkdev.invalid", "plan": "Max" },
+    { "provider": "claudeCode", "email": "studio@uplinkdev.invalid", "plan": "Max", "label": "studio" },
+    { "provider": "claudeCode", "email": "lab@uplinkdev.invalid", "plan": "Max", "label": "lab" },
+    { "provider": "claudeCode", "email": "night@uplinkdev.invalid", "plan": "Pro", "label": "night" }
+  ],
   "projects": [
-    { "name": "harbour", "commits": ["Start harbour"] }
+    {
+      "name": "harbour",
+      "commits": ["Start harbour"],
+      "workspaces": [{ "name": "Lamp", "branch": "lamp" }]
+    }
   ],
   "agentSettings": {
     "github": "demo-studio",
+    "pool": {
+      "members": ["default", "studio", "lab"],
+      "limitedMinutes": { "lab": 47 },
+      "activeWorkspaces": { "studio": 2 },
+      "rotation": "ask"
+    },
     "agents": [
       {
         "agent": "claudeCode",
@@ -29,6 +45,11 @@
         ]
       },
       { "agent": "grok", "state": "installed", "version": "0.1.0" },
+      {
+        "agent": "native",
+        "state": "connected",
+        "details": [{ "label": "Runs", "value": "Inside UplinkDev, on the models of Providers & Gateway" }]
+      },
       {
         "agent": "antigravity",
         "state": "connected",

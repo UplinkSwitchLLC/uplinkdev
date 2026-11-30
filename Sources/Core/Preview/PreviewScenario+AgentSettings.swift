@@ -35,18 +35,74 @@ extension PreviewScenario {
             }
         }
 
+        public struct Pool: Sendable, Equatable, Codable {
+            public static let defaultLabel = "default"
+
+            public var members: [String]
+            public var limitedMinutes: [String: Double]
+            public var activeWorkspaces: [String: Int]
+            public var autoPick: Bool
+            public var rotation: ClaudeAccountPool.Rotation
+
+            public init(
+                members: [String] = [],
+                limitedMinutes: [String: Double] = [:],
+                activeWorkspaces: [String: Int] = [:],
+                autoPick: Bool = true,
+                rotation: ClaudeAccountPool.Rotation = .ask
+            ) {
+                self.members = members
+                self.limitedMinutes = limitedMinutes
+                self.activeWorkspaces = activeWorkspaces
+                self.autoPick = autoPick
+                self.rotation = rotation
+            }
+
+            public init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                members = try container.decodeIfPresent([String].self, forKey: .members) ?? []
+                limitedMinutes = try container.decodeIfPresent([String: Double].self, forKey: .limitedMinutes) ?? [:]
+                activeWorkspaces = try container.decodeIfPresent([String: Int].self, forKey: .activeWorkspaces) ?? [:]
+                autoPick = try container.decodeIfPresent(Bool.self, forKey: .autoPick) ?? true
+                rotation = try container.decodeIfPresent(ClaudeAccountPool.Rotation.self, forKey: .rotation) ?? .ask
+            }
+
+            public static func account(_ label: String) -> AgentAccountID {
+                guard label != defaultLabel else { return AgentAccountHome.defaultID(for: ClaudeAccountPool.provider) }
+                return Account(provider: ClaudeAccountPool.provider, email: "", label: label).id
+            }
+
+            public func pool(holder: ProfileID, at now: Date) -> ClaudeAccountPool {
+                var pool = ClaudeAccountPool(autoPick: autoPick, rotation: rotation)
+                for label in members { pool.set(Self.account(label), member: true, of: holder) }
+                for (label, minutes) in limitedMinutes.sorted(by: { $0.key < $1.key }) {
+                    pool.recordLimit(
+                        on: Self.account(label), cliReset: now.addingTimeInterval(minutes * 60), quotaReset: nil, at: now
+                    )
+                }
+                return pool
+            }
+
+            public var activity: [AgentAccountID: Int] {
+                Dictionary(activeWorkspaces.map { (Self.account($0.key), $0.value) }, uniquingKeysWith: { $1 })
+            }
+        }
+
         public var agents: [Agent]
         public var github: String?
+        public var pool: Pool?
 
-        public init(agents: [Agent] = [], github: String? = nil) {
+        public init(agents: [Agent] = [], github: String? = nil, pool: Pool? = nil) {
             self.agents = agents
             self.github = github
+            self.pool = pool
         }
 
         public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             agents = try container.decodeIfPresent([Agent].self, forKey: .agents) ?? []
             github = try container.decodeIfPresent(String.self, forKey: .github)
+            pool = try container.decodeIfPresent(Pool.self, forKey: .pool)
         }
 
         public var statuses: [AgentStatus] {
@@ -95,6 +151,16 @@ extension PreviewScenario {
                 if !labels.insert(detail.label).inserted {
                     problems.append("detail \"\(detail.label)\" of agent \(name) is named twice")
                 }
+            }
+        }
+        if let pool = agentSettings.pool {
+            let labels = Set(accounts.filter { $0.provider == ClaudeAccountPool.provider }.map { $0.label ?? AgentSettings.Pool.defaultLabel })
+            let named = pool.members + Array(pool.limitedMinutes.keys) + Array(pool.activeWorkspaces.keys)
+            for label in Set(named).sorted() where !labels.contains(label) {
+                problems.append("the account pool names \(label), which is not a Claude Code account of the scenario")
+            }
+            if pool.limitedMinutes.values.contains(where: { $0 <= 0 }) {
+                problems.append("a rate limit in the account pool has to end in the future")
             }
         }
         if let github = agentSettings.github, github.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
