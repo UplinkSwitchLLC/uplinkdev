@@ -17,6 +17,10 @@ public struct ModelIdentifier: Equatable, Sendable {
         _ raw: String,
         models: [AgentKind: [AgentModel]] = [:]
     ) -> ModelIdentifier {
+        resolve(raw, lookup: ModelLookup(models))
+    }
+
+    public static func resolve(_ raw: String, lookup: ModelLookup) -> ModelIdentifier {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return ModelIdentifier(model: raw) }
         if let name = GatewayModelName.name(in: trimmed) {
@@ -28,7 +32,7 @@ public struct ModelIdentifier: Equatable, Sendable {
                 return ModelIdentifier(model: trimmed, kind: .claudeCode)
             }
             for kind in AgentKind.runnable where kind != .claudeCode {
-                if let match = model(named: trimmed, in: models[kind] ?? []) {
+                if let match = lookup.model(named: trimmed, on: kind) {
                     return ModelIdentifier(model: match, kind: kind)
                 }
             }
@@ -38,7 +42,7 @@ public struct ModelIdentifier: Equatable, Sendable {
             return ModelIdentifier(model: trimmed)
         }
 
-        let model = named == .claudeCode ? rest : model(named: rest, in: models[named] ?? []) ?? rest
+        let model = named == .claudeCode ? rest : lookup.model(named: rest, on: named) ?? rest
         return ModelIdentifier(model: model, kind: named, namesBackend: true)
     }
 
@@ -71,14 +75,7 @@ public struct ModelIdentifier: Equatable, Sendable {
             .contains { normalised($0) == head }
     }
 
-    private static func model(named value: String, in models: [AgentModel]) -> String? {
-        let wanted = normalised(value)
-        guard !wanted.isEmpty else { return nil }
-        if let exact = models.first(where: { normalised($0.id) == wanted }) { return exact.id }
-        return models.first { normalised($0.displayName) == wanted }?.id
-    }
-
-    private static func normalised(_ value: String) -> String {
+    static func normalised(_ value: String) -> String {
         value.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 }
