@@ -327,7 +327,9 @@ public struct GatewayModelProbe: Sendable {
         var corrected = false
         var pending: GatewayCorrection?
         while true {
-            if provider.wire == .anthropicMessages, let fitted = AnthropicThinking.fittingBudget(body) { body = fitted }
+            body = GatewayAdaptation.prepared(
+                body, wire: provider.wire, model: model, profile: book.profile(key), mode: pending?.thinkingMode
+            ).body
             guard let outgoing = upstreamRequest(body, streams: false) else {
                 return .unreachable("The base URL of \(provider.title) is not an address.")
             }

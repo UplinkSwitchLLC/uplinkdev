@@ -14,11 +14,17 @@ extension GatewayService {
         var notes: [String]
         var repairsToolCalls = false
         var credentials: [String] = []
+        var thinkingMode: AnthropicThinkingMode?
+
+        mutating func correct(_ correction: GatewayCorrection, to fixed: GatewayJSON) {
+            body = fixed
+            if case .thinking(let mode) = correction.change { thinkingMode = mode }
+        }
     }
 
     enum Delivery: Sendable {
         case done(accepted: Bool)
-        case empty
+        case empty(accepted: Bool)
         case refusedFirst(GatewayUpstreamError)
     }
 
@@ -145,7 +151,7 @@ extension GatewayService {
                let fixed = correction.applied(to: attempt.body) {
                 pendingCorrection = correction
                 correctedOnce = true
-                attempt.body = fixed
+                attempt.correct(correction, to: fixed)
                 await note([correction.note], on: record.id, target: target)
                 outcome = await send(&attempt, request: request, exchange: exchange)
             }
@@ -169,7 +175,7 @@ extension GatewayService {
                            let fixed = correction.applied(to: attempt.body) {
                             correctedOnce = true
                             pendingCorrection = correction
-                            attempt.body = fixed
+                            attempt.correct(correction, to: fixed)
                             await note([correction.note], on: record.id, target: target)
                             outcome = await send(&attempt, request: request, exchange: exchange)
                             continue
@@ -179,14 +185,14 @@ extension GatewayService {
                     }
                     let accepted = switch delivered {
                     case .done(let accepted): accepted
-                    case .empty: true
+                    case .empty(let accepted): accepted
                     case .refusedFirst: false
                     }
                     if accepted, let correction = pendingCorrection {
                         let sent = attempt.body
                         learn(target.key) { profile, date in correction.learn(into: &profile, at: date, sent: sent) }
+                        pendingCorrection = nil
                     }
-                    pendingCorrection = nil
                     guard case .empty = delivered, let limit, let raised else {
                         if !retriesEmpty, let limit {
                             learn(target.key) { profile, date in GatewayEmptyAnswer.learn(limit: limit, into: &profile, at: date) }
@@ -260,9 +266,11 @@ extension GatewayService {
 
     func send(_ attempt: inout Attempt, request: GatewayHTTPRequest, exchange: Exchange) async -> Outcome {
         let provider = attempt.target.provider
-        if provider.wire == .anthropicMessages, let fitted = AnthropicThinking.fittingBudget(attempt.body) {
-            attempt.body = fitted
-        }
+        let ready = GatewayAdaptation.prepared(
+            attempt.body, wire: provider.wire, model: attempt.target.model, profile: attempt.target.profile, mode: attempt.thinkingMode
+        )
+        attempt.body = ready.body
+        if !ready.notes.isEmpty { await note(ready.notes, on: exchange.record, target: attempt.target) }
         let key = apiKey(for: provider)
         attempt.credentials = Self.credentials(key: key, of: provider)
         let secrets = attempt.credentials
@@ -404,7 +412,7 @@ extension GatewayService {
         if holdsEmpty, let decoded,
            GatewayEmptyAnswer.isEmpty(decoded, limit: GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)) {
             await discard(decoded.usage, target: target, exchange: exchange)
-            return .empty
+            return .empty(accepted: true)
         }
         if sameWire, !exchange.streams {
             if let decoded, let fixed = await sameWireRepair(decoded, attempt: attempt, exchange: exchange, client: client, body: body) {
@@ -530,7 +538,11 @@ extension GatewayService {
             var events: [GatewayStreamEvent] = []
             if let event = frame.event {
                 relay.observe(event)
-                events = decoder.decode(event).map { Self.redacting($0, secrets: secrets) }
+                events = decoder.decode(event)
+                if event.event == "error", !events.contains(where: { Self.failure($0) != nil }) {
+                    events = [Self.unreadableFailure(event)]
+                }
+                events = events.map { Self.redacting($0, secrets: secrets) }
             }
             meter.add(events, at: .now)
             let failure = events.lazy.compactMap(Self.failure).first
@@ -538,7 +550,7 @@ extension GatewayService {
             if !events.isEmpty, failure == nil { accepted = true }
             let passed = relay.pass(events)
             let out: Data = if relay.translates {
-                frame.event == nil ? (frame.hasComment ? Self.keepalive : Data()) : translated(passed)
+                (frame.hasComment ? Self.keepalive : Data()) + translated(passed)
             } else if let event = frame.event, failure != nil {
                 Self.redacted(event, secrets: secrets).encoded
             } else {
@@ -637,7 +649,7 @@ extension GatewayService {
                limit: GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)
            ) {
             await discard(meter.usage, target: target, exchange: exchange)
-            return .empty
+            return .empty(accepted: accepted)
         }
         if !begun { try? await open() }
         let passed = relay.pass(late)
@@ -687,7 +699,15 @@ extension GatewayService {
 
     static func redacting(_ event: GatewayStreamEvent, secrets: [String]) -> GatewayStreamEvent {
         guard case .failure(let status, let kind, let message) = event else { return event }
-        return .failure(status: status, kind: kind, message: redacting(message, secrets: secrets))
+        return .failure(status: status, kind: redacting(kind, secrets: secrets), message: redacting(message, secrets: secrets))
+    }
+
+    static func unreadableFailure(_ event: ServerSentEvent) -> GatewayStreamEvent {
+        let text = event.data.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .failure(
+            status: 500, kind: "api_error",
+            message: text.isEmpty ? "The provider sent an error event with nothing in it." : String(text.prefix(2_000))
+        )
     }
 
     static func redacted(_ event: ServerSentEvent, secrets: [String]) -> ServerSentEvent {

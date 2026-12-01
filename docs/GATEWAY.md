@@ -158,12 +158,18 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   **One framer.** `SSEEventFramer` turns the provider's bytes into complete events by the SSE
   specification (LF, CR and CRLF line endings, mixed; comment lines; several `data` lines joined
   with a newline; a CR at the end of a chunk waits for the next byte). Each `SSEFrame` carries its
-  exact raw bytes, the parsed event when one is dispatched, and whether it held a comment. The
-  relay, the hold and the redaction read frames and nothing else: an ordinary event goes to a
-  client of the same protocol as its raw bytes, untouched; a frame with no event (a comment) goes
-  as it is, or as `: keepalive` on a translated stream; an error event is decoded, every string in
-  it is passed through `GatewaySecretRedaction` with the credentials sent on that attempt, and it is
-  encoded again, so JSON escaping cannot hide a key and an answer in the same chunk keeps its bytes.
+  exact raw bytes, the parsed event when one is dispatched, and whether it held a comment. One
+  byte order mark at the very start is left out of the fields and kept in the bytes. The relay,
+  the hold and the redaction read frames and nothing else: an ordinary event goes to a client of
+  the same protocol as its raw bytes, untouched; a comment goes as it is, or as `: keepalive` on a
+  translated stream, also when it shares its frame with an event. A frame is an error when its
+  protocol's decoder reads one, or when its SSE event name is `error` whatever its payload (a
+  payload that is not JSON becomes the message as it is). An error is redacted on its decoded
+  fields with the credentials sent on that attempt: on the same protocol every string in the JSON
+  (message, type, code, param) or the plain text, encoded again, so JSON escaping cannot hide a key
+  and an answer in the same chunk keeps its bytes; when translated, both its type and its message.
+  A Chat Completions or Gemini chunk with no answer fields, or of type `ping`, is not an event and
+  starts nothing.
 
   **The hold and acceptance.** Nothing goes to the client until the first event that carries part
   of an answer (not a comment, not a `ping`, not an error), 1 MB of framed bytes (checked as each frame is added, and committed in that

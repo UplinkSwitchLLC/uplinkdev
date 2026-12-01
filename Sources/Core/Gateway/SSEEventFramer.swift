@@ -19,6 +19,9 @@ public struct SSEEventFramer: Sendable {
     private var data: [String] = []
     private var sawData = false
     private var comment = false
+    private var firstLine = true
+
+    public static let byteOrderMark: [UInt8] = [0xEF, 0xBB, 0xBF]
 
     public init() {}
 
@@ -37,6 +40,7 @@ public struct SSEEventFramer: Sendable {
             index += byte == 13 && buffer[index + 1] == 10 ? 2 : 1
             lineStart = index
             if line.isEmpty {
+                firstLine = false
                 out.append(dispatch(through: index))
                 index = 0
             } else {
@@ -70,6 +74,9 @@ public struct SSEEventFramer: Sendable {
     }
 
     private mutating func take(_ bytes: [UInt8]) {
+        var bytes = bytes[...]
+        if firstLine, bytes.starts(with: Self.byteOrderMark) { bytes = bytes.dropFirst(Self.byteOrderMark.count) }
+        firstLine = false
         let line = String(decoding: bytes, as: UTF8.self)
         if line.hasPrefix(":") {
             comment = true

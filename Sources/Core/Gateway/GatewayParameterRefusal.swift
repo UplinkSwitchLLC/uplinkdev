@@ -38,6 +38,11 @@ public struct GatewayCorrection: Sendable, Hashable {
         }
     }
 
+    public var thinkingMode: AnthropicThinkingMode? {
+        if case .thinking(let mode) = change { return mode }
+        return nil
+    }
+
     public var note: String {
         let quoted = message.count > 160 ? String(message.prefix(160)) + "\u{2026}" : message
         let done = switch change {
