@@ -111,6 +111,9 @@ struct GeminiStreamDecoder: GatewayStreamDecoder {
                 message: error["message"]?.string ?? error.text
             )]
         }
+        guard event.event != "ping", json["type"]?.string != "ping",
+              !(json["candidates"]?.items ?? []).isEmpty || json["usageMetadata"]?.members != nil
+                || json["promptFeedback"]?.members != nil else { return [] }
         var out: [GatewayStreamEvent] = []
         if !started {
             started = true

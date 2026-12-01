@@ -36,7 +36,9 @@ public struct NativeTurnSettings: Sendable {
 
     public var outputBudget: NativeOutputBudget {
         let wanted = reasoning.map { $0.budgetTokens ?? $0.effort.map(GatewayReasoning.budget(forEffort:)) ?? 0 } ?? 0
-        return NativeOutputBudget.initial(thinking: wanted, ceiling: outputCeiling, requested: maxOutputTokens)
+        return NativeOutputBudget.initial(
+            thinking: wanted, ceiling: outputCeiling, requested: maxOutputTokens, effort: reasoning?.effort
+        )
     }
 }
 

@@ -25,12 +25,17 @@ enum SettingsLayoutProbe {
         Size(name: "wide", content: CGSize(width: 1_440, height: 900), sidebar: SettingsWindowShell<SettingsTab, EmptyView>.sidebarWidth.ideal),
     ]
 
-    private nonisolated static let stallLimit: TimeInterval = 20
-    private nonisolated static let watch = Mutex<(beat: Date, page: String, pages: [JSONValue], failures: [String], longest: TimeInterval)>(
-        (Date(), "launch", [], [], 0)
-    )
-    private static let onlyPages = ProbeHarness.value(for: "--settings-layout-pages")
-        .map { Set($0.split(separator: ",").map(String.init)) }
+    private nonisolated static let stallLimit: Duration = .seconds(20)
+    private nonisolated static let watch = Mutex<(
+        outstanding: [ContinuousClock.Instant], page: String, pages: [JSONValue], failures: [String], longest: Duration
+    )>(([], "launch", [], [], .zero))
+    private static let onlyPages = ProbePageSelection.requested(ProbeHarness.value(for: "--settings-layout-pages"))
+
+    private static var supportedPages: Set<String> {
+        Set(SettingsTab.allCases.flatMap { tab in
+            tab == .agents ? AgentKind.allCases.map { "\(tab.rawValue)/\($0.rawValue)" } : [tab.rawValue]
+        })
+    }
 
     private static func isWanted(_ page: String) -> Bool {
         onlyPages?.contains(page) ?? true
@@ -39,6 +44,10 @@ enum SettingsLayoutProbe {
     private static func run() async {
         guard GatewaySecrets.isIsolated(ProcessInfo.processInfo.environment) else {
             harness.fail("run with \(GatewaySecrets.isolationVariable)=memory, so the probe never reads the keychain")
+        }
+        let supported = supportedPages
+        if let refusal = ProbePageSelection.refusal(ProbePageSelection.unknown(onlyPages, among: supported), among: supported) {
+            harness.fail(refusal)
         }
         harness.markStarted()
         startWatchdog(writingTo: harness.outputPath)
@@ -155,7 +164,7 @@ enum SettingsLayoutProbe {
         let label = "\(size.name) \(page)"
         watch.withLock {
             $0.page = label
-            $0.longest = 0
+            $0.longest = .zero
         }
         let cpu = ProbeHarness.mainThreadCPUSeconds()
         let clock = ContinuousClock.now
@@ -172,7 +181,7 @@ enum SettingsLayoutProbe {
 
         let busy = ProbeHarness.mainThreadCPUSeconds() - cpu
         let elapsed = (ContinuousClock.now - clock) / .seconds(1)
-        let longest = watch.withLock { $0.longest }
+        let longest = watch.withLock { $0.longest } / .seconds(1)
         var failures: [String] = []
         let width = window.contentRect(forFrameRect: window.frame).width
         if width > size.content.width + 1 {
@@ -306,19 +315,26 @@ enum SettingsLayoutProbe {
         Thread.detachNewThread {
             while true {
                 Thread.sleep(forTimeInterval: 0.05)
-                DispatchQueue.main.async { watch.withLock { $0.beat = Date() } }
-                let (beat, page, pages, failures) = watch.withLock { state in
-                    state.longest = max(state.longest, Date().timeIntervalSince(state.beat))
-                    return (state.beat, state.page, state.pages, state.failures)
+                let sent = ContinuousClock.now
+                watch.withLock { $0.outstanding.append(sent) }
+                DispatchQueue.main.async {
+                    let latency = sent.duration(to: .now)
+                    watch.withLock { state in
+                        state.longest = max(state.longest, latency)
+                        if !state.outstanding.isEmpty { state.outstanding.removeFirst() }
+                    }
                 }
-                guard Date().timeIntervalSince(beat) > stallLimit else { continue }
+                let (oldest, page, pages, failures) = watch.withLock { state in
+                    (state.outstanding.first, state.page, state.pages, state.failures)
+                }
+                guard let oldest, oldest.duration(to: .now) > stallLimit else { continue }
                 let report = JSONValue.object([
                     "probe": .string("settings-layout probe"),
                     "passed": .bool(false),
                     "finished": .bool(false),
                     "stalled": .string(page),
                     "pages": .array(pages),
-                    "failures": .strings(failures + ["\(page): the main thread stopped answering for \(Int(stallLimit)) seconds"]),
+                    "failures": .strings(failures + ["\(page): the main thread stopped answering for \(Int(stallLimit / .seconds(1))) seconds"]),
                 ])
                 if let data = try? JSONEncoder().encode(report) {
                     try? data.write(to: URL(fileURLWithPath: output))

@@ -61,6 +61,7 @@ public final class GatewayService: Sendable {
     }
 
     public static let forwardedRequestHeaders = ["anthropic-version", "anthropic-beta", "openai-beta"]
+    public static let firstEventDeadline: Duration = .seconds(5)
 
     public let tokens: GatewayTokens
     public let telemetry: GatewayTelemetry
@@ -70,6 +71,7 @@ public final class GatewayService: Sendable {
     public let routeHealth: GatewayRouteHealth
     public let profiles: GatewayProfileBook
     public let probesOnFirstUse: Bool
+    public let firstEventDeadline: Duration
 
     let upstream: any GatewayUpstream
     let now: @Sendable () -> Date
@@ -90,8 +92,10 @@ public final class GatewayService: Sendable {
         profiles: GatewayProfileBook = GatewayProfileBook(),
         probesOnFirstUse: Bool = false,
         upstream: any GatewayUpstream = URLSessionUpstream(),
+        firstEventDeadline: Duration = GatewayService.firstEventDeadline,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.firstEventDeadline = firstEventDeadline
         self.secrets = secrets
         self.profiles = profiles
         self.probesOnFirstUse = probesOnFirstUse
@@ -303,17 +307,32 @@ public final class GatewayService: Sendable {
         if let target = route?.targets.first, target.provider.wire == .anthropicMessages,
            let messages = target.provider.completionURL(model: target.model, streams: false),
            let url = URL(string: messages.absoluteString + "/count_tokens") {
-            var headers = target.provider.requestHeaders(apiKey: apiKey(for: target.provider))
+            let key = apiKey(for: target.provider)
+            let secrets = Self.credentials(key: key, of: target.provider)
+            var headers = target.provider.requestHeaders(apiKey: key)
             headers["content-type"] = "application/json"
             forward(request.headers, into: &headers, for: target.provider)
             let forwarded = GatewayUpstreamRequest(
                 url: url, headers: headers, body: body.setting("model", to: .string(target.model)).data, timeout: 60
             )
-            if let response = try? await upstream.send(forwarded), let raw = try? await response.collected() {
-                await responder.respond(GatewayHTTPResponse(
-                    status: response.status, headers: .init(["content-type": "application/json"]), body: raw
-                ))
-                return
+            if let response = try? await upstream.send(forwarded) {
+                let raw = (try? await response.collected(limit: Self.refusalBodyLimit)) ?? Data()
+                if (200 ..< 300).contains(response.status) {
+                    if case .number(let literal)? = GatewayJSON.parse(raw)?["input_tokens"], let tokens = Int(literal), tokens >= 0 {
+                        await responder.respond(.json(200, .fields(["input_tokens": .integer(tokens)])))
+                        return
+                    }
+                } else {
+                    let refusal = GatewayUpstreamRefusal.answered(
+                        raw, from: .status(response.status), headers: response.headers, wire: .anthropicMessages,
+                        secrets: secrets, now: now()
+                    )
+                    var replyHeaders = GatewayHTTPHeaders(["content-type": "application/json"])
+                    for field in refusal.rateLimits.fields { replyHeaders[field.name] = field.value }
+                    let reply = refusal.forwardableBody ?? AnthropicMessagesCodec.encodeError(refusal.failure).data
+                    await responder.respond(GatewayHTTPResponse(status: refusal.failure.status, headers: replyHeaders, body: reply))
+                    return
+                }
             }
         }
         let estimate = GatewayRouter.estimatedInputTokens(bodyBytes: request.body.count)

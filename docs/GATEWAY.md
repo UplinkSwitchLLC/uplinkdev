@@ -71,6 +71,14 @@ row holds the reference, never the key. A debug build is signed ad hoc, so each 
 program as far as the Keychain is concerned and it asks once before handing the key over; Always
 Allow answers it for that build.
 
+**No key reaches the inspector.** A provider's error is passed through `GatewaySecretRedaction`
+before it reaches the telemetry ring, the wire inspector, a hop's reason or the client: every
+non-empty credential the gateway sent that provider (its key and every header value), ignoring case,
+and anything shaped like a `Bearer` token, an `sk-` key or an `api_key=` value become `[redacted]`.
+The raw error body is redacted before it is decoded or cut to length, and a transport or stream error
+is redacted the same way (`GatewayService+Redaction.swift`, and the same in `GatewayModelProbe`).
+Captured bodies of answers that succeeded are kept as they came.
+
 **Removing a provider in Settings deletes the key under its reference**, and so does Forget Key
 (`GatewayModel.delete`, `forgetKey`). The same service holds MCP credentials, so a provider whose
 reference an MCP server or a custom agent also uses should not be removed there; point it at another
@@ -140,7 +148,77 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   returned as it is, with one exception: a `400` that names a parameter the model refuses is
   corrected and sent once more to the same route (`docs/MODEL-ADAPTATION.md`, Learning from
   responses). Failover only ever happens before the first byte has gone to the client: a
-  stream that breaks half way ends there, and is never replayed elsewhere. A provider that says it
+  stream that breaks half way ends there, and is never replayed elsewhere. A stream is held until
+  its first event, so a provider that answers `200` and then opens with an `error` event (some
+  proxies write a `: connected` comment before they hear from the model) is a refusal like any
+  other: its status comes from the error type (`api_error` is `500`, `overloaded_error` `529`), it
+  is counted against the route, it moves to the next route, and with none left the client is
+  answered with that status and the provider's message rather than with an empty stream.
+
+  **One framer.** `SSEEventFramer` turns the provider's bytes into complete events by the SSE
+  specification (LF, CR and CRLF line endings, mixed; comment lines; several `data` lines joined
+  with a newline). A line ends at its LF, CR or CRLF at once, even when a CR is the last byte read:
+  an LF that then arrives first is swallowed as a line ending and travels as the first byte of the
+  next frame, so the frames' bytes put together are always exactly the stream. A comment line that
+  comes while no field of an event is pending is a frame of its own the moment it ends, so a
+  provider's heartbeat (`: ping` with no blank line after it) reaches the client at once; a comment
+  inside a pending event stays with that event. Each `SSEFrame` carries its
+  exact raw bytes, the parsed event when one is dispatched, and whether it held a comment. One
+  byte order mark at the very start is left out of the fields and kept in the bytes. The relay,
+  the hold and the redaction read frames and nothing else: an ordinary event goes to a client of
+  the same protocol as its raw bytes, untouched; a comment goes as it is, or as `: keepalive` on a
+  translated stream, also when it shares its frame with an event. A frame is an error when its
+  protocol's decoder reads one, or when its SSE event name is `error` whatever its payload (a
+  payload that is not JSON becomes the message as it is). An error is redacted on its decoded
+  fields with the credentials sent on that attempt: on the same protocol every string in the JSON
+  (message, type, code, param) or the plain text, encoded again, so JSON escaping cannot hide a key
+  and an answer in the same chunk keeps its bytes; when translated, both its type and its message.
+  A Chat Completions or Gemini chunk with no answer fields, or of type `ping`, is not an event and
+  starts nothing.
+
+  **One refusal.** Every way a provider says no becomes a `GatewayUpstreamRefusal`, made by one
+  constructor from the bytes, where they came from (an HTTP status of 400 or more, a `2xx` body
+  that is an error envelope or cannot be read as an answer, or an SSE frame named `error` or read
+  as a failure), the response headers and the credentials sent on that attempt. It parses JSON
+  when it can and redacts the decoded values, keys included, so `\/` and other escapes cannot hide
+  a key; otherwise it redacts the text; it redacts before it cuts the message to 2,000 characters;
+  when the error names no message it uses the redacted payload; a number equal to a credential is
+  redacted too. A frame is read with its protocol's own stream decoder, so a Responses
+  `response.failed` keeps its status and a Gemini prompt block stays a `400`; a frame named `error`
+  is a refusal even with no data. It keeps only validated metadata: `Retry-After` and the rate-limit
+  headers the providers send (`x-ratelimit-*-requests|tokens`, `anthropic-ratelimit-*`,
+  `ratelimit-*`), with finite numbers, durations or dates as values, and the route's cool-down is read
+  from those alone. A refused frame touches no decoder or relay state. After the stream is
+  committed, a refusal on the same protocol is the provider's own frame, sanitised in place: its
+  decoded values redacted and serialised again, its event name kept only if it is one of that
+  protocol's error or terminal names (`error`, and `response.failed` for Responses) and otherwise
+  replaced by the protocol's error name, so the stream's ids and sequence numbers stay its own. A
+  translated refusal goes through the relay's live encoder. A body past its read limit is an error,
+  never a truncated answer. A refusal that looks like JSON but cannot be decoded (too deep, say) is replaced by a short generic error in the protocol's own shape. A stream that breaks before commit is charged for the usage it reported before the request fails over. Rate-limit header names are learned only
+  from an accepted answer. `/v1/messages/count_tokens` returns only an exact, non-negative integer `input_tokens` from a
+  `2xx`, a refusal through the same constructor, and an estimate otherwise. A body or stream that
+  breaks before anything reached the client is an unreached route and fails over. What
+  goes to a client of the same protocol is its sanitised body (for an HTTP refusal that was JSON),
+  what goes to a translated client and to telemetry, route health and the hops is its sanitised
+  type and message, and it is never accepted, so it records no success and teaches the profile
+  nothing. A corrective `max_tokens` clamp also bounds the empty-answer retry, and the minimum
+  output budget is learned only from a retry the route accepted.
+
+  **The hold and acceptance.** Nothing goes to the client until the first event that carries part
+  of an answer (not a comment, not a `ping`, not an error), 1 MB of framed bytes (checked as each frame is added, and committed in that
+  step), or `GatewayService.firstEventDeadline` (5 seconds). Five seconds is above what a healthy
+  upstream needs: the proxied Claude routes measured here sent their first event within 2.7
+  seconds, and it stays far below the minute a client allows before giving up on headers. Once
+  committed, every later frame is relayed and the request no longer fails over. A client that goes
+  away during the hold cancels the upstream request. Acceptance is separate from commitment: a route
+  has accepted a request when the framer has yielded its first event that decodes to part of an
+  answer, or a non-streamed answer came back `2xx`. A `ping` decodes to nothing, so an error that
+  follows one is still a refusal and still fails over. Only acceptance records a success in route
+  health, pins a conversation and lets a corrected request teach its profile; a stream that commits
+  at the deadline and then errors, breaks or is cancelled before an accepted event teaches nothing.
+  The credentials used for redaction are the ones read when that attempt's request was built, kept
+  with the attempt, so a key rotated while the provider answers is still the one removed.
+  A provider that says it
   is out of credit (`402`, `insufficient_quota`) moves on too, and a route that is rate limited, out
   of credit or failing repeatedly is tried after the healthy ones until its cool-down ends
   (`docs/MODEL-ADAPTATION.md`, Routing by what works). The final error a client is given carries

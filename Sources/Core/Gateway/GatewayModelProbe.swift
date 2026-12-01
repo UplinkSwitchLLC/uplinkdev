@@ -70,6 +70,7 @@ public struct GatewayModelProbe: Sendable {
 
     enum StreamAnswer {
         case success(GatewayUsage)
+        case inconclusive
         case failure(GatewayUpstreamError)
     }
 
@@ -255,6 +256,10 @@ public struct GatewayModelProbe: Sendable {
                 name: name, outcome: reported ? .passed : .failed,
                 detail: reported ? "The stream reported \(usage.inputTokens) in and \(usage.output) out." : "The stream reported no usage."
             )
+        case .inconclusive:
+            return GatewayProbeResult(
+                name: name, outcome: .failed, detail: "The stream carried no answer, so whether it reports usage is still unknown."
+            )
         case .failure(let reason):
             return GatewayProbeResult(name: name, outcome: .failed, detail: reason.message)
         }
@@ -262,7 +267,8 @@ public struct GatewayModelProbe: Sendable {
 
     private func probeReasoning(working: Int, _ counter: inout Int) async -> GatewayProbeResult {
         let name = "Reasoning parameter"
-        var request = question("Reply with the single word: ok", limit: max(working, 256))
+        let floor = provider.wire == .anthropicMessages ? Self.anthropicReasoningLimit : 256
+        var request = question("Reply with the single word: ok", limit: max(working, floor))
         request.reasoning = GatewayReasoning(effort: "low")
         let date = now()
         switch await send(request, &counter) {
@@ -270,7 +276,9 @@ public struct GatewayModelProbe: Sendable {
             let parameter = sentReasoningParameter(in: body)
             let control = parameter.map { GatewayReasoningControl(parameter: $0, values: book.profile(key)?.reasoning?.value.values ?? []) }
                 ?? .none
-            learn { $0.set(\.reasoning, control, from: .probed, at: date) }
+            if parameter != nil || provider.wire != .anthropicMessages {
+                learn { $0.set(\.reasoning, control, from: .probed, at: date) }
+            }
             let thought = response.usage.reasoning > 0 || response.parts.contains { if case .thinking = $0 { true } else { false } }
             guard let parameter else {
                 return GatewayProbeResult(name: name, outcome: .failed, detail: "No reasoning parameter was sent: it was refused, or the model is marked as not reasoning.")
@@ -280,19 +288,21 @@ public struct GatewayModelProbe: Sendable {
                 detail: "\(parameter) is accepted" + (thought ? ", and the model reasoned." : ".")
             )
         case .refused(let failure, _):
-            learn { $0.set(\.reasoning, GatewayReasoningControl.none, from: .probed, at: date) }
             return GatewayProbeResult(name: name, outcome: .failed, detail: "Refused: \(failure.message)")
         case .unreachable(let reason):
             return GatewayProbeResult(name: name, outcome: .failed, detail: reason)
         }
     }
 
+    static let anthropicReasoningLimit = 2_048
+
     private func sentReasoningParameter(in body: GatewayJSON) -> String? {
         switch provider.wire {
         case .openAIChat: body["reasoning_effort"] != nil ? "reasoning_effort" : nil
         case .openAIResponses: body["reasoning"]?["effort"] != nil ? "reasoning.effort" : nil
         case .anthropicMessages:
-            body["thinking"] != nil ? "thinking" : (body["output_config"]?["effort"] != nil ? "output_config.effort" : nil)
+            AnthropicThinking.sentMode(in: body)?.parameter
+                ?? (body["thinking"] != nil ? "thinking" : (body["output_config"]?["effort"] != nil ? "output_config.effort" : nil))
         case .gemini: body["generationConfig"]?["thinkingConfig"] != nil ? "thinkingConfig" : nil
         }
     }
@@ -301,7 +311,7 @@ public struct GatewayModelProbe: Sendable {
         let profile = book.profile(key)
         let definition = profile.map { $0.definition(over: provider.definition(of: model)) } ?? provider.definition(of: model)
         let body = GatewayCodecs.upstream(provider.wire).encodeRequest(request, definition: definition).body
-        return GatewayAdaptation.apply(profile, to: body, wire: provider.wire).body
+        return GatewayAdaptation.apply(profile, to: body, wire: provider.wire, model: model).body
     }
 
     private func upstreamRequest(_ body: GatewayJSON, streams: Bool) -> GatewayUpstreamRequest? {
@@ -320,7 +330,11 @@ public struct GatewayModelProbe: Sendable {
     ) async -> Answer {
         var body = reshape(encoded(request))
         var corrected = false
+        var pending: GatewayCorrection?
         while true {
+            body = GatewayAdaptation.prepared(
+                body, wire: provider.wire, model: model, profile: book.profile(key), mode: pending?.thinkingMode
+            ).body
             guard let outgoing = upstreamRequest(body, streams: false) else {
                 return .unreachable("The base URL of \(provider.title) is not an address.")
             }
@@ -329,29 +343,41 @@ public struct GatewayModelProbe: Sendable {
             do {
                 let response = try await upstream.send(outgoing)
                 let raw = try await response.collected(limit: 4 * 1024 * 1024)
-                noteRateLimits(response.headers)
-                guard (200 ..< 300).contains(response.status) else {
-                    let failure = codec.decodeError(status: response.status, body: raw)
-                    let text = failure.message + " " + String(decoding: raw.prefix(4_096), as: UTF8.self)
+                let parsed = GatewayJSON.parse(raw)
+                let decoded = (200 ..< 300).contains(response.status)
+                    ? parsed.flatMap { GatewayUpstreamRefusal.isErrorEnvelope($0) ? nil : try? codec.decodeResponse($0) }
+                    : nil
+                guard let decoded else {
+                    let refusal = GatewayUpstreamRefusal.answered(
+                        raw, from: (200 ..< 300).contains(response.status) ? .body : .status(response.status),
+                        headers: response.headers, wire: provider.wire, secrets: credentials, now: now()
+                    )
+                    let failure = refusal.failure
+                    let text = failure.message + " " + String(decoding: (refusal.body ?? Data()).prefix(4_096), as: UTF8.self)
                     if corrects, !corrected,
                        let correction = GatewayParameterRefusal.correction(
-                           status: response.status, message: text, body: body, wire: provider.wire
+                           status: failure.status, message: text, body: body, wire: provider.wire
                        ),
                        let fixed = correction.applied(to: body) {
-                        let date = now()
-                        learn { correction.learn(into: &$0, at: date, source: .probed) }
+                        pending = correction
                         body = fixed
                         corrected = true
                         continue
                     }
                     return .refused(failure, body: body)
                 }
-                guard let json = GatewayJSON.parse(raw), let decoded = try? codec.decodeResponse(json) else {
-                    return .unreachable("\(provider.title) answered with something that is not a \(provider.wire.label) response.")
+                noteRateLimits(response.headers)
+                if let pending {
+                    let date = now()
+                    let sent = body
+                    learn { pending.learn(into: &$0, at: date, source: .probed, sent: sent) }
                 }
                 return .answered(decoded, body: body)
             } catch {
-                return .unreachable("\(provider.title) could not be reached: \(error.readableMessage)")
+                return .unreachable(GatewayUpstreamRefusal.unreached(
+                    status: 502, kind: "api_error",
+                    message: "\(provider.title) could not be reached: \(error.readableMessage)", secrets: credentials
+                ).failure.message)
             }
         }
     }
@@ -365,21 +391,42 @@ public struct GatewayModelProbe: Sendable {
         let codec = GatewayCodecs.upstream(provider.wire)
         do {
             let response = try await upstream.send(outgoing)
-            noteRateLimits(response.headers)
             let raw = try await response.collected(limit: 4 * 1024 * 1024)
-            guard (200 ..< 300).contains(response.status) else {
-                return .failure(codec.decodeError(status: response.status, body: raw))
+            let isStream = (response.headers["content-type"] ?? "").lowercased().contains("text/event-stream")
+            guard (200 ..< 300).contains(response.status), isStream else {
+                return .failure(GatewayUpstreamRefusal.answered(
+                    raw, from: (200 ..< 300).contains(response.status) ? .body : .status(response.status),
+                    headers: response.headers, wire: provider.wire, secrets: credentials, now: now()
+                ).failure)
             }
-            var parser = ServerSentEventParser()
+            var framer = SSEEventFramer()
             var decoder = codec.makeStreamDecoder()
             var meter = GatewayStreamMeter()
-            for event in parser.append(raw) + parser.finish() { meter.add(decoder.decode(event), at: .now) }
+            var answered = false
+            for frame in framer.append(raw) + framer.finish() {
+                let decoded = frame.event.map { decoder.decode($0) } ?? []
+                if !decoded.isEmpty { answered = true }
+                if GatewayUpstreamRefusal.isFailure(frame, decoded: decoded) {
+                    return .failure(GatewayUpstreamRefusal.answered(
+                        Data((frame.event?.data ?? "").utf8), from: .frame(event: frame.name), headers: response.headers,
+                        wire: provider.wire, secrets: credentials, now: now()
+                    ).failure)
+                }
+                meter.add(decoded, at: .now)
+            }
             meter.add(decoder.finish(), at: .now)
-            if let failure = meter.failure { return .failure(failure) }
+            guard answered else { return .inconclusive }
+            noteRateLimits(response.headers)
             return .success(meter.usage)
         } catch {
-            return .failure(GatewayUpstreamError(status: 502, kind: "api_error", message: error.readableMessage))
+            return .failure(GatewayUpstreamRefusal.unreached(
+                status: 502, kind: "api_error", message: error.readableMessage, secrets: credentials
+            ).failure)
         }
+    }
+
+    private var credentials: [String] {
+        [apiKey].compactMap(\.self) + provider.headers.map(\.value)
     }
 
     private func noteRateLimits(_ headers: GatewayHTTPHeaders) {
@@ -404,5 +451,44 @@ public enum GatewayRateLimitHeaders {
 
     public static func names(in headers: GatewayHTTPHeaders) -> [String] {
         headers.fields.map { $0.name.lowercased() }.filter(isRateLimit)
+    }
+
+    public static let known: Set<String> = {
+        var names: Set<String> = ["retry-after", "retry-after-ms", "ratelimit-limit", "ratelimit-remaining", "ratelimit-reset"]
+        for scope in ["requests", "tokens"] {
+            for part in ["limit", "remaining", "reset"] {
+                names.insert("x-ratelimit-\(part)-\(scope)")
+                names.insert("x-rate-limit-\(part)-\(scope)")
+            }
+        }
+        for scope in ["requests", "tokens", "input-tokens", "output-tokens"] {
+            for part in ["limit", "remaining", "reset"] { names.insert("anthropic-ratelimit-\(scope)-\(part)") }
+        }
+        for part in ["limit", "remaining", "reset"] { names.insert("x-rate-limit-\(part)") }
+        return names
+    }()
+
+    public static func validated(_ headers: GatewayHTTPHeaders, secrets: [String]) -> GatewayHTTPHeaders {
+        var out = GatewayHTTPHeaders()
+        for field in headers.fields {
+            let name = field.name.lowercased()
+            let value = field.value.trimmingCharacters(in: .whitespaces)
+            guard known.contains(name), !value.isEmpty, value.count <= 64,
+                  !secrets.contains(where: { !$0.isEmpty && value.localizedCaseInsensitiveContains($0) }),
+                  isNumberDurationOrDate(value) else { continue }
+            out[name] = value
+        }
+        return out
+    }
+
+    static func isNumberDurationOrDate(_ value: String) -> Bool {
+        if let number = Double(value) { return number.isFinite }
+        if value.range(of: #"^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$"#, options: .regularExpression) != nil { return true }
+        if ISO8601DateFormatter().date(from: value) != nil { return true }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "GMT")
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return formatter.date(from: value) != nil
     }
 }

@@ -17,6 +17,7 @@ struct OpenAIChatStreamDecoder: GatewayStreamDecoder {
                 message: error["message"]?.string ?? error.string ?? error.text
             )]
         }
+        guard event.event != "ping", Self.carriesAnswer(chunk) else { return [] }
         var out: [GatewayStreamEvent] = []
         if !started {
             started = true
@@ -37,6 +38,11 @@ struct OpenAIChatStreamDecoder: GatewayStreamDecoder {
     }
 
     mutating func finish() -> [GatewayStreamEvent] { [] }
+
+    static func carriesAnswer(_ chunk: GatewayJSON) -> Bool {
+        guard chunk["type"]?.string != "ping" else { return false }
+        return !(chunk["choices"]?.items ?? []).isEmpty || chunk["usage"]?.members != nil
+    }
 
     private mutating func toolCall(_ call: GatewayJSON) -> [GatewayStreamEvent] {
         let id = call["id"]?.string.flatMap { $0.isEmpty ? nil : $0 }

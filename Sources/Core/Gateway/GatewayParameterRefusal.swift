@@ -6,6 +6,7 @@ public struct GatewayCorrection: Sendable, Hashable {
         case remove
         case clamp(Int)
         case value(String)
+        case thinking(AnthropicThinkingMode)
     }
 
     public var parameter: String
@@ -32,7 +33,14 @@ public struct GatewayCorrection: Sendable, Hashable {
             return GatewayAdaptation.setting(parameter, to: .integer(limit), in: body)
         case .value(let value):
             return GatewayAdaptation.setting(parameter, to: .string(value), in: body)
+        case .thinking(let mode):
+            return AnthropicThinking.converting(body, to: mode)
         }
+    }
+
+    public var thinkingMode: AnthropicThinkingMode? {
+        if case .thinking(let mode) = change { return mode }
+        return nil
     }
 
     public var note: String {
@@ -42,11 +50,15 @@ public struct GatewayCorrection: Sendable, Hashable {
         case .remove: "left \(parameter) out"
         case .clamp(let limit): "set \(parameter) to \(limit)"
         case .value(let value): "set \(parameter) to \(value)"
+        case .thinking(.adaptive): "sent adaptive thinking with output_config.effort"
+        case .thinking(.budget): "sent thinking with a budget_tokens"
         }
         return "The provider refused \(parameter) (\"\(quoted)\"), so the gateway \(done) and sent the request once more."
     }
 
-    public func learn(into profile: inout GatewayModelProfile, at date: Date, source: GatewayFactSource = .learned) {
+    public func learn(
+        into profile: inout GatewayModelProfile, at date: Date, source: GatewayFactSource = .learned, sent: GatewayJSON? = nil
+    ) {
         guard learns else { return }
         switch change {
         case .rename(let name):
@@ -62,6 +74,10 @@ public struct GatewayCorrection: Sendable, Hashable {
             profile.set(\.maxOutputTokens, limit, from: source, at: date)
         case .value:
             break
+        case .thinking(let mode):
+            guard let sent, AnthropicThinking.sentMode(in: sent) == mode else { return }
+            let values = profile.reasoning?.value.values ?? []
+            profile.set(\.reasoning, GatewayReasoningControl(parameter: mode.parameter, values: values), from: source, at: date)
         }
     }
 }
@@ -80,6 +96,12 @@ public enum GatewayParameterRefusal {
         wire: GatewayWireProtocol
     ) -> GatewayCorrection? {
         guard status == 400 || status == 422 else { return nil }
+        if wire == .anthropicMessages, let mode = AnthropicThinking.refusedMode(status: status, message: message, body: body) {
+            return GatewayCorrection(
+                parameter: AnthropicThinking.budgetParameter, change: .thinking(mode),
+                message: message.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
+        }
         let text = message.lowercased()
         guard refusalWords.contains(where: text.contains) else { return nil }
         let present = GatewayAdaptation.adjustable.filter { GatewayAdaptation.value(at: $0, in: body) != nil }

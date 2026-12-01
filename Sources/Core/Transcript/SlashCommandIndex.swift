@@ -170,7 +170,7 @@ public enum SlashCommandIndex {
     }
 
     static func skillFiles(in directory: String) -> [Entry] {
-        guard isDirectory(directory) else { return [] }
+        guard ProtectedUserFolders.mayOpen(directory), isDirectory(directory) else { return [] }
 
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []
         var found: [Entry] = []
@@ -178,9 +178,9 @@ public enum SlashCommandIndex {
             guard found.count < maximumEntriesPerTree else { break }
             guard !name.hasPrefix(".") else { continue }
             let folder = (directory as NSString).appendingPathComponent(name)
-            guard isDirectory(folder) else { continue }
+            guard ProtectedUserFolders.mayOpen(folder), isDirectory(folder) else { continue }
             let manifest = (folder as NSString).appendingPathComponent("SKILL.md")
-            guard FileManager.default.fileExists(atPath: manifest) else { continue }
+            guard ProtectedUserFolders.mayOpen(manifest), FileManager.default.fileExists(atPath: manifest) else { continue }
             found.append(Entry(relative: "\(name)/SKILL.md", path: manifest))
         }
         return found
@@ -401,7 +401,7 @@ public enum SlashCommandIndex {
     }
 
     static func walk(_ directory: String) -> [Entry] {
-        guard isDirectory(directory) else { return [] }
+        guard ProtectedUserFolders.mayOpen(directory), isDirectory(directory) else { return [] }
 
         var found: [Entry] = []
         var visited: Set<String> = []
@@ -416,6 +416,7 @@ public enum SlashCommandIndex {
                 guard found.count < maximumEntriesPerTree else { return }
                 guard !name.hasPrefix(".") else { continue }
                 let child = (path as NSString).appendingPathComponent(name)
+                guard ProtectedUserFolders.mayOpen(child) else { continue }
                 let childRelative = relative.isEmpty ? name : "\(relative)/\(name)"
                 if isDirectory(child) {
                     descend(child, relative: childRelative, depth: depth + 1)

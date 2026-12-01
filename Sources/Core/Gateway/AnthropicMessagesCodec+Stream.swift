@@ -14,7 +14,7 @@ public struct AnthropicMessagesStreamDecoder: GatewayStreamDecoder {
     public init() {}
 
     public mutating func decode(_ event: ServerSentEvent) -> [GatewayStreamEvent] {
-        guard let json = GatewayJSON.parse(event.data), json.members != nil else { return [] }
+        guard event.event != "ping", let json = GatewayJSON.parse(event.data), json.members != nil else { return [] }
         switch json["type"]?.string ?? event.event {
         case "message_start":
             let message = json["message"]

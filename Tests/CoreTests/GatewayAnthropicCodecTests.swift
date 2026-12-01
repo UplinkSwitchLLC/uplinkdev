@@ -42,7 +42,7 @@ private func payloads(_ events: [ServerSentEvent]) -> [GatewayJSON] {
 @Suite("Anthropic Messages request codec", .tags(.agentProtocol))
 struct GatewayAnthropicRequestCodecTests {
     static let full = #"""
-    {"model":"claude-opus-5","max_tokens":4096,\#
+    {"model":"claude-opus-4-5","max_tokens":4096,\#
     "system":[{"type":"text","text":"You are terse.","cache_control":{"type":"ephemeral"}},{"type":"text","text":"Second."}],\#
     "messages":[\#
     {"role":"user","content":[{"type":"text","text":"Read the file.","cache_control":{"type":"ephemeral","ttl":"1h"}},\#
@@ -61,6 +61,17 @@ struct GatewayAnthropicRequestCodecTests {
     "thinking":{"type":"enabled","budget_tokens":2048},\#
     "stop_sequences":["END"],"stream":true}
     """#
+
+    @Test("adaptive thinking with an effort survives decode and encode for a model that takes it")
+    func adaptiveRoundTrip() throws {
+        let adaptive = #"""
+        {"model":"claude-opus-5","max_tokens":4096,"messages":[{"role":"user","content":"hi"}],\#
+        "thinking":{"type":"adaptive"},"output_config":{"effort":"xhigh"},"stream":true}
+        """#
+        let (body, encoded) = try roundTrip(adaptive)
+        #expect(encoded.body == body)
+        #expect(encoded.notes.isEmpty)
+    }
 
     @Test("a full request survives decode and encode byte for byte, cache_control and schema key order included")
     func fullRoundTrip() throws {
@@ -264,11 +275,14 @@ struct GatewayAnthropicRequestCodecTests {
         #expect((encoded.body["tool_choice"] ?? .null) == (try json(wire)))
     }
 
-    @Test("max_tokens and the thinking budget follow the request, the model and the minimums", arguments: [
+    @Test("the caller's max_tokens is never raised for thinking: the budget fits under it or is left out", arguments: [
         (Int?.none, Int?.none, GatewayReasoning?.none, 8_192, Int?.none, true),
         (Int?.none, Int?.some(64_000), GatewayReasoning?.none, 64_000, Int?.none, false),
-        (Int?.some(1_000), Int?.none, GatewayReasoning(budgetTokens: 10_000), 14_096, Int?.some(10_000), false),
-        (Int?.some(1_000), Int?.some(8_000), GatewayReasoning(effort: "high"), 8_000, Int?.some(3_904), false),
+        (Int?.some(1_000), Int?.none, GatewayReasoning(budgetTokens: 10_000), 1_000, Int?.none, false),
+        (Int?.some(1_000), Int?.some(8_000), GatewayReasoning(effort: "high"), 1_000, Int?.none, false),
+        (Int?.some(6_000), Int?.none, GatewayReasoning(effort: "high"), 6_000, Int?.some(3_000), false),
+        (Int?.none, Int?.some(8_000), GatewayReasoning(effort: "high"), 8_000, Int?.some(4_000), false),
+        (Int?.none, Int?.none, GatewayReasoning(budgetTokens: 10_000), 14_096, Int?.some(10_000), true),
         (Int?.some(2_000), Int?.some(1_024), GatewayReasoning(budgetTokens: 5_000), 2_000, Int?.none, false),
         (Int?.some(32_000), Int?.none, GatewayReasoning(effort: "medium"), 32_000, Int?.some(10_000), false),
         (Int?.some(16_000), Int?.none, GatewayReasoning(effort: "none"), 16_000, Int?.none, false),

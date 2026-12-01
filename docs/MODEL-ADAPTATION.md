@@ -134,6 +134,34 @@ remembered with source `learned` so later requests are right from the start:
   holds only in a condition ("only allowed when tools are specified") or is about a value range is
   corrected for that request and not remembered. The Anthropic token limit is never removed, since
   the protocol requires it. A second refusal goes back to the client as the provider wrote it.
+- **A thinking mode.** Anthropic Messages has two ways to ask for thinking: `thinking: {type:
+  enabled, budget_tokens}` for Claude models before 4.6 (Haiku 4.5, Sonnet 4.5, Opus 4.5 and older),
+  and `thinking: {type: adaptive}` with `output_config.effort` for Opus and Sonnet 4.6 and later, the
+  5.x models, Fable and Mythos, which refuse a budget with a `400`. `AnthropicThinking` decides which.
+  A `reasoning` fact decides it only when it was probed, learned from a response or set by the
+  owner (`thinking` means a budget, `output_config.effort` means adaptive): a catalogue's generic
+  "supports reasoning" is recorded as `declared` and says nothing about the mode. Otherwise the
+  model's name decides (`AnthropicThinking.tableMode`): a context suffix such as `[1m]` is dropped,
+  `claude-` must start the id or follow `/`, `.`, `:` or `@`, the version is read next to the family
+  in either form (`claude-opus-5.5`, `claude-opus-4-6`, `claude-3-7-sonnet`) and a date after it is
+  ignored. A model it cannot place keeps a budget. The encoder sends what the name says, and
+  `GatewayAdaptation.apply` converts a body to what the route's model takes, after the output limit
+  is settled. One rule, `AnthropicThinking.fitted`, fits a budget below the final `max_tokens` or,
+  when even the smallest budget (1,024) cannot fit, leaves thinking out. Thinking never raises a
+  limit the caller set; only when the request set none does the encoder choose one above the
+  budget. The empty-answer retry raising a limit is its own policy (below). Every body is made
+  ready by one step, `GatewayAdaptation.prepared`, in a fixed order: convert thinking to the mode
+  the route takes (or the mode a correction chose for this request), fit the budget under the
+  limit, then leave out the parameters the route refused. Every send runs it, in the gateway and
+  in the probe: the first attempt, a corrective retry and an empty-answer retry, so a correction
+  can never put back an `output_config.effort` the route turned down. A `400` or `422`
+  naming thinking ("requires adaptive thinking", "adaptive thinking is not supported",
+  `budget_tokens` refused), as an HTTP status or as the first event of a stream, is corrected once to
+  the other mode. The correction is remembered as the `reasoning` fact only after the corrected
+  request is accepted (a first event that is neither a comment nor an error, or a `2xx` body), and
+  only for a mode the accepted request actually carried; a route that refuses both forms keeps its
+  profile, in the gateway and in the probe, and the second refusal goes to the client. Adaptive takes the effort
+  the client named, or the nearest level to its budget (`minimal` is sent as `low`).
 - **An empty answer.** No text and no tool call, with the finish reason being the output limit or
   all of the output spent on reasoning (`GatewayEmptyAnswer`). It is sent once more with eight times
   the limit (at least 1024, at most the model's output limit or 32,000), the empty attempt is kept

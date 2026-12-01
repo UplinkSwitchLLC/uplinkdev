@@ -62,12 +62,63 @@ public enum GatewayAdaptation {
         return .object(fields.map { $0.key == key ? GatewayJSONField(name, $0.value) : $0 })
     }
 
+    static func thinking(
+        in body: GatewayJSON, model: String, reasoning: GatewayFact<GatewayReasoningControl>?, mode: AnthropicThinkingMode?
+    ) -> (body: GatewayJSON, note: String)? {
+        guard let sent = AnthropicThinking.sentMode(in: body),
+              let wanted = mode ?? AnthropicThinking.mode(model: model, reasoning: reasoning), wanted != sent,
+              let converted = AnthropicThinking.converting(body, to: wanted) else { return nil }
+        let decided = reasoning.flatMap { AnthropicThinking.decidingSources.contains($0.source) && $0.value.parameter != nil ? $0 : nil }
+        let source = mode != nil ? "the provider's refusal" : decided?.source.label ?? GatewayFactSource.table.label
+        let note = wanted == .adaptive
+            ? "Sent adaptive thinking with output_config.effort in place of a thinking budget: \(model) takes adaptive thinking (\(source))."
+            : "Sent a thinking budget in place of adaptive thinking: \(model) takes thinking.budget_tokens (\(source))."
+        return (converted, note)
+    }
+
+    public static func prepared(
+        _ body: GatewayJSON,
+        wire: GatewayWireProtocol,
+        model: String,
+        profile: GatewayModelProfile?,
+        mode: AnthropicThinkingMode? = nil
+    ) -> GatewayEncodedRequest {
+        var body = body
+        var notes: [String] = []
+        if wire == .anthropicMessages {
+            if let fitted = thinking(in: body, model: model, reasoning: profile?.reasoning, mode: mode) {
+                body = fitted.body
+                notes.append(fitted.note)
+            }
+            if let fitted = AnthropicThinking.fittingBudget(body), fitted != body {
+                notes.append(
+                    fitted["thinking"] == nil
+                        ? "Left out thinking: the output limit leaves no room for the smallest thinking budget."
+                        : "Lowered the thinking budget below the output limit."
+                )
+                body = fitted
+            }
+        }
+        if let refused = profile?.refusedParameters {
+            for parameter in refused.value where adjustable.contains(parameter) && !tokenLimitKeys.contains(parameter) {
+                guard value(at: parameter, in: body) != nil else { continue }
+                body = setting(parameter, to: nil, in: body)
+                notes.append("Left out \(parameter): \(model) refuses it (\(refused.source.label)).")
+            }
+        }
+        return GatewayEncodedRequest(body: body, notes: notes)
+    }
+
     public static func apply(
         _ profile: GatewayModelProfile?,
         to body: GatewayJSON,
-        wire: GatewayWireProtocol
+        wire: GatewayWireProtocol,
+        model named: String? = nil
     ) -> GatewayEncodedRequest {
-        guard let profile else { return GatewayEncodedRequest(body: body) }
+        guard let profile else {
+            guard let named else { return GatewayEncodedRequest(body: body) }
+            return prepared(body, wire: wire, model: named, profile: nil)
+        }
         var body = body
         var notes: [String] = []
         let model = profile.key.model
@@ -77,14 +128,6 @@ public enum GatewayAdaptation {
            let present = limitKey(in: body, wire: wire), present != wanted.value.rawValue {
             body = renaming(present, to: wanted.value.rawValue, in: body)
             notes.append("Sent \(wanted.value.rawValue) in place of \(present): \(model) takes \(wanted.value.rawValue) (\(wanted.source.label)).")
-        }
-
-        if let refused = profile.refusedParameters {
-            for parameter in refused.value where adjustable.contains(parameter) && !tokenLimitKeys.contains(parameter) {
-                guard value(at: parameter, in: body) != nil else { continue }
-                body = setting(parameter, to: nil, in: body)
-                notes.append("Left out \(parameter): \(model) refuses it (\(refused.source.label)).")
-            }
         }
 
         if let limit = outputLimit(in: body, wire: wire) {
@@ -103,6 +146,7 @@ public enum GatewayAdaptation {
                 notes.append("Lowered the output limit from \(limit) to \(ceiling.value), the most \(model) accepts (\(ceiling.source.label)).")
             }
         }
-        return GatewayEncodedRequest(body: body, notes: notes)
+        let ready = prepared(body, wire: wire, model: model, profile: profile)
+        return GatewayEncodedRequest(body: ready.body, notes: notes + ready.notes)
     }
 }

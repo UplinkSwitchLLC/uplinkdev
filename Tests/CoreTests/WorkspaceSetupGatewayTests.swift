@@ -292,6 +292,44 @@ struct WorkspaceSetupGatewayTests {
         #expect(WorkspaceSetupKeyFile.read(at: TestScratch.unique("none")) == .failure(.missing))
     }
 
+    @Test("a key file stays open while its contents are held, so a file put in its place is never taken for it")
+    func keyFileHeldOpen() throws {
+        let path = try keyFile("first-value")
+        guard case .success(let first) = WorkspaceSetupKeyFile.contents(at: path) else {
+            Issue.record("the first key file was not read")
+            return
+        }
+        try FileManager.default.removeItem(atPath: path)
+        let replacement = try keyFile("second-value", in: (path as NSString).deletingLastPathComponent)
+        #expect(replacement == path)
+        guard case .success(let second) = WorkspaceSetupKeyFile.contents(at: path) else {
+            Issue.record("the replacement key file was not read")
+            return
+        }
+        #expect(first.file.isOpen)
+        #expect(first.identity != second.identity)
+        #expect(first != second)
+    }
+
+    @Test("the plan keeps every key file it read open until it is done with them")
+    func planHoldsKeyFiles() throws {
+        let one = try keyFile("one-value")
+        let two = try keyFile("two-value")
+        let plan = WorkspaceSetupGateway.plan(.init(providers: [
+            .init(id: "a", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", key: "keychain:shared", keyFile: one),
+            .init(id: "b", wire: .openAIChat, baseURL: "http://127.0.0.1:9/v1", key: "keychain:shared", keyFile: two),
+        ]), over: GatewayConfiguration())
+        #expect(plan.files.count == 2)
+        for read in plan.files.values {
+            guard case .success(let contents) = read else {
+                Issue.record("a key file was refused")
+                continue
+            }
+            #expect(contents.file.isOpen)
+        }
+        #expect(plan.conflicts.count == 1)
+    }
+
     @Test("if saving the configuration fails, the keys this run stored are put back and no key is deleted")
     func saveFailureRollsKeysBack() async throws {
         struct Refused: Error {}
@@ -696,13 +734,33 @@ struct WorkspaceSetupGatewayTests {
         )
         try await GatewayConfiguration(providers: [old]).save(to: manager.store)
         let held = GatewaySecrets.inMemory(["locked": "value"])
-        let unreadable = GatewaySecrets(read: { _ in nil }, lookup: { _ in .failed("refused") }, write: held.write, delete: held.delete)
+        let reads = Box(0)
+        let lookups = Box(0)
+        let deletes = Box(0)
+        let unreadable = GatewaySecrets(
+            read: { _ in
+                reads.value += 1
+                return nil
+            },
+            lookup: { _ in
+                lookups.value += 1
+                return .failed("refused")
+            },
+            write: held.write,
+            delete: { reference in
+                deletes.value += 1
+                try held.delete(reference)
+            }
+        )
 
         let report = try await WorkspaceSetupApplier.apply(
             WorkspaceSetup(profiles: [], gateway: .init(removeProviders: ["old"])), manager: manager, environment: environment(unreadable)
         )
 
         #expect(report.gatewayRemarks == ["Nothing under locked was deleted from the keychain"])
+        #expect(reads.value == 0)
+        #expect(lookups.value == 0)
+        #expect(deletes.value == 0)
     }
 
     @Test("a body that stops after the headers says why when it can: cancelled or timed out, otherwise ended early")
