@@ -66,9 +66,10 @@ public enum GatewayAdaptation {
         in body: GatewayJSON, model: String, reasoning: GatewayFact<GatewayReasoningControl>?
     ) -> (body: GatewayJSON, note: String)? {
         guard let sent = AnthropicThinking.sentMode(in: body),
-              let wanted = AnthropicThinking.mode(model: model, reasoning: reasoning?.value), wanted != sent,
+              let wanted = AnthropicThinking.mode(model: model, reasoning: reasoning), wanted != sent,
               let converted = AnthropicThinking.converting(body, to: wanted) else { return nil }
-        let source = reasoning.flatMap { $0.value.parameter == nil ? nil : $0.source.label } ?? GatewayFactSource.table.label
+        let decided = reasoning.flatMap { AnthropicThinking.decidingSources.contains($0.source) && $0.value.parameter != nil ? $0 : nil }
+        let source = decided?.source.label ?? GatewayFactSource.table.label
         let note = wanted == .adaptive
             ? "Sent adaptive thinking with output_config.effort in place of a thinking budget: \(model) takes adaptive thinking (\(source))."
             : "Sent a thinking budget in place of adaptive thinking: \(model) takes thinking.budget_tokens (\(source))."
@@ -98,11 +99,6 @@ public enum GatewayAdaptation {
             notes.append("Sent \(wanted.value.rawValue) in place of \(present): \(model) takes \(wanted.value.rawValue) (\(wanted.source.label)).")
         }
 
-        if wire == .anthropicMessages, let fitted = thinking(in: body, model: model, reasoning: profile.reasoning) {
-            body = fitted.body
-            notes.append(fitted.note)
-        }
-
         if let refused = profile.refusedParameters {
             for parameter in refused.value where adjustable.contains(parameter) && !tokenLimitKeys.contains(parameter) {
                 guard value(at: parameter, in: body) != nil else { continue }
@@ -125,6 +121,20 @@ public enum GatewayAdaptation {
                       limit > ceiling.value {
                 body = settingOutputLimit(ceiling.value, in: body, wire: wire)
                 notes.append("Lowered the output limit from \(limit) to \(ceiling.value), the most \(model) accepts (\(ceiling.source.label)).")
+            }
+        }
+        if wire == .anthropicMessages {
+            if let fitted = thinking(in: body, model: model, reasoning: profile.reasoning) {
+                body = fitted.body
+                notes.append(fitted.note)
+            }
+            if let fitted = AnthropicThinking.fittingBudget(body), fitted != body {
+                notes.append(
+                    fitted["thinking"] == nil
+                        ? "Left out thinking: the output limit leaves no room for the smallest thinking budget."
+                        : "Lowered the thinking budget below the output limit."
+                )
+                body = fitted
             }
         }
         return GatewayEncodedRequest(body: body, notes: notes)

@@ -55,13 +55,111 @@ struct AnthropicThinkingTests {
         #expect(AnthropicThinking.mode(model: model, reasoning: nil) == nil)
     }
 
-    @Test("a profile fact outranks the table, either way")
+    @Test(
+        "real alias ids are read with their context suffix, dotted or hyphenated, dated or not",
+        arguments: [
+            ("nghi/claude-opus-5.5[1m]", AnthropicThinkingMode?.some(.adaptive)),
+            ("nghi/claude-opus-5.5", .adaptive),
+            ("claude-opus-4-6[1m]", .adaptive),
+            ("claude-opus-4-5-20251101", .budget),
+            ("claude-haiku-4-5-20251001", .budget),
+            ("claude-sonnet-4-6", .adaptive),
+            ("claude-fable-5-2", .adaptive),
+            ("claude-fable-5-2[1m]", .adaptive),
+            ("claude-opus-5-5-max", .adaptive),
+            ("claude-opus-5", .adaptive),
+            ("anthropic/claude-sonnet-5.5", .adaptive),
+            ("not-claude-like-3", nil),
+            ("LLM", nil),
+            ("kimi-k3.1-pro", nil),
+        ]
+    )
+    func aliasIDs(model: String, mode: AnthropicThinkingMode?) {
+        #expect(AnthropicThinking.tableMode(model) == mode)
+    }
+
+    @Test("the version is read next to the family, so a context suffix or a date never moves it")
+    func versions() {
+        #expect(AnthropicThinking.release(of: "claude-opus-4-6[1m]")?.minor == 6)
+        #expect(AnthropicThinking.release(of: "nghi/claude-opus-5.5[1m]")?.major == 5)
+        #expect(AnthropicThinking.release(of: "claude-sonnet-4-20250514")?.minor == 0)
+    }
+
+    static func fact(_ parameter: String?, _ source: GatewayFactSource) -> GatewayFact<GatewayReasoningControl> {
+        GatewayFact(GatewayReasoningControl(parameter: parameter), source: source, at: Date())
+    }
+
+    @Test("a probed, learned or owner fact outranks the table, either way")
     func profileFirst() {
-        let adaptive = GatewayReasoningControl(parameter: AnthropicThinking.effortParameter)
-        let budget = GatewayReasoningControl(parameter: AnthropicThinking.budgetParameter)
-        #expect(AnthropicThinking.mode(model: "LLM", reasoning: adaptive) == .adaptive)
-        #expect(AnthropicThinking.mode(model: "claude-sonnet-5-5", reasoning: budget) == .budget)
-        #expect(AnthropicThinking.mode(model: "claude-sonnet-5-5", reasoning: GatewayReasoningControl.none) == .adaptive)
+        for source in [GatewayFactSource.probed, .learned, .owner] {
+            #expect(AnthropicThinking.mode(model: "LLM", reasoning: Self.fact(AnthropicThinking.effortParameter, source)) == .adaptive)
+            #expect(AnthropicThinking.mode(model: "claude-sonnet-5-5", reasoning: Self.fact(AnthropicThinking.budgetParameter, source)) == .budget)
+        }
+        #expect(AnthropicThinking.mode(model: "claude-sonnet-5-5", reasoning: Self.fact(nil, .probed)) == .adaptive)
+    }
+
+    @Test("a catalogue's generic reasoning flag says nothing about the mode, so the table still decides")
+    func declaredDoesNotDecide() {
+        #expect(AnthropicThinking.mode(model: "claude-sonnet-5-5", reasoning: Self.fact(AnthropicThinking.budgetParameter, .declared)) == .adaptive)
+        #expect(AnthropicThinking.mode(model: "LLM", reasoning: Self.fact(AnthropicThinking.effortParameter, .declared)) == nil)
+    }
+
+    @Test("an Orca-style catalogue entry with supports_reasoning true still sends claude-sonnet-5-5 adaptive")
+    func catalogueEntry() {
+        var profile = GatewayModelProfile(key: GatewayProfileKey(provider: GatewayProviderID("orca"), model: "claude-sonnet-5-5"))
+        var discovered = GatewayDiscoveredModel(model: "claude-sonnet-5-5")
+        discovered.reasoning = true
+        GatewayModelCatalogue.apply(discovered, to: &profile, wire: .anthropicMessages, at: Date())
+        #expect(profile.reasoning?.value.parameter == AnthropicThinking.budgetParameter)
+        let sent = GatewayAdaptation.apply(profile, to: Self.enabledBody(model: "claude-sonnet-5-5"), wire: .anthropicMessages)
+        #expect(sent.body["thinking"] == .fields(["type": .string("adaptive")]))
+        let adaptive = AnthropicMessagesCodec.encodeRequest(Self.request("claude-sonnet-5-5"), definition: nil).body
+        #expect(GatewayAdaptation.apply(profile, to: adaptive, wire: .anthropicMessages).body["thinking"]?["type"]?.string == "adaptive")
+    }
+
+    static func adaptiveBody(model: String = "old", limit: Int, effort: String = "high") -> GatewayJSON {
+        .fields([
+            "model": .string(model),
+            "max_tokens": .integer(limit),
+            "messages": .array([]),
+            "thinking": .fields(["type": .string("adaptive")]),
+            "output_config": .fields(["effort": .string(effort)]),
+        ])
+    }
+
+    @Test("adaptive to budget never raises the caller's limit: a budget that cannot fit is left out")
+    func toBudgetKeepsLimit() throws {
+        let small = try #require(AnthropicThinking.converting(Self.adaptiveBody(limit: 1_024), to: .budget))
+        #expect(small["max_tokens"]?.int == 1_024)
+        #expect(small["thinking"] == nil)
+        #expect(small["output_config"] == nil)
+        let tight = try #require(AnthropicThinking.converting(Self.adaptiveBody(limit: 1_500), to: .budget))
+        #expect(tight["max_tokens"]?.int == 1_500)
+        #expect(tight["thinking"]?["budget_tokens"]?.int == 1_024)
+        let roomy = try #require(AnthropicThinking.converting(Self.adaptiveBody(limit: 64_000), to: .budget))
+        #expect(roomy["thinking"]?["budget_tokens"]?.int == 24_000)
+        #expect(roomy["max_tokens"]?.int == 64_000)
+    }
+
+    @Test("budget to adaptive keeps the caller's limit as it was")
+    func toAdaptiveKeepsLimit() throws {
+        let adaptive = try #require(AnthropicThinking.converting(Self.enabledBody(budget: 24_000, limit: 28_096), to: .adaptive))
+        #expect(adaptive["max_tokens"]?.int == 28_096)
+        #expect(adaptive["thinking"]?["budget_tokens"] == nil)
+    }
+
+    @Test("a profile clamp that lowers max_tokens under the budget refits the budget below it")
+    func clampRefits() {
+        var profile = GatewayModelProfile(key: GatewayProfileKey(provider: GatewayProviderID("p"), model: "claude-haiku-4-5"))
+        profile.set(\.maxOutputTokens, 8_192, from: .probed, at: Date())
+        let sent = GatewayAdaptation.apply(profile, to: Self.enabledBody(model: "claude-haiku-4-5"), wire: .anthropicMessages)
+        #expect(sent.body["max_tokens"]?.int == 8_192)
+        let budget = sent.body["thinking"]?["budget_tokens"]?.int ?? .max
+        #expect(budget < 8_192 && budget >= AnthropicMessagesCodec.minimumThinkingBudget)
+        profile.set(\.maxOutputTokens, 1_000, from: .owner, at: Date())
+        let none = GatewayAdaptation.apply(profile, to: Self.enabledBody(model: "claude-haiku-4-5"), wire: .anthropicMessages)
+        #expect(none.body["max_tokens"]?.int == 1_000)
+        #expect(none.body["thinking"] == nil)
     }
 
     @Test("a model that takes adaptive thinking is sent adaptive with the effort, and no budget")
@@ -209,8 +307,10 @@ struct AnthropicThinkingServiceTests {
         let retried = try #require(GatewayJSON.parse(upstream.requests[1].body))
         #expect(retried["thinking"]?["type"]?.string == "adaptive")
         #expect(retried["output_config"]?["effort"]?.string == "high")
-        let learned = service.profiles.snapshot[GatewayProfileKey(provider: orca.id, model: "LLM")]
-        #expect(learned?.reasoning?.value.parameter == AnthropicThinking.effortParameter)
+        let key = GatewayProfileKey(provider: orca.id, model: "LLM")
+        await waitUntil("the corrected mode is learned") {
+            service.profiles.snapshot[key]?.reasoning?.value.parameter == AnthropicThinking.effortParameter
+        }
 
         _ = try await NativeUpstreamFailureTests.client(service).stream(body) { _ in }
         #expect(upstream.requests.count == 3, "the next request went out adaptive from the start")
@@ -224,5 +324,40 @@ struct AnthropicThinkingServiceTests {
     @Test("the same refusal sent as the first event of a stream is corrected and remembered too")
     func streamedRefusal() async throws {
         try await Self.run { .stream("event: error\ndata: \(Self.refusalJSON)\n\n") }
+    }
+
+    static let adaptiveRefusal =
+        #"{"type":"error","error":{"type":"invalid_request_error","message":"adaptive thinking is not supported on this model"}}"#
+
+    @Test(
+        "a route that refuses both forms keeps its profile, fails honestly with the second refusal, and is tried twice only",
+        arguments: [false, true]
+    )
+    func refusesBoth(streamed: Bool) async throws {
+        let upstream = try await MockUpstreamServer.start { request, _ in
+            let body = GatewayJSON.parse(request.body)
+            let text = body?["thinking"]?["type"]?.string == "enabled" ? Self.refusalJSON : Self.adaptiveRefusal
+            return streamed ? .stream("event: error\ndata: \(text)\n\n") : .json(400, text)
+        }
+        defer { upstream.stop() }
+        let orca = GatewayFixtures.provider("orca", wire: .anthropicMessages, base: upstream.baseURL)
+        let alias = GatewayModelAlias(alias: "LLM", primary: GatewayRouteTarget(provider: orca.id, model: "LLM"))
+        let service = await GatewayFixtures.service(GatewayConfiguration(providers: [orca], aliases: [alias]))
+        defer { service.stop() }
+        var conversation = NativeConversation()
+        conversation.appendUser("hi")
+        var request = conversation.request(model: "LLM", system: "", tools: [], reasoning: GatewayReasoning(effort: "high", budgetTokens: 24_000))
+        request.maxOutputTokens = 28_096
+        let body = AnthropicMessagesCodec.encodeRequest(request, definition: nil).body
+
+        for round in 1 ... 2 {
+            let failure = await #expect(throws: NativeModelFailure.self) {
+                _ = try await NativeUpstreamFailureTests.client(service).stream(body) { _ in }
+            }
+            #expect(failure?.status == 400)
+            #expect(failure?.message == "adaptive thinking is not supported on this model")
+            #expect(upstream.requests.count == round * 2)
+            #expect(service.profiles.snapshot[GatewayProfileKey(provider: orca.id, model: "LLM")]?.reasoning == nil)
+        }
     }
 }

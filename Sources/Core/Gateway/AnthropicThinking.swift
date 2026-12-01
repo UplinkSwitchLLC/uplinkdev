@@ -21,14 +21,18 @@ public enum AnthropicThinking {
     public static let budgetParameter = "thinking"
     public static let levels = ["low", "medium", "high", "xhigh", "max"]
     public static let adaptiveFamilies: Set<String> = ["fable", "mythos"]
-    public static let families: Set<String> = ["opus", "sonnet", "haiku", "fable", "mythos"]
 
-    public static func mode(model: String, reasoning: GatewayReasoningControl?) -> AnthropicThinkingMode? {
-        switch reasoning?.parameter {
-        case effortParameter?: .adaptive
-        case budgetParameter?: .budget
-        default: tableMode(model)
+    public static let decidingSources: Set<GatewayFactSource> = [.probed, .learned, .owner]
+
+    public static func mode(model: String, reasoning: GatewayFact<GatewayReasoningControl>?) -> AnthropicThinkingMode? {
+        if let reasoning, decidingSources.contains(reasoning.source) {
+            switch reasoning.value.parameter {
+            case effortParameter?: return .adaptive
+            case budgetParameter?: return .budget
+            default: break
+            }
         }
+        return tableMode(model)
     }
 
     public static func tableMode(_ model: String) -> AnthropicThinkingMode? {
@@ -37,24 +41,22 @@ public enum AnthropicThinking {
         return (release.major, release.minor) >= (4, 6) ? .adaptive : .budget
     }
 
-    public static func release(of model: String) -> (family: String, major: Int, minor: Int)? {
-        let lowered = model.lowercased()
-        guard let start = lowered.range(of: "claude-") else { return nil }
-        let words = lowered[start.upperBound...].split(separator: "-").map(String.init)
-        guard let familyIndex = words.firstIndex(where: families.contains) else { return nil }
-        let family = words[familyIndex]
-        let after = Array(words[(familyIndex + 1)...]).compactMap(versionPart)
-        if let major = after.first {
-            return (family, major, after.count > 1 ? after[1] : 0)
-        }
-        let before = Array(words[..<familyIndex]).compactMap(versionPart)
-        guard let major = before.first else { return nil }
-        return (family, major, before.count > 1 ? before[1] : 0)
-    }
+    static let familyFirst =
+        #"(?:^|[/.:@])claude-(opus|sonnet|haiku|fable|mythos)-(\d{1,2})(?:[.-](\d{1,2}))?(?=$|[-@:_])"#
+    static let versionFirst =
+        #"(?:^|[/.:@])claude-(\d{1,2})(?:[.-](\d{1,2}))?-(opus|sonnet|haiku)(?=$|[-@:_])"#
 
-    private static func versionPart(_ word: String) -> Int? {
-        guard word.count <= 2, let number = Int(word) else { return nil }
-        return number
+    public static func release(of model: String) -> (family: String, major: Int, minor: Int)? {
+        let bare = model.lowercased().replacing(#/\[[^\]]*\]/#, with: "").trimmingCharacters(in: .whitespaces)
+        if let pattern = try? Regex(familyFirst), let match = try? pattern.firstMatch(in: bare),
+           let family = match.output[1].substring, let major = match.output[2].substring.flatMap({ Int($0) }) {
+            return (String(family), major, match.output[3].substring.flatMap { Int($0) } ?? 0)
+        }
+        if let pattern = try? Regex(versionFirst), let match = try? pattern.firstMatch(in: bare),
+           let family = match.output[3].substring, let major = match.output[1].substring.flatMap({ Int($0) }) {
+            return (String(family), major, match.output[2].substring.flatMap { Int($0) } ?? 0)
+        }
+        return nil
     }
 
     public static func level(for reasoning: GatewayReasoning) -> String? {
@@ -88,19 +90,22 @@ public enum AnthropicThinking {
             return GatewayAdaptation.setting(effortParameter, to: .string(effort), in: adapted)
         case .budget:
             let effort = body["output_config"]?["effort"]?.string ?? "medium"
-            var budget = max(GatewayReasoning.budget(forEffort: effort), AnthropicMessagesCodec.minimumThinkingBudget)
-            var out = GatewayAdaptation.setting(effortParameter, to: nil, in: body)
-            let limit = out["max_tokens"]?.int ?? AnthropicMessagesCodec.fallbackMaxTokens
-            if limit <= budget {
-                let fitted = limit - min(AnthropicMessagesCodec.answerAllowance, limit / 2)
-                if fitted >= AnthropicMessagesCodec.minimumThinkingBudget {
-                    budget = fitted
-                } else {
-                    out = out.setting("max_tokens", to: .integer(budget + AnthropicMessagesCodec.answerAllowance))
-                }
-            }
-            return out.setting("thinking", to: .fields(["type": .string("enabled"), "budget_tokens": .integer(budget)]))
+            let wanted = max(GatewayReasoning.budget(forEffort: effort), AnthropicMessagesCodec.minimumThinkingBudget)
+            let out = GatewayAdaptation.setting(effortParameter, to: nil, in: body)
+                .setting("thinking", to: .fields(["type": .string("enabled"), "budget_tokens": .integer(wanted)]))
+            return fittingBudget(out) ?? out
         }
+    }
+
+    public static func fittingBudget(_ body: GatewayJSON) -> GatewayJSON? {
+        guard sentMode(in: body) == .budget, let wanted = body["thinking"]?["budget_tokens"]?.int else { return nil }
+        let limit = body["max_tokens"]?.int ?? AnthropicMessagesCodec.fallbackMaxTokens
+        let minimum = AnthropicMessagesCodec.minimumThinkingBudget
+        guard wanted >= limit || wanted < minimum else { return body }
+        guard limit > minimum else { return body.setting("thinking", to: nil) }
+        let room = limit - min(AnthropicMessagesCodec.answerAllowance, limit / 2)
+        let budget = max(min(wanted, room), minimum)
+        return body.setting("thinking", to: .fields(["type": .string("enabled"), "budget_tokens": .integer(budget)]))
     }
 
     public static func refusedMode(status: Int, message: String, body: GatewayJSON) -> AnthropicThinkingMode? {

@@ -153,7 +153,17 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   proxies write a `: connected` comment before they hear from the model) is a refusal like any
   other: its status comes from the error type (`api_error` is `500`, `overloaded_error` `529`), it
   is counted against the route, it moves to the next route, and with none left the client is
-  answered with that status and the provider's message rather than with an empty stream. A provider that says it
+  answered with that status and the provider's message rather than with an empty stream. The hold
+  lasts until the first event, 1 MB of raw bytes or `GatewayService.firstEventDeadline` (5 seconds),
+  whichever comes first. Five seconds is above what a healthy upstream needs: the proxied Claude
+  routes measured here sent their first event within 2.7 seconds (`message_start` or the error), and
+  it stays far below the minute a client allows before giving up on headers. At the deadline the
+  gateway commits: the headers and everything buffered go out, every later byte is relayed,
+  keepalive comments included (a translated stream relays them as `: keepalive`), and the request
+  no longer fails over. A client that goes away during the hold cancels the upstream request. An
+  error the provider sends, first or later, is passed through `GatewaySecretRedaction` with the
+  credentials of that route before it reaches the client, the notes, route health, the hops or the
+  captured body; answer frames are relayed as they came. A provider that says it
   is out of credit (`402`, `insufficient_quota`) moves on too, and a route that is rate limited, out
   of credit or failing repeatedly is tried after the healthy ones until its cool-down ends
   (`docs/MODEL-ADAPTATION.md`, Routing by what works). The final error a client is given carries

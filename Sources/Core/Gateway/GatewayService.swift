@@ -61,6 +61,7 @@ public final class GatewayService: Sendable {
     }
 
     public static let forwardedRequestHeaders = ["anthropic-version", "anthropic-beta", "openai-beta"]
+    public static let firstEventDeadline: Duration = .seconds(5)
 
     public let tokens: GatewayTokens
     public let telemetry: GatewayTelemetry
@@ -70,6 +71,7 @@ public final class GatewayService: Sendable {
     public let routeHealth: GatewayRouteHealth
     public let profiles: GatewayProfileBook
     public let probesOnFirstUse: Bool
+    public let firstEventDeadline: Duration
 
     let upstream: any GatewayUpstream
     let now: @Sendable () -> Date
@@ -90,8 +92,10 @@ public final class GatewayService: Sendable {
         profiles: GatewayProfileBook = GatewayProfileBook(),
         probesOnFirstUse: Bool = false,
         upstream: any GatewayUpstream = URLSessionUpstream(),
+        firstEventDeadline: Duration = GatewayService.firstEventDeadline,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.firstEventDeadline = firstEventDeadline
         self.secrets = secrets
         self.profiles = profiles
         self.probesOnFirstUse = probesOnFirstUse

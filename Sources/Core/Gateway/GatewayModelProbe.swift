@@ -321,6 +321,7 @@ public struct GatewayModelProbe: Sendable {
     ) async -> Answer {
         var body = reshape(encoded(request))
         var corrected = false
+        var pending: GatewayCorrection?
         while true {
             guard let outgoing = upstreamRequest(body, streams: false) else {
                 return .unreachable("The base URL of \(provider.title) is not an address.")
@@ -340,8 +341,7 @@ public struct GatewayModelProbe: Sendable {
                            status: response.status, message: text, body: body, wire: provider.wire
                        ),
                        let fixed = correction.applied(to: body) {
-                        let date = now()
-                        learn { correction.learn(into: &$0, at: date, source: .probed) }
+                        pending = correction
                         body = fixed
                         corrected = true
                         continue
@@ -350,6 +350,10 @@ public struct GatewayModelProbe: Sendable {
                 }
                 guard let json = GatewayJSON.parse(raw), let decoded = try? codec.decodeResponse(json) else {
                     return .unreachable("\(provider.title) answered with something that is not a \(provider.wire.label) response.")
+                }
+                if let pending {
+                    let date = now()
+                    learn { pending.learn(into: &$0, at: date, source: .probed) }
                 }
                 return .answered(decoded, body: body)
             } catch {

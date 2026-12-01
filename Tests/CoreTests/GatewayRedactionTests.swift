@@ -12,7 +12,8 @@ private struct StreamBreaks: GatewayUpstream {
     func send(_ request: GatewayUpstreamRequest) async throws -> GatewayUpstreamResponse {
         let key = key
         let first = Data("data: {\"id\":\"c\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"}}]}\n\n".utf8)
-        return GatewayUpstreamResponse(status: 200, headers: GatewayHTTPHeaders(), body: AsyncThrowingStream { continuation in
+        let headers = GatewayHTTPHeaders(["content-type": "text/event-stream"])
+        return GatewayUpstreamResponse(status: 200, headers: headers, body: AsyncThrowingStream { continuation in
             continuation.yield(first)
             continuation.finish(throwing: Broke(errorDescription: key.lowercased() + " was rejected mid-stream"))
         })
@@ -48,7 +49,8 @@ struct GatewayRedactionTests {
 
         let record = await service.telemetry.all().first
         let text = everything(record) + String(decoding: reply.body, as: UTF8.self)
-        #expect(reply.status == 401 || reply.status == 502)
+        #expect(reply.status == 401)
+        #expect(record?.status == 401)
         #expect(!text.lowercased().contains(key.lowercased()))
         #expect(text.contains(GatewaySecretRedaction.mark))
     }
@@ -56,7 +58,7 @@ struct GatewayRedactionTests {
     @Test func aStreamThatBreaksWithTheKeyInItsErrorLeavesNoTraceOfIt() async throws {
         let provider = GatewayFixtures.provider("broken", wire: .openAIChat, base: "http://127.0.0.1:9/v1")
         let service = GatewayService(
-            configuration: GatewayConfiguration(port: 0, providers: [provider]),
+            configuration: GatewayConfiguration(port: 0, providers: [provider], capturesBodies: true),
             secrets: .inMemory([GatewaySecrets.reference(for: provider.id): key]),
             tokens: GatewayTokens(ownerToken: "udgw-owner"),
             upstream: StreamBreaks(key: key)
@@ -74,8 +76,14 @@ struct GatewayRedactionTests {
         await waitUntil("the record has ended") { await service.telemetry.all().first?.failure != nil }
 
         let record = await service.telemetry.all().first
-        let text = everything(record) + String(decoding: reply.body, as: UTF8.self)
-        #expect(record?.failure?.hasSuffix(GatewaySecretRedaction.mark + " was rejected mid-stream.") == true)
+        let captured = String(decoding: record?.responseBody ?? Data(), as: UTF8.self)
+        let text = everything(record) + captured + reply.text
+        #expect(reply.status == 200)
+        #expect(reply.headers["content-type"] == "text/event-stream")
+        #expect(reply.text.contains(#""content":"hi""#))
+        #expect(captured.contains(#""content":"hi""#))
+        #expect(record?.status == 502)
+        #expect(record?.failure == "broken stopped mid-answer: " + GatewaySecretRedaction.mark + " was rejected mid-stream.")
         #expect(!text.lowercased().contains(key.lowercased()))
     }
 }

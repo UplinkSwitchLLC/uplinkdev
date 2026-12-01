@@ -7,6 +7,7 @@ enum MockReply: Sendable {
     case json(Int, String, headers: [String: String] = [:])
     case events([ServerSentEvent])
     case stream(String)
+    case script(@Sendable (GatewayResponder) async throws -> Void)
     case hang
 }
 
@@ -44,6 +45,8 @@ final class MockUpstreamServer: Sendable {
                 } catch {
                     return
                 }
+            case .script(let script):
+                try? await script(responder)
             case .hang:
                 try? await Task.sleep(for: .seconds(30))
             }
@@ -154,13 +157,14 @@ enum GatewayFixtures {
         _ configuration: GatewayConfiguration,
         secrets: [String: String] = [:],
         spend: GatewaySpend = GatewaySpend(),
-        profiles: GatewayProfileBook = GatewayProfileBook()
+        profiles: GatewayProfileBook = GatewayProfileBook(),
+        firstEventDeadline: Duration = GatewayService.firstEventDeadline
     ) async -> GatewayService {
         var configuration = configuration
         configuration.port = 0
         let service = GatewayService(
             configuration: configuration, secrets: .inMemory(secrets), tokens: GatewayTokens(ownerToken: "udgw-owner"),
-            spend: spend, profiles: profiles
+            spend: spend, profiles: profiles, firstEventDeadline: firstEventDeadline
         )
         await service.start()
         return service
