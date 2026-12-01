@@ -433,6 +433,22 @@ workspaces root or scratch root outside that root or climbing out of it with `..
 inside the real, dev or subagents Application Support folders. `ud_refuse_real_app`,
 `ud_refuse_real_db` and `ud_refuse_if_own_host` still run on top of it.
 
+### No privacy prompt
+
+A preview raises no macOS privacy prompt. Each preview has a bundle id of its own, so macOS would
+ask again for every worktree, and its prompts come one at a time, so a preview asking for the
+owner's Documents holds up the real app's own questions until somebody answers it. The prompt
+that started this came from the skill scan: `~/.config/kilo/skills/kendra-brain` is a link into
+`~/Documents/Obsidian`, and listing skills opened it. A preview (`PreviewIdentity.isPreview`)
+therefore never opens anything inside `~/Documents`, `~/Desktop` or `~/Downloads`:
+`ProtectedUserFolders.mayOpen` reads a link with `readlink` alone, follows it through relative
+targets and chains, and refuses a path that lands in one of the three, before anything stats or
+lists it. The skill and command scanners (`SlashCommandIndex.skillFiles` and `walk`) ask it for
+every folder and file they would open, so such a skill is simply missing from a preview's lists.
+The installed app and the dev copy are not guarded and list it as before. A preview starts no MCP
+hub server and prewarms no agent unless its scenario seeds one; an agent warms up only when
+somebody types into a chat.
+
 ### The third identity
 
 `UplinkDev Subagents` stays as it is, a fixed identity installed to `~/Applications`. A preview
