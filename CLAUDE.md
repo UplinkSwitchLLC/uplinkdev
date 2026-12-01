@@ -200,11 +200,12 @@ not a thing to sit and repeat.** The owner is working at this Mac while you run,
 build at once, and a day of that took the load average to 205. A sweep of everything on every edit
 is how his machine stalls, and the machine stalling costs more than the answer is worth.
 
-**The green that counts is the whole gate, run here.** This fork is hosted on GitLab, which has no
-macOS runner, so nothing builds a pushed branch for you. Upstream's GitHub workflows are kept in
-`.github/upstream-workflows` as a record of how upstream gates a merge; GitHub does not run them from
-there, which is the point, because every merge is pushed to the fork's public GitHub repository, where they would
-hold macOS runners on every push and every night. So before a branch is merged: `make build`,
+**The green that counts is the whole gate, run here.** This fork's origin is its public GitHub
+repository (`UplinkSwitchLLC/uplinkdev`, since 2026-12-01; the GitLab project is a read-only archive),
+and GitHub Actions is off for the organization, so nothing builds a pushed branch for you. Upstream's
+GitHub workflows are kept in `.github/upstream-workflows` as a record of how upstream gates a merge;
+GitHub does not run them from there, which is the point: on the public repository they would hold
+macOS runners on every push and every night. So before a branch is merged: `make build`,
 `make test`, `make test-browser` when a browser or bridge script changed, `make lint` and
 `make swiftlint`, all green, with the output read rather than assumed. A change another model wrote is
 read by a second one from a different lab before it lands on `main`.

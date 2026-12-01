@@ -224,15 +224,15 @@ Mac that holds the Developer ID and the `notarytool` profile, from a commit alre
 cp dist/UplinkDev-<version>.zip dist/uplinkdev_<version>_aarch64.zip
 shasum -a 256 dist/uplinkdev_<version>_aarch64.zip
 git tag -a v<version> <sha on main> -m "UplinkDev <version>" && git push origin v<version>
-~/.ops/bin/github-mirror-sync uplinkdev            # or wait for the half-hourly run
 gh release create v<version> dist/uplinkdev_<version>_aarch64.zip --verify-tag \
   --repo UplinkSwitchLLC/uplinkdev --title "UplinkDev <version>" --notes-file <notes>
 ```
 
-The tag is pushed to GitLab first and reaches GitHub through the mirror, which deletes on GitHub any
-tag GitLab does not have; a tag made by `gh release create` alone would be pruned on the next run.
+`origin` is GitHub (`UplinkSwitchLLC/uplinkdev`) since 2026-12-01, so the tag goes straight there and
+`gh release create --verify-tag` finds it. GitLab is a read-only archive and the GitLab-to-GitHub
+mirror is retired: nothing prunes GitHub tags any more.
 
-The version is `CFBundleShortVersionString` in `Resources/Info.plist`, raised in the merge request
+The version is `CFBundleShortVersionString` in `Resources/Info.plist`, raised in the pull request
 before the release. The notes say what changed, the requirements, the checksum, and that macOS
 names Kendra Holdings LLC as the developer. Before publishing, check the zip as a stranger would:
 `codesign --verify --deep --strict`, `xcrun stapler validate` and `spctl -a -vv` on the unzipped
