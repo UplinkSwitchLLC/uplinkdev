@@ -535,7 +535,7 @@ extension GatewayService {
             meter.add(events, at: .now)
             let failure = events.lazy.compactMap(Self.failure).first
             if !begun, !accepted, let failure { return failure }
-            if frame.event != nil, failure == nil { accepted = true }
+            if !events.isEmpty, failure == nil { accepted = true }
             let passed = relay.pass(events)
             let out: Data = if relay.translates {
                 frame.event == nil ? (frame.hasComment ? Self.keepalive : Data()) : translated(passed)

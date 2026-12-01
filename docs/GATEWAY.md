@@ -165,15 +165,16 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   it is passed through `GatewaySecretRedaction` with the credentials sent on that attempt, and it is
   encoded again, so JSON escaping cannot hide a key and an answer in the same chunk keeps its bytes.
 
-  **The hold and acceptance.** Nothing goes to the client until the first event that is neither a
-  comment nor an error, 1 MB of framed bytes (checked as each frame is added, and committed in that
+  **The hold and acceptance.** Nothing goes to the client until the first event that carries part
+  of an answer (not a comment, not a `ping`, not an error), 1 MB of framed bytes (checked as each frame is added, and committed in that
   step), or `GatewayService.firstEventDeadline` (5 seconds). Five seconds is above what a healthy
   upstream needs: the proxied Claude routes measured here sent their first event within 2.7
   seconds, and it stays far below the minute a client allows before giving up on headers. Once
   committed, every later frame is relayed and the request no longer fails over. A client that goes
   away during the hold cancels the upstream request. Acceptance is separate from commitment: a route
-  has accepted a request when the framer has yielded its first event that is neither a comment nor
-  an error, or a non-streamed answer came back `2xx`. Only acceptance records a success in route
+  has accepted a request when the framer has yielded its first event that decodes to part of an
+  answer, or a non-streamed answer came back `2xx`. A `ping` decodes to nothing, so an error that
+  follows one is still a refusal and still fails over. Only acceptance records a success in route
   health, pins a conversation and lets a corrected request teach its profile; a stream that commits
   at the deadline and then errors, breaks or is cancelled before an accepted event teaches nothing.
   The credentials used for redaction are the ones read when that attempt's request was built, kept

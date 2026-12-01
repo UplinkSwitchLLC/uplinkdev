@@ -49,6 +49,16 @@ struct GatewayStreamFramingTests {
         return (reply, record, Hold.everything(record, await service.routeHealth.snapshot()) + reply.text)
     }
 
+    @Test("a ping before an error is not an answer: the error is still a refusal")
+    func pingThenError() async throws {
+        let ping = "event: ping\ndata: {\"type\": \"ping\"}\n\n"
+        let error = "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Upstream service unavailable.\"}}\n\n"
+        let run = try await Self.run(ping + error)
+        #expect(run.reply.status == 500)
+        #expect(run.reply.text.contains("Upstream service unavailable."))
+        #expect(!run.reply.text.contains("event: ping"))
+    }
+
     @Test("mixed line endings with a late CR-delimited error: the answer is relayed as sent and the error is redacted")
     func mixedEndingsLateError() async throws {
         let answer = Self.start.replacingOccurrences(of: "\n", with: "\r\n")
