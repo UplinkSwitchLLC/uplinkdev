@@ -51,7 +51,9 @@ public struct GatewayCorrection: Sendable, Hashable {
         return "The provider refused \(parameter) (\"\(quoted)\"), so the gateway \(done) and sent the request once more."
     }
 
-    public func learn(into profile: inout GatewayModelProfile, at date: Date, source: GatewayFactSource = .learned) {
+    public func learn(
+        into profile: inout GatewayModelProfile, at date: Date, source: GatewayFactSource = .learned, sent: GatewayJSON? = nil
+    ) {
         guard learns else { return }
         switch change {
         case .rename(let name):
@@ -68,6 +70,7 @@ public struct GatewayCorrection: Sendable, Hashable {
         case .value:
             break
         case .thinking(let mode):
+            guard let sent, AnthropicThinking.sentMode(in: sent) == mode else { return }
             let values = profile.reasoning?.value.values ?? []
             profile.set(\.reasoning, GatewayReasoningControl(parameter: mode.parameter, values: values), from: source, at: date)
         }

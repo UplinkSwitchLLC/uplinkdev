@@ -97,14 +97,19 @@ public enum AnthropicThinking {
         }
     }
 
+    public static func fitted(_ wanted: Int, under limit: Int) -> Int? {
+        let minimum = AnthropicMessagesCodec.minimumThinkingBudget
+        guard limit > minimum else { return nil }
+        guard wanted >= limit || wanted < minimum else { return wanted }
+        let room = limit - min(AnthropicMessagesCodec.answerAllowance, limit / 2)
+        return max(min(wanted, room), minimum)
+    }
+
     public static func fittingBudget(_ body: GatewayJSON) -> GatewayJSON? {
         guard sentMode(in: body) == .budget, let wanted = body["thinking"]?["budget_tokens"]?.int else { return nil }
         let limit = body["max_tokens"]?.int ?? AnthropicMessagesCodec.fallbackMaxTokens
-        let minimum = AnthropicMessagesCodec.minimumThinkingBudget
-        guard wanted >= limit || wanted < minimum else { return body }
-        guard limit > minimum else { return body.setting("thinking", to: nil) }
-        let room = limit - min(AnthropicMessagesCodec.answerAllowance, limit / 2)
-        let budget = max(min(wanted, room), minimum)
+        guard let budget = fitted(wanted, under: limit) else { return body.setting("thinking", to: nil) }
+        guard budget != wanted else { return body }
         return body.setting("thinking", to: .fields(["type": .string("enabled"), "budget_tokens": .integer(budget)]))
     }
 

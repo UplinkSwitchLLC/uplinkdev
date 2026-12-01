@@ -168,8 +168,8 @@ struct GatewayAdaptationTests {
         #expect(adapted.body.text == #"{"model":"luna","messages":[{"role":"user","content":"temperature"}],"max_tokens":1024,"tools":[]}"#)
         #expect(adapted.notes.count == 3)
         #expect(adapted.notes[0].contains("max_tokens in place of max_completion_tokens"))
-        #expect(adapted.notes[1].contains("Left out temperature"))
-        #expect(adapted.notes[2].contains("from 16 to 1024"))
+        #expect(adapted.notes[1].contains("from 16 to 1024"))
+        #expect(adapted.notes[2].contains("Left out temperature"))
     }
 
     @Test("a learned output ceiling lowers a limit above it, and a declared one does not")

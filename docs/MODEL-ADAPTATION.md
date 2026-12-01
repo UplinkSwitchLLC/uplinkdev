@@ -146,13 +146,19 @@ remembered with source `learned` so later requests are right from the start:
   in either form (`claude-opus-5.5`, `claude-opus-4-6`, `claude-3-7-sonnet`) and a date after it is
   ignored. A model it cannot place keeps a budget. The encoder sends what the name says, and
   `GatewayAdaptation.apply` converts a body to what the route's model takes, after the output limit
-  is settled: a budget is fitted below the final `max_tokens`, and when even the smallest budget
-  (1,024) cannot fit, thinking is left out rather than the caller's limit raised. A `400` or `422`
+  is settled. One rule, `AnthropicThinking.fitted`, fits a budget below the final `max_tokens` or,
+  when even the smallest budget (1,024) cannot fit, leaves thinking out: the encoder uses it, and
+  every send runs it again, corrective retries included, so a clamped limit never carries the old
+  budget. Thinking never raises a limit the caller set; only when the request set none does the
+  encoder choose one above the budget. The empty-answer retry raising a limit is its own policy
+  (below). Parameters the route refused are left out after the conversion, so it cannot put back
+  an `output_config.effort` the route turned down. A `400` or `422`
   naming thinking ("requires adaptive thinking", "adaptive thinking is not supported",
   `budget_tokens` refused), as an HTTP status or as the first event of a stream, is corrected once to
   the other mode. The correction is remembered as the `reasoning` fact only after the corrected
-  request is accepted (a first event that is not an error, or a `2xx` body); a route that refuses
-  both forms keeps its profile and the second refusal goes to the client. Adaptive takes the effort
+  request is accepted (a first event that is neither a comment nor an error, or a `2xx` body), and
+  only for a mode the accepted request actually carried; a route that refuses both forms keeps its
+  profile, in the gateway and in the probe, and the second refusal goes to the client. Adaptive takes the effort
   the client named, or the nearest level to its budget (`minimal` is sent as `low`).
 - **An empty answer.** No text and no tool call, with the finish reason being the output limit or
   all of the output spent on reasoning (`GatewayEmptyAnswer`). It is sent once more with eight times

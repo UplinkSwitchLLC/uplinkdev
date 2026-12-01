@@ -153,17 +153,32 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   proxies write a `: connected` comment before they hear from the model) is a refusal like any
   other: its status comes from the error type (`api_error` is `500`, `overloaded_error` `529`), it
   is counted against the route, it moves to the next route, and with none left the client is
-  answered with that status and the provider's message rather than with an empty stream. The hold
-  lasts until the first event, 1 MB of raw bytes or `GatewayService.firstEventDeadline` (5 seconds),
-  whichever comes first. Five seconds is above what a healthy upstream needs: the proxied Claude
-  routes measured here sent their first event within 2.7 seconds (`message_start` or the error), and
-  it stays far below the minute a client allows before giving up on headers. At the deadline the
-  gateway commits: the headers and everything buffered go out, every later byte is relayed,
-  keepalive comments included (a translated stream relays them as `: keepalive`), and the request
-  no longer fails over. A client that goes away during the hold cancels the upstream request. An
-  error the provider sends, first or later, is passed through `GatewaySecretRedaction` with the
-  credentials of that route before it reaches the client, the notes, route health, the hops or the
-  captured body; answer frames are relayed as they came. A provider that says it
+  answered with that status and the provider's message rather than with an empty stream.
+
+  **One framer.** `SSEEventFramer` turns the provider's bytes into complete events by the SSE
+  specification (LF, CR and CRLF line endings, mixed; comment lines; several `data` lines joined
+  with a newline; a CR at the end of a chunk waits for the next byte). Each `SSEFrame` carries its
+  exact raw bytes, the parsed event when one is dispatched, and whether it held a comment. The
+  relay, the hold and the redaction read frames and nothing else: an ordinary event goes to a
+  client of the same protocol as its raw bytes, untouched; a frame with no event (a comment) goes
+  as it is, or as `: keepalive` on a translated stream; an error event is decoded, every string in
+  it is passed through `GatewaySecretRedaction` with the credentials sent on that attempt, and it is
+  encoded again, so JSON escaping cannot hide a key and an answer in the same chunk keeps its bytes.
+
+  **The hold and acceptance.** Nothing goes to the client until the first event that is neither a
+  comment nor an error, 1 MB of framed bytes (checked as each frame is added, and committed in that
+  step), or `GatewayService.firstEventDeadline` (5 seconds). Five seconds is above what a healthy
+  upstream needs: the proxied Claude routes measured here sent their first event within 2.7
+  seconds, and it stays far below the minute a client allows before giving up on headers. Once
+  committed, every later frame is relayed and the request no longer fails over. A client that goes
+  away during the hold cancels the upstream request. Acceptance is separate from commitment: a route
+  has accepted a request when the framer has yielded its first event that is neither a comment nor
+  an error, or a non-streamed answer came back `2xx`. Only acceptance records a success in route
+  health, pins a conversation and lets a corrected request teach its profile; a stream that commits
+  at the deadline and then errors, breaks or is cancelled before an accepted event teaches nothing.
+  The credentials used for redaction are the ones read when that attempt's request was built, kept
+  with the attempt, so a key rotated while the provider answers is still the one removed.
+  A provider that says it
   is out of credit (`402`, `insufficient_quota`) moves on too, and a route that is rate limited, out
   of credit or failing repeatedly is tried after the healthy ones until its cool-down ends
   (`docs/MODEL-ADAPTATION.md`, Routing by what works). The final error a client is given carries

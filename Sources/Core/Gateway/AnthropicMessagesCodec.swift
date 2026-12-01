@@ -199,9 +199,20 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
         }
         let mode = AnthropicThinking.tableMode(request.model) ?? .budget
         let effort = mode == .adaptive ? request.reasoning.flatMap(AnthropicThinking.level(for:)) : nil
-        let budget = mode == .budget
-            ? thinkingBudget(request.reasoning, maxTokens: &maxTokens, cap: definition?.maxOutputTokens, notes: &notes)
-            : nil
+        var budget = mode == .budget ? wantedBudget(request.reasoning, notes: &notes) : nil
+        if let wanted = budget, request.maxOutputTokens == nil, definition?.maxOutputTokens == nil, maxTokens <= wanted {
+            maxTokens = wanted + answerAllowance
+            notes.append("Sent max_tokens \(maxTokens) so it exceeds the thinking budget of \(wanted) tokens, as the request set no output limit.")
+        }
+        if let wanted = budget {
+            let ceiling = min(maxTokens, definition?.maxOutputTokens ?? maxTokens)
+            budget = AnthropicThinking.fitted(wanted, under: ceiling)
+            if let fitted = budget, fitted != wanted {
+                notes.append("Lowered the thinking budget to \(fitted) tokens to fit under an output limit of \(ceiling) tokens.")
+            } else if budget == nil {
+                notes.append("Left out thinking because an output limit of \(ceiling) tokens leaves no room for a thinking budget.")
+            }
+        }
         let thinking: GatewayJSON? = if let budget {
             .fields(["type": .string("enabled"), "budget_tokens": .integer(budget)])
         } else if effort != nil {
@@ -239,12 +250,7 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
         return GatewayEncodedRequest(body: body, notes: notes.filter { seen.insert($0).inserted })
     }
 
-    private static func thinkingBudget(
-        _ reasoning: GatewayReasoning?,
-        maxTokens: inout Int,
-        cap: Int?,
-        notes: inout [String]
-    ) -> Int? {
+    private static func wantedBudget(_ reasoning: GatewayReasoning?, notes: inout [String]) -> Int? {
         guard let reasoning else { return nil }
         var budget: Int
         if let tokens = reasoning.budgetTokens, tokens > 0 {
@@ -258,20 +264,6 @@ public enum AnthropicMessagesCodec: GatewayClientCodec {
             budget = minimumThinkingBudget
             notes.append("Raised the thinking budget to the Anthropic minimum of \(minimumThinkingBudget) tokens.")
         }
-        guard maxTokens <= budget else { return budget }
-        var raised = budget + answerAllowance
-        if let cap, raised > cap {
-            let fitted = max(minimumThinkingBudget, cap - answerAllowance)
-            guard fitted < cap else {
-                notes.append("Left out thinking because the model's output limit of \(cap) tokens leaves no room for a thinking budget.")
-                return nil
-            }
-            raised = cap
-            budget = min(budget, fitted)
-            notes.append("Lowered the thinking budget to \(budget) tokens to fit the model's output limit of \(cap) tokens.")
-        }
-        maxTokens = raised
-        notes.append("Raised max_tokens to \(raised) so it exceeds the thinking budget of \(budget) tokens.")
         return budget
     }
 

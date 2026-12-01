@@ -99,14 +99,6 @@ public enum GatewayAdaptation {
             notes.append("Sent \(wanted.value.rawValue) in place of \(present): \(model) takes \(wanted.value.rawValue) (\(wanted.source.label)).")
         }
 
-        if let refused = profile.refusedParameters {
-            for parameter in refused.value where adjustable.contains(parameter) && !tokenLimitKeys.contains(parameter) {
-                guard value(at: parameter, in: body) != nil else { continue }
-                body = setting(parameter, to: nil, in: body)
-                notes.append("Left out \(parameter): \(model) refuses it (\(refused.source.label)).")
-            }
-        }
-
         if let limit = outputLimit(in: body, wire: wire) {
             if let floor = profile.minimumOutputBudget, limit < floor.value {
                 let raised = min(floor.value, profile.maxOutputTokens?.value ?? floor.value)
@@ -135,6 +127,13 @@ public enum GatewayAdaptation {
                         : "Lowered the thinking budget below the output limit."
                 )
                 body = fitted
+            }
+        }
+        if let refused = profile.refusedParameters {
+            for parameter in refused.value where adjustable.contains(parameter) && !tokenLimitKeys.contains(parameter) {
+                guard value(at: parameter, in: body) != nil else { continue }
+                body = setting(parameter, to: nil, in: body)
+                notes.append("Left out \(parameter): \(model) refuses it (\(refused.source.label)).")
             }
         }
         return GatewayEncodedRequest(body: body, notes: notes)

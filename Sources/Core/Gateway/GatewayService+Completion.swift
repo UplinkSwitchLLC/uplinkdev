@@ -13,10 +13,11 @@ extension GatewayService {
         var body: GatewayJSON
         var notes: [String]
         var repairsToolCalls = false
+        var credentials: [String] = []
     }
 
     enum Delivery: Sendable {
-        case done
+        case done(accepted: Bool)
         case empty
         case refusedFirst(GatewayUpstreamError)
     }
@@ -132,7 +133,7 @@ extension GatewayService {
             await note(attempt.notes, on: record.id, target: target)
 
             exchange.routeGeneration = await routeHealth.generation(target.label)
-            var outcome = await send(attempt, request: request, exchange: exchange)
+            var outcome = await send(&attempt, request: request, exchange: exchange)
             var pendingCorrection: GatewayCorrection?
             var correctedOnce = false
             if case .refused(let failure, let raw, _, _) = outcome,
@@ -146,7 +147,7 @@ extension GatewayService {
                 correctedOnce = true
                 attempt.body = fixed
                 await note([correction.note], on: record.id, target: target)
-                outcome = await send(attempt, request: request, exchange: exchange)
+                outcome = await send(&attempt, request: request, exchange: exchange)
             }
             var retriesEmpty = true
             while true {
@@ -170,16 +171,22 @@ extension GatewayService {
                             pendingCorrection = correction
                             attempt.body = fixed
                             await note([correction.note], on: record.id, target: target)
-                            outcome = await send(attempt, request: request, exchange: exchange)
+                            outcome = await send(&attempt, request: request, exchange: exchange)
                             continue
                         }
                         outcome = .refused(failure, raw: Data(), retryAfter: nil, headers: response.headers)
                         continue
                     }
-                    if let correction = pendingCorrection {
-                        learn(target.key) { profile, date in correction.learn(into: &profile, at: date) }
-                        pendingCorrection = nil
+                    let accepted = switch delivered {
+                    case .done(let accepted): accepted
+                    case .empty: true
+                    case .refusedFirst: false
                     }
+                    if accepted, let correction = pendingCorrection {
+                        let sent = attempt.body
+                        learn(target.key) { profile, date in correction.learn(into: &profile, at: date, sent: sent) }
+                    }
+                    pendingCorrection = nil
                     guard case .empty = delivered, let limit, let raised else {
                         if !retriesEmpty, let limit {
                             learn(target.key) { profile, date in GatewayEmptyAnswer.learn(limit: limit, into: &profile, at: date) }
@@ -194,7 +201,7 @@ extension GatewayService {
                     attempt.body = GatewayAdaptation.settingOutputLimit(raised, in: attempt.body, wire: target.provider.wire)
                     await note([GatewayEmptyAnswer.note(from: limit, to: raised, model: target.model)], on: record.id, target: target)
                     retriesEmpty = false
-                    outcome = await send(attempt, request: request, exchange: exchange)
+                    outcome = await send(&attempt, request: request, exchange: exchange)
                     continue
                 case .refused(let failure, let raw, let retryAfter, let headers):
                     last = (failure, raw, headers, target)
@@ -251,22 +258,31 @@ extension GatewayService {
         }
     }
 
-    func send(_ attempt: Attempt, request: GatewayHTTPRequest, exchange: Exchange) async -> Outcome {
+    func send(_ attempt: inout Attempt, request: GatewayHTTPRequest, exchange: Exchange) async -> Outcome {
         let provider = attempt.target.provider
+        if provider.wire == .anthropicMessages, let fitted = AnthropicThinking.fittingBudget(attempt.body) {
+            attempt.body = fitted
+        }
+        let key = apiKey(for: provider)
+        attempt.credentials = Self.credentials(key: key, of: provider)
+        let secrets = attempt.credentials
         guard let url = provider.completionURL(model: attempt.target.model, streams: exchange.streams) else {
             return .refused(GatewayUpstreamError(
                 status: 502, kind: "api_error", message: "The base URL of \(provider.title) is not an address."
             ), raw: nil, retryAfter: nil, headers: .init())
         }
-        var headers = provider.requestHeaders(apiKey: apiKey(for: provider))
+        var headers = provider.requestHeaders(apiKey: key)
         headers["content-type"] = "application/json"
         headers["accept"] = exchange.streams ? "text/event-stream" : "application/json"
         if provider.wire == exchange.wire { forward(request.headers, into: &headers, for: provider) }
         do {
             let response = try await upstream.send(GatewayUpstreamRequest(url: url, headers: headers, body: attempt.body.data))
             if (200 ..< 300).contains(response.status) { return .answered(response) }
-            let raw = redacting((try? await response.collected(limit: 1024 * 1024)) ?? Data(), for: provider)
-            let failure = redacting(GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw), for: provider)
+            let raw = GatewaySecretRedaction.redact((try? await response.collected(limit: 1024 * 1024)) ?? Data(), secrets: secrets)
+            let decoded = GatewayCodecs.upstream(provider.wire).decodeError(status: response.status, body: raw)
+            let failure = GatewayUpstreamError(
+                status: decoded.status, kind: decoded.kind, message: Self.redacting(decoded.message, secrets: secrets)
+            )
             return .refused(
                 failure, raw: raw, retryAfter: GatewayRouteHealth.retryAfter(response.headers, now: now()), headers: response.headers
             )
@@ -274,7 +290,7 @@ extension GatewayService {
             if Task.isCancelled { return .cancelled }
             return .refused(GatewayUpstreamError(
                 status: 502, kind: "api_error",
-                message: redacting("\(provider.title) could not be reached at \(provider.host): \(error.readableMessage)", for: provider)
+                message: Self.redacting("\(provider.title) could not be reached at \(provider.host): \(error.readableMessage)", secrets: secrets)
             ), raw: nil, retryAfter: nil, headers: .init())
         }
     }
@@ -322,7 +338,8 @@ extension GatewayService {
         usage: GatewayUsage? = nil,
         target: GatewayResolvedTarget? = nil,
         firstToken: ContinuousClock.Instant? = nil,
-        response: Data? = nil
+        response: Data? = nil,
+        accepted: Bool = true
     ) async {
         let elapsed = Self.seconds(ContinuousClock.now - exchange.started)
         let wait = firstToken.map { Self.seconds($0 - exchange.started) }
@@ -330,10 +347,10 @@ extension GatewayService {
             usage.isEmpty ? nil : target?.price.map { $0.cost(of: usage.tokenUsage).total }
         }
         await spend.settle(exchange.record, cost: cost ?? 0, to: exchange.caller, day: exchange.day)
-        if failure == nil, status < 400, let key = exchange.pinKey, let target {
+        if accepted, failure == nil, status < 400, let key = exchange.pinKey, let target {
             pins.set(GatewayRouteTarget(provider: target.provider.id, model: target.model), for: key)
         }
-        if failure == nil, status < 400, let target {
+        if accepted, failure == nil, status < 400, let target {
             await routeHealth.recordSuccess(target.label, firstByte: wait ?? elapsed, since: exchange.routeGeneration)
         }
         await telemetry.update(exchange.record) { record in
@@ -376,12 +393,12 @@ extension GatewayService {
         do {
             raw = try await response.collected()
         } catch {
-            let reason = redacting(error.readableMessage, for: target.provider)
+            let reason = Self.redacting(error.readableMessage, secrets: attempt.credentials)
             await responder.respond(.json(502, client.encodeError(GatewayUpstreamError(
                 status: 502, kind: "api_error", message: "\(target.provider.title) stopped answering: \(reason)"
             )), headers: identity(exchange, target: target, json: true)))
             await finish(exchange, status: 502, failure: reason, target: target)
-            return .done
+            return .done(accepted: false)
         }
         let decoded = GatewayJSON.parse(raw).flatMap { try? codec.decodeResponse($0) }
         if holdsEmpty, let decoded,
@@ -398,7 +415,7 @@ extension GatewayService {
                     body: answer
                 ))
                 await finish(exchange, status: 200, usage: fixed.answer.usage, target: target, response: answer)
-                return .done
+                return .done(accepted: true)
             }
             await responder.respond(GatewayHTTPResponse(
                 status: response.status,
@@ -407,7 +424,7 @@ extension GatewayService {
                 body: raw
             ))
             await finish(exchange, status: response.status, usage: decoded?.usage, target: target, response: raw)
-            return .done
+            return .done(accepted: true)
         }
         guard let upstreamAnswer = decoded else {
             let message = "\(target.provider.title) answered with something that is not a \(target.provider.wire.label) response."
@@ -415,7 +432,7 @@ extension GatewayService {
                 status: 502, kind: "api_error", message: message
             )), headers: identity(exchange, target: target, json: true)))
             await finish(exchange, status: 502, failure: message, target: target, response: raw)
-            return .done
+            return .done(accepted: false)
         }
         let shaped = canonical ?? (try? client.decodeRequest(body)) ?? GatewayCanonicalRequest(model: target.model)
         let answered = await repaired(upstreamAnswer, request: shaped, target: target, exchange: exchange)
@@ -432,7 +449,7 @@ extension GatewayService {
                 await responder.end()
             }
             await finish(exchange, status: 200, usage: answered.usage, target: target, response: out)
-            return .done
+            return .done(accepted: true)
         }
         let answer = client.encodeResponse(answered, request: shaped).data
         await responder.respond(GatewayHTTPResponse(
@@ -441,7 +458,7 @@ extension GatewayService {
             body: answer
         ))
         await finish(exchange, status: 200, usage: answered.usage, target: target, response: answer)
-        return .done
+        return .done(accepted: true)
     }
 
     func discard(_ usage: GatewayUsage, target: GatewayResolvedTarget, exchange: Exchange) async {
@@ -465,7 +482,7 @@ extension GatewayService {
             request: canonical ?? declaredRequest(body, client: client),
             repairsToolCalls: repairsToolCalls(attempt, body: body), model: target.model
         )
-        var parser = ServerSentEventParser()
+        var framer = SSEEventFramer()
         var decoder = GatewayCodecs.upstream(target.provider.wire).makeStreamDecoder()
         var meter = GatewayStreamMeter()
         var encoder: (any GatewayStreamEncoder)?
@@ -473,6 +490,7 @@ extension GatewayService {
             encoder = client.makeStreamEncoder(request: relay.request, origin: target.provider.wire)
         }
         let captures = await telemetry.isCapturing
+        let secrets = attempt.credentials
         var captured = Data()
         var broke: String?
         var lastRelayed = Data()
@@ -491,11 +509,10 @@ extension GatewayService {
         var headers = responseHeaders(from: response.headers, exchange: exchange, target: target, contentType: "text/event-stream")
         headers["cache-control"] = "no-cache"
         var holding = holdsEmpty
-        var awaitingFirst = true
+        var accepted = false
         var begun = false
         var pending = Data()
         var heldBytes = 0
-        var carried = Data()
 
         func open() async throws {
             guard !begun else { return }
@@ -507,6 +524,40 @@ extension GatewayService {
             try await responder.send(pending)
             if captures { captured.append(pending) }
             pending = Data()
+        }
+
+        func relayed(_ frame: SSEFrame) async throws -> GatewayUpstreamError? {
+            var events: [GatewayStreamEvent] = []
+            if let event = frame.event {
+                relay.observe(event)
+                events = decoder.decode(event).map { Self.redacting($0, secrets: secrets) }
+            }
+            meter.add(events, at: .now)
+            let failure = events.lazy.compactMap(Self.failure).first
+            if !begun, !accepted, let failure { return failure }
+            if frame.event != nil, failure == nil { accepted = true }
+            let passed = relay.pass(events)
+            let out: Data = if relay.translates {
+                frame.event == nil ? (frame.hasComment ? Self.keepalive : Data()) : translated(passed)
+            } else if let event = frame.event, failure != nil {
+                Self.redacted(event, secrets: secrets).encoded
+            } else {
+                frame.raw
+            }
+            if !begun {
+                heldBytes += frame.raw.count
+                pending.append(out)
+                let content = events.contains(where: GatewayEmptyAnswer.isContent) || meter.failure != nil
+                if heldBytes > GatewayEmptyAnswer.holdBytes || (accepted && (!holding || content)) {
+                    try await open()
+                }
+                return nil
+            }
+            guard !out.isEmpty else { return nil }
+            if !relay.translates { lastRelayed = Data((lastRelayed + out).suffix(2)) }
+            try await responder.send(out)
+            if captures, captured.count < GatewayTelemetry.bodyLimit { captured.append(out) }
+            return nil
         }
 
         let (arrivals, feed) = AsyncStream<GatewayStreamArrival>.makeStream()
@@ -537,96 +588,50 @@ extension GatewayService {
 
         do {
             arriving: for await arrival in arrivals {
-                let chunk: Data
                 switch arrival {
                 case .deadline:
-                    guard !begun else { continue }
-                    awaitingFirst = false
                     try await open()
-                    continue
                 case .ended:
                     break arriving
                 case .failed(let reason):
                     response.cancel()
-                    broke = redacting("\(target.provider.title) stopped mid-answer: \(reason)", for: target.provider)
+                    broke = Self.redacting("\(target.provider.title) stopped mid-answer: \(reason)", secrets: secrets)
                     break arriving
-                case .chunk(let data):
-                    chunk = data
-                }
-                defer { credit.yield(()) }
-                var events: [GatewayStreamEvent] = []
-                for line in parser.append(chunk) {
-                    relay.observe(line)
-                    events += decoder.decode(line)
-                }
-                events = events.map { redacting($0, for: target.provider) }
-                meter.add(events, at: .now)
-                if awaitingFirst, let first = events.first {
-                    if case .failure(let status, let kind, let message) = first {
-                        response.cancel()
-                        return .refusedFirst(GatewayUpstreamError(status: status, kind: kind, message: message))
+                case .chunk(let chunk):
+                    defer { credit.yield(()) }
+                    for frame in framer.append(chunk) {
+                        if let refusal = try await relayed(frame) {
+                            response.cancel()
+                            return .refusedFirst(refusal)
+                        }
                     }
-                    awaitingFirst = false
                 }
-                let passed = relay.pass(events)
-                var out: Data
-                if relay.translates {
-                    out = translated(passed)
-                    if out.isEmpty, events.isEmpty, Self.carriesComment(chunk) { out = Self.keepalive }
-                } else {
-                    let split = Self.splitAtEventBoundary(carried + chunk)
-                    carried = split.rest
-                    out = events.contains(where: Self.isFailure) ? redacting(split.complete, for: target.provider) : split.complete
+            }
+            if broke == nil, !Task.isCancelled {
+                for frame in framer.finish() {
+                    if let refusal = try await relayed(frame) { return .refusedFirst(refusal) }
                 }
-                if awaitingFirst || holding { heldBytes += chunk.count }
-                if awaitingFirst {
-                    pending.append(out)
-                    if heldBytes > GatewayEmptyAnswer.holdBytes {
-                        awaitingFirst = false
-                        if !holding { try await open() }
-                    }
-                    continue
-                }
-                if !holding, !begun { try await open() }
-                if holding {
-                    pending.append(out)
-                    if events.contains(where: GatewayEmptyAnswer.isContent) || meter.failure != nil
-                        || heldBytes > GatewayEmptyAnswer.holdBytes {
-                        try await open()
-                    }
-                    continue
-                }
-                guard !out.isEmpty else { continue }
-                if !relay.translates { lastRelayed = Data((lastRelayed + out).suffix(2)) }
-                try await responder.send(out)
-                if captures, captured.count < GatewayTelemetry.bodyLimit { captured.append(out) }
             }
         } catch {
             response.cancel()
             broke = Task.isCancelled || error is GatewayResponderError
                 ? "The client went away while the answer was streaming."
-                : redacting("\(target.provider.title) stopped mid-answer: \(error.readableMessage)", for: target.provider)
+                : Self.redacting("\(target.provider.title) stopped mid-answer: \(error.readableMessage)", secrets: secrets)
         }
 
         if Task.isCancelled, !begun {
             response.cancel()
             await finish(exchange, status: 499, failure: "The client went away before the provider answered.", target: target)
-            return .done
+            return .done(accepted: false)
         }
         if broke == nil, Task.isCancelled {
             response.cancel()
             broke = "The client went away while the answer was streaming."
         }
 
-        var tail: [GatewayStreamEvent] = []
-        for line in parser.finish() {
-            relay.observe(line)
-            tail += decoder.decode(line)
-        }
-        tail += decoder.finish()
-        tail = tail.map { redacting($0, for: target.provider) }
-        meter.add(tail, at: .now)
-        if holding, broke == nil, meter.failure == nil, !tail.contains(where: GatewayEmptyAnswer.isContent),
+        let late = decoder.finish().map { Self.redacting($0, secrets: secrets) }
+        meter.add(late, at: .now)
+        if holding, broke == nil, meter.failure == nil,
            GatewayEmptyAnswer.spentOnLimit(
                stop: meter.stop, usage: meter.usage,
                limit: GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)
@@ -634,18 +639,8 @@ extension GatewayService {
             await discard(meter.usage, target: target, exchange: exchange)
             return .empty
         }
-        if !relay.translates, !carried.isEmpty {
-            let rest = tail.contains(where: Self.isFailure) ? redacting(carried, for: target.provider) : carried
-            if holding || !begun {
-                pending.append(rest)
-            } else {
-                lastRelayed = Data((lastRelayed + rest).suffix(2))
-                try? await responder.send(rest)
-                if captures { captured.append(rest) }
-            }
-        }
         if !begun { try? await open() }
-        let passed = relay.pass(tail)
+        let passed = relay.pass(late)
         let ending = relay.finish(cleanly: broke == nil && meter.failure == nil, usage: meter.usage)
         if relay.translates {
             var out = translated(passed + ending.events)
@@ -665,7 +660,7 @@ extension GatewayService {
         if broke == nil || relay.translates { await responder.end() }
         await recordRepairs(relay.notes, learned: relay.writesToolCallsAsText, target: target, exchange: exchange)
 
-        let failure = (broke ?? meter.failure?.message).map { redacting($0, for: target.provider) }
+        let failure = (broke ?? meter.failure?.message).map { Self.redacting($0, secrets: secrets) }
         await finish(
             exchange,
             status: failure == nil ? 200 : (meter.failure?.status ?? 502),
@@ -673,37 +668,46 @@ extension GatewayService {
             usage: meter.usage,
             target: target,
             firstToken: meter.firstToken,
-            response: captures ? captured : nil
+            response: captures ? captured : nil,
+            accepted: accepted
         )
-        return .done
+        return .done(accepted: accepted)
     }
 
     static let keepalive = Data(": keepalive\n\n".utf8)
 
-    static func isFailure(_ event: GatewayStreamEvent) -> Bool {
-        if case .failure = event { return true }
-        return false
+    static func failure(_ event: GatewayStreamEvent) -> GatewayUpstreamError? {
+        guard case .failure(let status, let kind, let message) = event else { return nil }
+        return GatewayUpstreamError(status: status, kind: kind, message: message)
     }
 
-    static func carriesComment(_ chunk: Data) -> Bool {
-        String(decoding: chunk, as: UTF8.self).split(whereSeparator: \.isNewline).contains { $0.hasPrefix(":") }
+    static func redacting(_ text: String, secrets: [String]) -> String {
+        GatewaySecretRedaction.redact(text, secrets: secrets)
     }
 
-    static func splitAtEventBoundary(_ data: Data) -> (complete: Data, rest: Data) {
-        let bytes = [UInt8](data)
-        var index = bytes.count - 1
-        while index >= 1 {
-            if bytes[index] == 10, bytes[index - 1] == 10 || (index >= 2 && bytes[index - 1] == 13 && bytes[index - 2] == 10) {
-                return (Data(bytes[...index]), Data(bytes[(index + 1)...]))
-            }
-            index -= 1
-        }
-        return (Data(), data)
-    }
-
-    func redacting(_ event: GatewayStreamEvent, for provider: GatewayProvider) -> GatewayStreamEvent {
+    static func redacting(_ event: GatewayStreamEvent, secrets: [String]) -> GatewayStreamEvent {
         guard case .failure(let status, let kind, let message) = event else { return event }
-        return .failure(status: status, kind: kind, message: redacting(message, for: provider))
+        return .failure(status: status, kind: kind, message: redacting(message, secrets: secrets))
+    }
+
+    static func redacted(_ event: ServerSentEvent, secrets: [String]) -> ServerSentEvent {
+        var out = event
+        if let json = GatewayJSON.parse(Data(event.data.utf8)) {
+            out.data = redactingStrings(json, secrets: secrets).text
+        } else {
+            out.data = redacting(event.data, secrets: secrets)
+        }
+        return out
+    }
+
+    static func redactingStrings(_ json: GatewayJSON, secrets: [String]) -> GatewayJSON {
+        switch json {
+        case .string(let text): .string(redacting(text, secrets: secrets))
+        case .array(let items): .array(items.map { redactingStrings($0, secrets: secrets) })
+        case .object(let fields):
+            .object(fields.map { GatewayJSONField($0.key, redactingStrings($0.value, secrets: secrets)) })
+        case .number, .bool, .null: json
+        }
     }
 }
 

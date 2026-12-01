@@ -242,7 +242,7 @@ struct AnthropicThinkingTests {
         #expect(fixed["max_tokens"]?.int == 28_096)
 
         var profile = GatewayModelProfile(key: GatewayProfileKey(provider: GatewayProviderID("orca"), model: "LLM"))
-        correction.learn(into: &profile, at: Date(), source: .learned)
+        correction.learn(into: &profile, at: Date(), source: .learned, sent: fixed)
         #expect(profile.reasoning?.value.parameter == AnthropicThinking.effortParameter)
         let later = GatewayAdaptation.apply(profile, to: body, wire: .anthropicMessages)
         #expect(later.body["thinking"] == .fields(["type": .string("adaptive")]))
@@ -267,7 +267,7 @@ struct AnthropicThinkingTests {
         #expect(fixed["thinking"]?["budget_tokens"]?.int == 4_096)
         #expect(fixed["output_config"] == nil)
         var profile = GatewayModelProfile(key: GatewayProfileKey(provider: GatewayProviderID("p"), model: "old"))
-        correction.learn(into: &profile, at: Date(), source: .learned)
+        correction.learn(into: &profile, at: Date(), source: .learned, sent: fixed)
         #expect(profile.reasoning?.value.parameter == AnthropicThinking.budgetParameter)
     }
 

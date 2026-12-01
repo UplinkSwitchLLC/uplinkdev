@@ -262,7 +262,8 @@ public struct GatewayModelProbe: Sendable {
 
     private func probeReasoning(working: Int, _ counter: inout Int) async -> GatewayProbeResult {
         let name = "Reasoning parameter"
-        var request = question("Reply with the single word: ok", limit: max(working, 256))
+        let floor = provider.wire == .anthropicMessages ? Self.anthropicReasoningLimit : 256
+        var request = question("Reply with the single word: ok", limit: max(working, floor))
         request.reasoning = GatewayReasoning(effort: "low")
         let date = now()
         switch await send(request, &counter) {
@@ -270,7 +271,9 @@ public struct GatewayModelProbe: Sendable {
             let parameter = sentReasoningParameter(in: body)
             let control = parameter.map { GatewayReasoningControl(parameter: $0, values: book.profile(key)?.reasoning?.value.values ?? []) }
                 ?? .none
-            learn { $0.set(\.reasoning, control, from: .probed, at: date) }
+            if parameter != nil || provider.wire != .anthropicMessages {
+                learn { $0.set(\.reasoning, control, from: .probed, at: date) }
+            }
             let thought = response.usage.reasoning > 0 || response.parts.contains { if case .thinking = $0 { true } else { false } }
             guard let parameter else {
                 return GatewayProbeResult(name: name, outcome: .failed, detail: "No reasoning parameter was sent: it was refused, or the model is marked as not reasoning.")
@@ -280,12 +283,13 @@ public struct GatewayModelProbe: Sendable {
                 detail: "\(parameter) is accepted" + (thought ? ", and the model reasoned." : ".")
             )
         case .refused(let failure, _):
-            learn { $0.set(\.reasoning, GatewayReasoningControl.none, from: .probed, at: date) }
             return GatewayProbeResult(name: name, outcome: .failed, detail: "Refused: \(failure.message)")
         case .unreachable(let reason):
             return GatewayProbeResult(name: name, outcome: .failed, detail: reason)
         }
     }
+
+    static let anthropicReasoningLimit = 2_048
 
     private func sentReasoningParameter(in body: GatewayJSON) -> String? {
         switch provider.wire {
@@ -323,6 +327,7 @@ public struct GatewayModelProbe: Sendable {
         var corrected = false
         var pending: GatewayCorrection?
         while true {
+            if provider.wire == .anthropicMessages, let fitted = AnthropicThinking.fittingBudget(body) { body = fitted }
             guard let outgoing = upstreamRequest(body, streams: false) else {
                 return .unreachable("The base URL of \(provider.title) is not an address.")
             }
@@ -353,7 +358,8 @@ public struct GatewayModelProbe: Sendable {
                 }
                 if let pending {
                     let date = now()
-                    learn { pending.learn(into: &$0, at: date, source: .probed) }
+                    let sent = body
+                    learn { pending.learn(into: &$0, at: date, source: .probed, sent: sent) }
                 }
                 return .answered(decoded, body: body)
             } catch {
