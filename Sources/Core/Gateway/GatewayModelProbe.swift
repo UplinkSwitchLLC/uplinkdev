@@ -339,13 +339,20 @@ public struct GatewayModelProbe: Sendable {
                 let response = try await upstream.send(outgoing)
                 let raw = try await response.collected(limit: 4 * 1024 * 1024)
                 noteRateLimits(response.headers)
-                guard (200 ..< 300).contains(response.status) else {
-                    let raw = GatewaySecretRedaction.redact(raw, secrets: credentials)
-                    let failure = cleaned(codec.decodeError(status: response.status, body: raw))
-                    let text = failure.message + " " + String(decoding: raw.prefix(4_096), as: UTF8.self)
+                let parsed = GatewayJSON.parse(raw)
+                let decoded = (200 ..< 300).contains(response.status)
+                    ? parsed.flatMap { GatewayUpstreamRefusal.isErrorEnvelope($0) ? nil : try? codec.decodeResponse($0) }
+                    : nil
+                guard let decoded else {
+                    let refusal = GatewayUpstreamRefusal.answered(
+                        raw, from: (200 ..< 300).contains(response.status) ? .body : .status(response.status),
+                        headers: response.headers, wire: provider.wire, secrets: credentials, now: now()
+                    )
+                    let failure = refusal.failure
+                    let text = failure.message + " " + String(decoding: (refusal.body ?? Data()).prefix(4_096), as: UTF8.self)
                     if corrects, !corrected,
                        let correction = GatewayParameterRefusal.correction(
-                           status: response.status, message: text, body: body, wire: provider.wire
+                           status: failure.status, message: text, body: body, wire: provider.wire
                        ),
                        let fixed = correction.applied(to: body) {
                         pending = correction
@@ -354,9 +361,6 @@ public struct GatewayModelProbe: Sendable {
                         continue
                     }
                     return .refused(failure, body: body)
-                }
-                guard let json = GatewayJSON.parse(raw), let decoded = try? codec.decodeResponse(json) else {
-                    return .unreachable("\(provider.title) answered with something that is not a \(provider.wire.label) response.")
                 }
                 if let pending {
                     let date = now()
@@ -384,16 +388,24 @@ public struct GatewayModelProbe: Sendable {
             noteRateLimits(response.headers)
             let raw = try await response.collected(limit: 4 * 1024 * 1024)
             guard (200 ..< 300).contains(response.status) else {
-                return .failure(cleaned(codec.decodeError(
-                    status: response.status, body: GatewaySecretRedaction.redact(raw, secrets: credentials)
-                )))
+                return .failure(GatewayUpstreamRefusal.answered(
+                    raw, from: .status(response.status), headers: response.headers, wire: provider.wire, secrets: credentials, now: now()
+                ).failure)
             }
-            var parser = ServerSentEventParser()
+            var framer = SSEEventFramer()
             var decoder = codec.makeStreamDecoder()
             var meter = GatewayStreamMeter()
-            for event in parser.append(raw) + parser.finish() { meter.add(decoder.decode(event), at: .now) }
+            for event in (framer.append(raw) + framer.finish()).compactMap(\.event) {
+                let decoded = decoder.decode(event)
+                if GatewayUpstreamRefusal.isFailure(event, decoded: decoded) {
+                    return .failure(GatewayUpstreamRefusal.answered(
+                        Data(event.data.utf8), from: .frame(event: event.event), headers: response.headers,
+                        wire: provider.wire, secrets: credentials, now: now()
+                    ).failure)
+                }
+                meter.add(decoded, at: .now)
+            }
             meter.add(decoder.finish(), at: .now)
-            if let failure = meter.failure { return .failure(cleaned(failure)) }
             return .success(meter.usage)
         } catch {
             return .failure(GatewayUpstreamError(
@@ -404,13 +416,6 @@ public struct GatewayModelProbe: Sendable {
 
     private var credentials: [String] {
         [apiKey].compactMap(\.self) + provider.headers.map(\.value)
-    }
-
-    private func cleaned(_ failure: GatewayUpstreamError) -> GatewayUpstreamError {
-        GatewayUpstreamError(
-            status: failure.status, kind: failure.kind,
-            message: GatewaySecretRedaction.redact(failure.message, secrets: credentials)
-        )
     }
 
     private func noteRateLimits(_ headers: GatewayHTTPHeaders) {

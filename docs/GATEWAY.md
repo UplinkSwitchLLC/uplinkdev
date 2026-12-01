@@ -171,6 +171,19 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   A Chat Completions or Gemini chunk with no answer fields, or of type `ping`, is not an event and
   starts nothing.
 
+  **One refusal.** Every way a provider says no becomes a `GatewayUpstreamRefusal`, made by one
+  constructor from the bytes, where they came from (an HTTP status of 400 or more, a `2xx` body
+  that is an error envelope or cannot be read as an answer, or an SSE frame named `error` or read
+  as a failure), the response headers and the credentials sent on that attempt. It parses JSON
+  when it can and redacts the decoded values, keys included, so `\/` and other escapes cannot hide
+  a key; otherwise it redacts the text; it redacts before it cuts the message to 2,000 characters;
+  when the error names no message it uses the redacted payload; and it keeps `Retry-After`. What
+  goes to a client of the same protocol is its sanitised body (for an HTTP refusal that was JSON),
+  what goes to a translated client and to telemetry, route health and the hops is its sanitised
+  type and message, and it is never accepted, so it records no success and teaches the profile
+  nothing. A corrective `max_tokens` clamp also bounds the empty-answer retry, and the minimum
+  output budget is learned only from a retry the route accepted.
+
   **The hold and acceptance.** Nothing goes to the client until the first event that carries part
   of an answer (not a comment, not a `ping`, not an error), 1 MB of framed bytes (checked as each frame is added, and committed in that
   step), or `GatewayService.firstEventDeadline` (5 seconds). Five seconds is above what a healthy
