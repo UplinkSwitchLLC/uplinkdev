@@ -170,7 +170,6 @@ extension GatewayService {
             while true {
                 switch outcome {
                 case .answered(let response):
-                    noteRateLimits(response.headers, for: target)
                     let limit = GatewayAdaptation.outputLimit(in: attempt.body, wire: target.provider.wire)
                     let holds = retriesEmpty && (limit ?? .max) <= (exchange.streams ? GatewayEmptyAnswer.holdThreshold : .max)
                     let raised = holds ? limit.flatMap(attempt.emptyRetryLimit(after:)) : nil
@@ -201,6 +200,7 @@ extension GatewayService {
                     case .empty(let accepted): accepted
                     case .refusedFirst: false
                     }
+                    if accepted { noteRateLimits(response.headers, for: target) }
                     if accepted, let correction = pendingCorrection {
                         let sent = attempt.body
                         learn(target.key) { profile, date in correction.learn(into: &profile, at: date, sent: sent) }
@@ -254,7 +254,7 @@ extension GatewayService {
         }
         let refusal = last.refusal
         var headers = identity(exchange, target: last.target, json: true)
-        Self.rateLimitHeaders(from: refusal.headers, into: &headers)
+        for field in refusal.rateLimits.fields { headers[field.name] = field.value }
         if last.target.provider.wire == wire, let sanitised = refusal.forwardableBody {
             await responder.respond(GatewayHTTPResponse(status: refusal.failure.status, headers: headers, body: sanitised))
         } else {
@@ -412,12 +412,10 @@ extension GatewayService {
         do {
             raw = try await response.collected()
         } catch {
-            let reason = Self.redacting(error.readableMessage, secrets: attempt.credentials)
-            await responder.respond(.json(502, client.encodeError(GatewayUpstreamError(
-                status: 502, kind: "api_error", message: "\(target.provider.title) stopped answering: \(reason)"
-            )), headers: identity(exchange, target: target, json: true)))
-            await finish(exchange, status: 502, failure: reason, target: target)
-            return .done(accepted: false)
+            return .refusedFirst(.unreached(
+                status: 502, kind: "api_error",
+                message: "\(target.provider.title) stopped answering: \(error.readableMessage)", secrets: attempt.credentials
+            ))
         }
         let decoded = GatewayJSON.parse(raw).flatMap { json in
             GatewayUpstreamRefusal.isErrorEnvelope(json) ? nil : try? codec.decodeResponse(json)
@@ -529,6 +527,7 @@ extension GatewayService {
         headers["cache-control"] = "no-cache"
         var holding = holdsEmpty
         var accepted = false
+        var failureEncoder = client.makeStreamEncoder(request: relay.request, origin: target.provider.wire)
         var begun = false
         var pending = Data()
         var heldBytes = 0
@@ -548,27 +547,28 @@ extension GatewayService {
         func relayed(_ frame: SSEFrame) async throws -> GatewayUpstreamRefusal? {
             var events: [GatewayStreamEvent] = []
             var refusal: GatewayUpstreamRefusal?
-            if let event = frame.event {
+            var trial = decoder
+            let decoded = frame.event.map { trial.decode($0) } ?? []
+            if GatewayUpstreamRefusal.isFailure(frame, decoded: decoded) {
+                let made = GatewayUpstreamRefusal.answered(
+                    Data((frame.event?.data ?? "").utf8), from: .frame(event: frame.name), headers: response.headers,
+                    wire: target.provider.wire, secrets: secrets, now: now()
+                )
+                refusal = made
+                events = [made.event]
+            } else if let event = frame.event {
+                decoder = trial
                 relay.observe(event)
-                events = decoder.decode(event)
-                if GatewayUpstreamRefusal.isFailure(event, decoded: events) {
-                    let made = GatewayUpstreamRefusal.answered(
-                        Data(event.data.utf8), from: .frame(event: event.event), headers: response.headers,
-                        wire: target.provider.wire, secrets: secrets, now: now()
-                    )
-                    refusal = made
-                    events = events.filter { Self.failure($0) == nil }
-                        + [.failure(status: made.failure.status, kind: made.failure.kind, message: made.failure.message)]
-                }
+                events = decoded
             }
             meter.add(events, at: .now)
             if !begun, !accepted, let refusal { return refusal }
             if !events.isEmpty, refusal == nil { accepted = true }
-            let passed = relay.pass(events)
+            let passed = refusal == nil ? relay.pass(events) : events
             let out: Data = if relay.translates {
                 (frame.hasComment ? Self.keepalive : Data()) + translated(passed)
-            } else if let refusal {
-                refusal.frame
+            } else if refusal != nil {
+                Self.encoded(events, with: &failureEncoder)
             } else {
                 frame.raw
             }
@@ -623,7 +623,11 @@ extension GatewayService {
                     break arriving
                 case .failed(let reason):
                     response.cancel()
-                    broke = Self.redacting("\(target.provider.title) stopped mid-answer: \(reason)", secrets: secrets)
+                    let said = "\(target.provider.title) stopped mid-answer: \(reason)"
+                    if !begun, !accepted {
+                        return .refusedFirst(.unreached(status: 502, kind: "api_error", message: said, secrets: secrets))
+                    }
+                    broke = Self.redacting(said, secrets: secrets)
                     break arriving
                 case .chunk(let chunk):
                     defer { credit.yield(()) }
@@ -704,6 +708,14 @@ extension GatewayService {
 
     static let keepalive = Data(": keepalive\n\n".utf8)
     static let refusalBodyLimit = 1024 * 1024
+
+    static func encoded(_ events: [GatewayStreamEvent], with encoder: inout any GatewayStreamEncoder) -> Data {
+        var out = Data()
+        for event in events {
+            for line in encoder.encode(event) { out.append(line.encoded) }
+        }
+        return out
+    }
 
     static func failure(_ event: GatewayStreamEvent) -> GatewayUpstreamError? {
         guard case .failure(let status, let kind, let message) = event else { return nil }

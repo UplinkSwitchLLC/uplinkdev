@@ -64,10 +64,11 @@ public enum GatewayModelDiscovery {
             throw GatewayModelDiscoveryError.unreachable(publicReason(for: error, otherwise: endedEarly))
         }
         guard (200 ..< 300).contains(status) else {
-            let cleaned = Data(GatewaySecretRedaction.redact(String(decoding: raw, as: UTF8.self), secrets: held).utf8)
-            let failure = GatewayCodecs.upstream(provider.wire).decodeError(status: status, body: cleaned)
+            let failure = GatewayUpstreamRefusal.answered(
+                raw, from: .status(status), headers: response.headers, wire: provider.wire, secrets: held
+            ).failure
             throw GatewayModelDiscoveryError.refused(
-                status: status, message: GatewaySecretRedaction.redact(failure.message, secrets: held)
+                status: status, message: failure.message
             )
         }
         guard let body = GatewayJSON.parse(raw), let models = GatewayModelCatalogue.models(in: body, wire: provider.wire) else {

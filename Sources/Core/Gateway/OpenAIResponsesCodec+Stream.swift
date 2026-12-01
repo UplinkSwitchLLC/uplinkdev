@@ -31,7 +31,9 @@ public struct OpenAIResponsesStreamDecoder: GatewayStreamDecoder {
     public init() {}
 
     public mutating func decode(_ event: ServerSentEvent) -> [GatewayStreamEvent] {
-        guard let json = GatewayJSON.parse(event.data), let type = json["type"]?.string ?? event.event else { return [] }
+        guard event.event != "ping", let json = GatewayJSON.parse(event.data), let type = json["type"]?.string ?? event.event else {
+            return []
+        }
         var out: [GatewayStreamEvent] = []
         let index = json["output_index"]?.int ?? json["item_id"]?.string.flatMap { outputIndexes[$0] }
         switch type {

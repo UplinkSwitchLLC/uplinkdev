@@ -77,10 +77,4 @@ extension GatewayService {
             profile.set(\.rateLimitHeaders, merged, from: .learned, at: date)
         }
     }
-
-    static func rateLimitHeaders(from upstream: GatewayHTTPHeaders, into headers: inout GatewayHTTPHeaders) {
-        for field in upstream.fields where GatewayRateLimitHeaders.isRateLimit(field.name) {
-            headers[field.name] = field.value
-        }
-    }
 }

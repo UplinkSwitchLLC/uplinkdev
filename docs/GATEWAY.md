@@ -177,7 +177,16 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   as a failure), the response headers and the credentials sent on that attempt. It parses JSON
   when it can and redacts the decoded values, keys included, so `\/` and other escapes cannot hide
   a key; otherwise it redacts the text; it redacts before it cuts the message to 2,000 characters;
-  when the error names no message it uses the redacted payload; and it keeps `Retry-After`. What
+  when the error names no message it uses the redacted payload; a number equal to a credential is
+  redacted too. A frame is read with its protocol's own stream decoder, so a Responses
+  `response.failed` keeps its status and a Gemini prompt block stays a `400`; a frame named `error`
+  is a refusal even with no data. It keeps only validated metadata: `Retry-After`, and rate-limit
+  headers of known names whose values are numbers, durations or dates. A refused frame touches no
+  decoder or relay state, and a refusal after the stream is committed is written with the client's
+  own stream encoder, never with the provider's event name. Rate-limit header names are learned only
+  from an accepted answer. `/v1/messages/count_tokens` returns only a valid `input_tokens` from a
+  `2xx`, a refusal through the same constructor, and an estimate otherwise. A body or stream that
+  breaks before anything reached the client is an unreached route and fails over. What
   goes to a client of the same protocol is its sanitised body (for an HTTP refusal that was JSON),
   what goes to a translated client and to telemetry, route health and the hops is its sanitised
   type and message, and it is never accepted, so it records no success and teaches the profile

@@ -14,23 +14,47 @@ public enum ProtectedUserFolders {
 
     public static func isProtected(_ path: String, home: String) -> Bool {
         let standard = (path as NSString).standardizingPath
-        let root = (home as NSString).standardizingPath
-        return names.contains { name in
-            let folder = (root as NSString).appendingPathComponent(name)
-            return standard == folder || standard.hasPrefix(folder + "/")
+        let roots = Set([(home as NSString).standardizingPath, realPath(of: home)].compactMap(\.self))
+        return roots.contains { root in
+            names.contains { name in
+                let folder = (root as NSString).appendingPathComponent(name)
+                return standard == folder || standard.hasPrefix(folder + "/")
+            }
         }
     }
 
     public static func leadsInto(_ path: String, home: String) -> Bool {
-        var current = (path as NSString).standardizingPath
-        for _ in 0 ..< linkHops {
-            if isProtected(current, home: home) { return true }
-            guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: current) else { return false }
-            current = target.hasPrefix("/")
-                ? (target as NSString).standardizingPath
-                : (((current as NSString).deletingLastPathComponent as NSString).appendingPathComponent(target) as NSString).standardizingPath
+        var pending = Array(components(of: path).reversed())
+        var current = "/"
+        var hops = 0
+        while let next = pending.popLast() {
+            if next == "." { continue }
+            if next == ".." {
+                current = (current as NSString).deletingLastPathComponent
+                continue
+            }
+            let candidate = (current as NSString).appendingPathComponent(next)
+            if isProtected(candidate, home: home) { return true }
+            guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: candidate) else {
+                current = candidate
+                continue
+            }
+            hops += 1
+            guard hops <= linkHops else { return true }
+            if target.hasPrefix("/") { current = "/" }
+            pending.append(contentsOf: components(of: target).reversed())
         }
-        return true
+        return isProtected(current, home: home)
+    }
+
+    static func realPath(of path: String) -> String? {
+        guard let resolved = realpath(path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
+    static func components(of path: String) -> [String] {
+        (path as NSString).pathComponents.filter { $0 != "/" && !$0.isEmpty }
     }
 
     public static func mayOpen(_ path: String) -> Bool {

@@ -338,7 +338,6 @@ public struct GatewayModelProbe: Sendable {
             do {
                 let response = try await upstream.send(outgoing)
                 let raw = try await response.collected(limit: 4 * 1024 * 1024)
-                noteRateLimits(response.headers)
                 let parsed = GatewayJSON.parse(raw)
                 let decoded = (200 ..< 300).contains(response.status)
                     ? parsed.flatMap { GatewayUpstreamRefusal.isErrorEnvelope($0) ? nil : try? codec.decodeResponse($0) }
@@ -362,6 +361,7 @@ public struct GatewayModelProbe: Sendable {
                     }
                     return .refused(failure, body: body)
                 }
+                noteRateLimits(response.headers)
                 if let pending {
                     let date = now()
                     let sent = body
@@ -369,9 +369,10 @@ public struct GatewayModelProbe: Sendable {
                 }
                 return .answered(decoded, body: body)
             } catch {
-                return .unreachable(GatewaySecretRedaction.redact(
-                    "\(provider.title) could not be reached: \(error.readableMessage)", secrets: credentials
-                ))
+                return .unreachable(GatewayUpstreamRefusal.unreached(
+                    status: 502, kind: "api_error",
+                    message: "\(provider.title) could not be reached: \(error.readableMessage)", secrets: credentials
+                ).failure.message)
             }
         }
     }
@@ -385,32 +386,34 @@ public struct GatewayModelProbe: Sendable {
         let codec = GatewayCodecs.upstream(provider.wire)
         do {
             let response = try await upstream.send(outgoing)
-            noteRateLimits(response.headers)
             let raw = try await response.collected(limit: 4 * 1024 * 1024)
-            guard (200 ..< 300).contains(response.status) else {
+            let isStream = (response.headers["content-type"] ?? "").lowercased().contains("text/event-stream")
+            guard (200 ..< 300).contains(response.status), isStream else {
                 return .failure(GatewayUpstreamRefusal.answered(
-                    raw, from: .status(response.status), headers: response.headers, wire: provider.wire, secrets: credentials, now: now()
+                    raw, from: (200 ..< 300).contains(response.status) ? .body : .status(response.status),
+                    headers: response.headers, wire: provider.wire, secrets: credentials, now: now()
                 ).failure)
             }
             var framer = SSEEventFramer()
             var decoder = codec.makeStreamDecoder()
             var meter = GatewayStreamMeter()
-            for event in (framer.append(raw) + framer.finish()).compactMap(\.event) {
-                let decoded = decoder.decode(event)
-                if GatewayUpstreamRefusal.isFailure(event, decoded: decoded) {
+            for frame in framer.append(raw) + framer.finish() {
+                let decoded = frame.event.map { decoder.decode($0) } ?? []
+                if GatewayUpstreamRefusal.isFailure(frame, decoded: decoded) {
                     return .failure(GatewayUpstreamRefusal.answered(
-                        Data(event.data.utf8), from: .frame(event: event.event), headers: response.headers,
+                        Data((frame.event?.data ?? "").utf8), from: .frame(event: frame.name), headers: response.headers,
                         wire: provider.wire, secrets: credentials, now: now()
                     ).failure)
                 }
                 meter.add(decoded, at: .now)
             }
             meter.add(decoder.finish(), at: .now)
+            noteRateLimits(response.headers)
             return .success(meter.usage)
         } catch {
-            return .failure(GatewayUpstreamError(
-                status: 502, kind: "api_error", message: GatewaySecretRedaction.redact(error.readableMessage, secrets: credentials)
-            ))
+            return .failure(GatewayUpstreamRefusal.unreached(
+                status: 502, kind: "api_error", message: error.readableMessage, secrets: credentials
+            ).failure)
         }
     }
 
@@ -440,5 +443,30 @@ public enum GatewayRateLimitHeaders {
 
     public static func names(in headers: GatewayHTTPHeaders) -> [String] {
         headers.fields.map { $0.name.lowercased() }.filter(isRateLimit)
+    }
+
+    public static func validated(_ headers: GatewayHTTPHeaders, secrets: [String]) -> GatewayHTTPHeaders {
+        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-")
+        var out = GatewayHTTPHeaders()
+        for field in headers.fields {
+            let name = field.name.lowercased()
+            let value = field.value.trimmingCharacters(in: .whitespaces)
+            guard isRateLimit(name), name.allSatisfy(allowed.contains), !value.isEmpty, value.count <= 64,
+                  !secrets.contains(where: { !$0.isEmpty && value.localizedCaseInsensitiveContains($0) }),
+                  isNumberDurationOrDate(value) else { continue }
+            out[name] = value
+        }
+        return out
+    }
+
+    static func isNumberDurationOrDate(_ value: String) -> Bool {
+        if Double(value) != nil { return true }
+        if value.range(of: #"^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$"#, options: .regularExpression) != nil { return true }
+        if ISO8601DateFormatter().date(from: value) != nil { return true }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "GMT")
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return formatter.date(from: value) != nil
     }
 }

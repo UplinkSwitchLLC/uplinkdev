@@ -4,11 +4,13 @@ public struct SSEFrame: Sendable, Equatable {
     public var raw: Data
     public var event: ServerSentEvent?
     public var hasComment: Bool
+    public var name: String?
 
-    public init(raw: Data, event: ServerSentEvent?, hasComment: Bool) {
+    public init(raw: Data, event: ServerSentEvent?, hasComment: Bool, name: String? = nil) {
         self.raw = raw
         self.event = event
         self.hasComment = hasComment
+        self.name = name ?? event?.event
     }
 }
 
@@ -62,7 +64,8 @@ public struct SSEEventFramer: Sendable {
         let frame = SSEFrame(
             raw: Data(buffer[..<end]),
             event: sawData ? ServerSentEvent(event: name, data: data.joined(separator: "\n")) : nil,
-            hasComment: comment
+            hasComment: comment,
+            name: name
         )
         buffer.removeFirst(end)
         lineStart = 0

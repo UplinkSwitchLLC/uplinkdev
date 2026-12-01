@@ -13,9 +13,8 @@ public struct GatewayUpstreamRefusal: Sendable {
     public let source: Source?
     public let body: Data?
     public let isJSON: Bool
-    public let event: String?
     public let retryAfter: TimeInterval?
-    public let headers: GatewayHTTPHeaders
+    public let rateLimits: GatewayHTTPHeaders
 
     public var reached: Bool { body != nil }
 
@@ -25,8 +24,8 @@ public struct GatewayUpstreamRefusal: Sendable {
     }
     public var accepted: Bool { false }
 
-    public var frame: Data {
-        ServerSentEvent(event: event, data: String(decoding: body ?? Data(), as: UTF8.self)).encoded
+    public var event: GatewayStreamEvent {
+        .failure(status: failure.status, kind: failure.kind, message: failure.message)
     }
 
     public static func answered(
@@ -38,7 +37,6 @@ public struct GatewayUpstreamRefusal: Sendable {
         now: Date = Date()
     ) -> GatewayUpstreamRefusal {
         let status: Int? = if case .status(let code) = source { code } else { nil }
-        let event: String? = if case .frame(let name) = source { name } else { nil }
         let parsed = GatewayJSON.parse(payload)
         let sanitised: Data
         let text: String
@@ -50,7 +48,12 @@ public struct GatewayUpstreamRefusal: Sendable {
             text = GatewaySecretRedaction.redact(String(decoding: payload, as: UTF8.self), secrets: secrets)
             sanitised = Data(text.utf8)
         }
-        let decoded = GatewayCodecs.upstream(wire).decodeError(status: status ?? 0, body: sanitised)
+        let fromFrame: GatewayUpstreamError? = if case .frame(let name) = source {
+            protocolFailure(ServerSentEvent(event: name, data: text), wire: wire)
+        } else {
+            nil
+        }
+        let decoded = fromFrame ?? GatewayCodecs.upstream(wire).decodeError(status: status ?? 0, body: sanitised)
         let shown = text.trimmingCharacters(in: .whitespacesAndNewlines)
         var message = decoded.message.trimmingCharacters(in: .whitespacesAndNewlines)
         if message.isEmpty || message.hasPrefix("The upstream answered with status") { message = shown }
@@ -61,13 +64,14 @@ public struct GatewayUpstreamRefusal: Sendable {
         }
         let kind = decoded.kind.isEmpty ? "api_error" : decoded.kind
         let failure = GatewayUpstreamError(
-            status: status ?? derivedStatus(parsed, kind: kind, envelope: envelope || source != .body),
+            status: status ?? fromFrame?.status ?? derivedStatus(parsed, kind: kind, envelope: envelope || source != .body),
             kind: kind,
             message: String(message.prefix(messageLimit))
         )
         return GatewayUpstreamRefusal(
-            failure: failure, source: source, body: sanitised, isJSON: parsed != nil, event: event,
-            retryAfter: GatewayRouteHealth.retryAfter(headers, now: now), headers: headers
+            failure: failure, source: source, body: sanitised, isJSON: parsed != nil,
+            retryAfter: GatewayRouteHealth.retryAfter(headers, now: now),
+            rateLimits: GatewayRateLimitHeaders.validated(headers, secrets: secrets)
         )
     }
 
@@ -77,7 +81,7 @@ public struct GatewayUpstreamRefusal: Sendable {
                 status: status, kind: kind,
                 message: String(GatewaySecretRedaction.redact(message, secrets: secrets).prefix(messageLimit))
             ),
-            source: nil, body: nil, isJSON: false, event: nil, retryAfter: nil, headers: GatewayHTTPHeaders()
+            source: nil, body: nil, isJSON: false, retryAfter: nil, rateLimits: GatewayHTTPHeaders()
         )
     }
 
@@ -88,8 +92,18 @@ public struct GatewayUpstreamRefusal: Sendable {
         return !error.isNull
     }
 
-    public static func isFailure(_ event: ServerSentEvent, decoded: [GatewayStreamEvent]) -> Bool {
-        event.event == "error" || decoded.contains { if case .failure = $0 { true } else { false } }
+    public static func isFailure(_ frame: SSEFrame, decoded: [GatewayStreamEvent]) -> Bool {
+        frame.name == "error" || decoded.contains { if case .failure = $0 { true } else { false } }
+    }
+
+    static func protocolFailure(_ event: ServerSentEvent, wire: GatewayWireProtocol) -> GatewayUpstreamError? {
+        var decoder = GatewayCodecs.upstream(wire).makeStreamDecoder()
+        for decoded in decoder.decode(event) {
+            if case .failure(let status, let kind, let message) = decoded {
+                return GatewayUpstreamError(status: status, kind: kind, message: message)
+            }
+        }
+        return nil
     }
 
     static func derivedStatus(_ json: GatewayJSON?, kind: String, envelope: Bool) -> Int {
@@ -107,7 +121,9 @@ public struct GatewayUpstreamRefusal: Sendable {
             .object(fields.map {
                 GatewayJSONField(GatewaySecretRedaction.redact($0.key, secrets: secrets), redactingStrings($0.value, secrets: secrets))
             })
-        case .number, .bool, .null: json
+        case .number(let literal):
+            secrets.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines) == literal } ? .string(GatewaySecretRedaction.mark) : json
+        case .bool, .null: json
         }
     }
 }

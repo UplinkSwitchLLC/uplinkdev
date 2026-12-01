@@ -180,7 +180,7 @@ public enum SlashCommandIndex {
             let folder = (directory as NSString).appendingPathComponent(name)
             guard ProtectedUserFolders.mayOpen(folder), isDirectory(folder) else { continue }
             let manifest = (folder as NSString).appendingPathComponent("SKILL.md")
-            guard FileManager.default.fileExists(atPath: manifest) else { continue }
+            guard ProtectedUserFolders.mayOpen(manifest), FileManager.default.fileExists(atPath: manifest) else { continue }
             found.append(Entry(relative: "\(name)/SKILL.md", path: manifest))
         }
         return found
