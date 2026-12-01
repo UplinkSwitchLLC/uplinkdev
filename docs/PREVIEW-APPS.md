@@ -222,7 +222,9 @@ links and computer use), alone and with a page's column in its environment. It f
 no size of its own, draws outside itself, or measures differently from
 `Tools/settings-layout-sheets.json`: the ideal size always, and the minimum where no column is in
 the environment. That file holds the sizes measured on `main` before the margin changed, and
-`./Tools/settings-layout-probe.sh --record` writes it again after a sheet is changed on purpose. A
+`./Tools/settings-layout-probe.sh --record` writes it again after a sheet is changed on purpose. The
+height of the computer use sheet is recorded as null and not compared, because that sheet lists the
+apps running on this Mac and is one row taller or shorter as they come and go. A
 `GeometryReader` was tried for the margin first and is the reason the file exists: it has no ideal
 size, so computer use opened at 560 by 620 rather than 744 by 1133, spend at 420 rather than 908
 points tall, and resource usage at 10 by 10.

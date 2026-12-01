@@ -103,6 +103,10 @@ sheets = {
     f"{page['sheet']}|{page.get('column')}": {key: round(page[key]) for key in ('idealWidth', 'idealHeight', 'minimumWidth', 'minimumHeight')}
     for page in result.get('pages', []) if 'sheet' in page
 }
+follows_this_mac = {'computer-use': {'idealHeight'}}
+for key, sizes in sheets.items():
+    for field in follows_this_mac.get(key.split('|')[0], ()):
+        sizes[field] = None
 differ = []
 if only:
     pass
@@ -118,7 +122,7 @@ elif expectations.exists() and sheets:
             continue
         for field, value in wanted.items():
             checked = key.endswith('|None') or field.startswith('ideal')
-            if checked and abs(got[field] - value) > 1:
+            if checked and value is not None and got[field] is not None and abs(got[field] - value) > 1:
                 differ.append(f'{key}: {field} {got[field]}, expected {value}')
     for line in differ:
         print(f'FAIL sheet size {line}')
