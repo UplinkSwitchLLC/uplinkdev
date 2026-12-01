@@ -397,8 +397,10 @@ public struct GatewayModelProbe: Sendable {
             var framer = SSEEventFramer()
             var decoder = codec.makeStreamDecoder()
             var meter = GatewayStreamMeter()
+            var answered = false
             for frame in framer.append(raw) + framer.finish() {
                 let decoded = frame.event.map { decoder.decode($0) } ?? []
+                if !decoded.isEmpty { answered = true }
                 if GatewayUpstreamRefusal.isFailure(frame, decoded: decoded) {
                     return .failure(GatewayUpstreamRefusal.answered(
                         Data((frame.event?.data ?? "").utf8), from: .frame(event: frame.name), headers: response.headers,
@@ -408,7 +410,7 @@ public struct GatewayModelProbe: Sendable {
                 meter.add(decoded, at: .now)
             }
             meter.add(decoder.finish(), at: .now)
-            noteRateLimits(response.headers)
+            if answered { noteRateLimits(response.headers) }
             return .success(meter.usage)
         } catch {
             return .failure(GatewayUpstreamRefusal.unreached(
@@ -445,13 +447,27 @@ public enum GatewayRateLimitHeaders {
         headers.fields.map { $0.name.lowercased() }.filter(isRateLimit)
     }
 
+    public static let known: Set<String> = {
+        var names: Set<String> = ["retry-after", "retry-after-ms", "ratelimit-limit", "ratelimit-remaining", "ratelimit-reset"]
+        for scope in ["requests", "tokens"] {
+            for part in ["limit", "remaining", "reset"] {
+                names.insert("x-ratelimit-\(part)-\(scope)")
+                names.insert("x-rate-limit-\(part)-\(scope)")
+            }
+        }
+        for scope in ["requests", "tokens", "input-tokens", "output-tokens"] {
+            for part in ["limit", "remaining", "reset"] { names.insert("anthropic-ratelimit-\(scope)-\(part)") }
+        }
+        for part in ["limit", "remaining", "reset"] { names.insert("x-rate-limit-\(part)") }
+        return names
+    }()
+
     public static func validated(_ headers: GatewayHTTPHeaders, secrets: [String]) -> GatewayHTTPHeaders {
-        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-")
         var out = GatewayHTTPHeaders()
         for field in headers.fields {
             let name = field.name.lowercased()
             let value = field.value.trimmingCharacters(in: .whitespaces)
-            guard isRateLimit(name), name.allSatisfy(allowed.contains), !value.isEmpty, value.count <= 64,
+            guard known.contains(name), !value.isEmpty, value.count <= 64,
                   !secrets.contains(where: { !$0.isEmpty && value.localizedCaseInsensitiveContains($0) }),
                   isNumberDurationOrDate(value) else { continue }
             out[name] = value
@@ -460,7 +476,7 @@ public enum GatewayRateLimitHeaders {
     }
 
     static func isNumberDurationOrDate(_ value: String) -> Bool {
-        if Double(value) != nil { return true }
+        if let number = Double(value) { return number.isFinite }
         if value.range(of: #"^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$"#, options: .regularExpression) != nil { return true }
         if ISO8601DateFormatter().date(from: value) != nil { return true }
         let formatter = DateFormatter()

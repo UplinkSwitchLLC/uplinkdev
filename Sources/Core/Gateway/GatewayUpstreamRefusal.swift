@@ -68,10 +68,12 @@ public struct GatewayUpstreamRefusal: Sendable {
             kind: kind,
             message: String(message.prefix(messageLimit))
         )
+        let validated = GatewayRateLimitHeaders.validated(headers, secrets: secrets)
+        let kept: Source = if case .frame(let name) = source { .frame(event: terminalName(name, wire: wire)) } else { source }
         return GatewayUpstreamRefusal(
-            failure: failure, source: source, body: sanitised, isJSON: parsed != nil,
-            retryAfter: GatewayRouteHealth.retryAfter(headers, now: now),
-            rateLimits: GatewayRateLimitHeaders.validated(headers, secrets: secrets)
+            failure: failure, source: kept, body: sanitised, isJSON: parsed != nil,
+            retryAfter: GatewayRouteHealth.retryAfter(validated, now: now),
+            rateLimits: validated
         )
     }
 
@@ -83,6 +85,31 @@ public struct GatewayUpstreamRefusal: Sendable {
             ),
             source: nil, body: nil, isJSON: false, retryAfter: nil, rateLimits: GatewayHTTPHeaders()
         )
+    }
+
+    public static func terminalNames(_ wire: GatewayWireProtocol) -> Set<String> {
+        switch wire {
+        case .anthropicMessages: ["error"]
+        case .openAIResponses: ["error", "response.failed"]
+        case .openAIChat, .gemini: []
+        }
+    }
+
+    public static func errorName(_ wire: GatewayWireProtocol) -> String? {
+        switch wire {
+        case .anthropicMessages, .openAIResponses: "error"
+        case .openAIChat, .gemini: nil
+        }
+    }
+
+    public static func terminalName(_ name: String?, wire: GatewayWireProtocol) -> String? {
+        guard let name, terminalNames(wire).contains(name) else { return errorName(wire) }
+        return name
+    }
+
+    public var sameWireFrame: Data {
+        let name: String? = if case .frame(let kept)? = source { kept } else { nil }
+        return ServerSentEvent(event: name, data: String(decoding: body ?? Data(), as: UTF8.self)).encoded
     }
 
     public static func isErrorEnvelope(_ json: GatewayJSON) -> Bool {

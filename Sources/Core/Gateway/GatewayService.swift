@@ -318,7 +318,7 @@ public final class GatewayService: Sendable {
             if let response = try? await upstream.send(forwarded) {
                 let raw = (try? await response.collected(limit: Self.refusalBodyLimit)) ?? Data()
                 if (200 ..< 300).contains(response.status) {
-                    if let tokens = GatewayJSON.parse(raw)?["input_tokens"]?.int, tokens >= 0 {
+                    if case .number(let literal)? = GatewayJSON.parse(raw)?["input_tokens"], let tokens = Int(literal), tokens >= 0 {
                         await responder.respond(.json(200, .fields(["input_tokens": .integer(tokens)])))
                         return
                     }

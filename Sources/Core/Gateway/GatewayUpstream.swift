@@ -43,11 +43,17 @@ public struct GatewayUpstreamResponse: Sendable {
             out.append(chunk)
             if out.count > limit {
                 cancel()
-                break
+                throw GatewayBodyTooLarge(limit: limit)
             }
         }
         return out
     }
+}
+
+public struct GatewayBodyTooLarge: Error, Sendable, Hashable, CustomStringConvertible {
+    public let limit: Int
+
+    public var description: String { "the provider's answer is larger than \(limit) bytes" }
 }
 
 public protocol GatewayUpstream: Sendable {

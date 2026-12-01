@@ -527,7 +527,6 @@ extension GatewayService {
         headers["cache-control"] = "no-cache"
         var holding = holdsEmpty
         var accepted = false
-        var failureEncoder = client.makeStreamEncoder(request: relay.request, origin: target.provider.wire)
         var begun = false
         var pending = Data()
         var heldBytes = 0
@@ -567,8 +566,8 @@ extension GatewayService {
             let passed = refusal == nil ? relay.pass(events) : events
             let out: Data = if relay.translates {
                 (frame.hasComment ? Self.keepalive : Data()) + translated(passed)
-            } else if refusal != nil {
-                Self.encoded(events, with: &failureEncoder)
+            } else if let refusal {
+                refusal.sameWireFrame
             } else {
                 frame.raw
             }
@@ -624,7 +623,7 @@ extension GatewayService {
                 case .failed(let reason):
                     response.cancel()
                     let said = "\(target.provider.title) stopped mid-answer: \(reason)"
-                    if !begun, !accepted {
+                    if !begun {
                         return .refusedFirst(.unreached(status: 502, kind: "api_error", message: said, secrets: secrets))
                     }
                     broke = Self.redacting(said, secrets: secrets)
@@ -708,14 +707,6 @@ extension GatewayService {
 
     static let keepalive = Data(": keepalive\n\n".utf8)
     static let refusalBodyLimit = 1024 * 1024
-
-    static func encoded(_ events: [GatewayStreamEvent], with encoder: inout any GatewayStreamEncoder) -> Data {
-        var out = Data()
-        for event in events {
-            for line in encoder.encode(event) { out.append(line.encoded) }
-        }
-        return out
-    }
 
     static func failure(_ event: GatewayStreamEvent) -> GatewayUpstreamError? {
         guard case .failure(let status, let kind, let message) = event else { return nil }

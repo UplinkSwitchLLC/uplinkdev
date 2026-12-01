@@ -513,15 +513,16 @@ struct GatewayServiceTests {
         }
     }
 
-    @Test("an answer read up to a limit stops the provider from sending the rest")
+    @Test("an answer past the read limit stops the provider and is an error, never a truncated body")
     func collectingToALimitCancels() async throws {
         let cancelled = CancelFlag()
         let (stream, feed) = AsyncThrowingStream<Data, Error>.makeStream()
         for _ in 0 ..< 4 { feed.yield(Data(repeating: 0x61, count: 600)) }
         feed.finish()
         let response = GatewayUpstreamResponse(status: 500, headers: .init(), body: stream, cancel: { cancelled.set() })
-        let kept = try await response.collected(limit: 1_000)
-        #expect(kept.count == 1_200)
+        await #expect(throws: GatewayBodyTooLarge(limit: 1_000)) {
+            _ = try await response.collected(limit: 1_000)
+        }
         #expect(cancelled.isSet)
     }
 }

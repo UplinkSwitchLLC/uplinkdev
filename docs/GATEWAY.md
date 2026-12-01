@@ -180,11 +180,17 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   when the error names no message it uses the redacted payload; a number equal to a credential is
   redacted too. A frame is read with its protocol's own stream decoder, so a Responses
   `response.failed` keeps its status and a Gemini prompt block stays a `400`; a frame named `error`
-  is a refusal even with no data. It keeps only validated metadata: `Retry-After`, and rate-limit
-  headers of known names whose values are numbers, durations or dates. A refused frame touches no
-  decoder or relay state, and a refusal after the stream is committed is written with the client's
-  own stream encoder, never with the provider's event name. Rate-limit header names are learned only
-  from an accepted answer. `/v1/messages/count_tokens` returns only a valid `input_tokens` from a
+  is a refusal even with no data. It keeps only validated metadata: `Retry-After` and the rate-limit
+  headers the providers send (`x-ratelimit-*-requests|tokens`, `anthropic-ratelimit-*`,
+  `ratelimit-*`), with finite numbers, durations or dates as values, and the route's cool-down is read
+  from those alone. A refused frame touches no decoder or relay state. After the stream is
+  committed, a refusal on the same protocol is the provider's own frame, sanitised in place: its
+  decoded values redacted and serialised again, its event name kept only if it is one of that
+  protocol's error or terminal names (`error`, and `response.failed` for Responses) and otherwise
+  replaced by the protocol's error name, so the stream's ids and sequence numbers stay its own. A
+  translated refusal goes through the relay's live encoder. A body past its read limit is an error,
+  never a truncated answer. Rate-limit header names are learned only
+  from an accepted answer. `/v1/messages/count_tokens` returns only an exact, non-negative integer `input_tokens` from a
   `2xx`, a refusal through the same constructor, and an estimate otherwise. A body or stream that
   breaks before anything reached the client is an unreached route and fails over. What
   goes to a client of the same protocol is its sanitised body (for an HTTP refusal that was JSON),

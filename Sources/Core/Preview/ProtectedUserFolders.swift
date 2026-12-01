@@ -12,18 +12,34 @@ public enum ProtectedUserFolders {
     public static var guarding: Bool { guardingOverride ?? guardsThisProcess }
     public static var home: String { homeOverride ?? NSHomeDirectory() }
 
+    public struct Identity: Hashable, Sendable {
+        let device: UInt64
+        let inode: UInt64
+    }
+
     public static func isProtected(_ path: String, home: String) -> Bool {
-        let standard = (path as NSString).standardizingPath
+        let standard = (path as NSString).standardizingPath.lowercased()
         let roots = Set([(home as NSString).standardizingPath, realPath(of: home)].compactMap(\.self))
         return roots.contains { root in
             names.contains { name in
-                let folder = (root as NSString).appendingPathComponent(name)
+                let folder = (root as NSString).appendingPathComponent(name).lowercased()
                 return standard == folder || standard.hasPrefix(folder + "/")
             }
         }
     }
 
+    static func identity(of path: String) -> Identity? {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return nil }
+        return Identity(device: UInt64(UInt32(bitPattern: info.st_dev)), inode: UInt64(info.st_ino))
+    }
+
+    static func protectedIdentities(home: String) -> Set<Identity> {
+        Set(names.compactMap { identity(of: (home as NSString).appendingPathComponent($0)) })
+    }
+
     public static func leadsInto(_ path: String, home: String) -> Bool {
+        let folders = protectedIdentities(home: home)
         var pending = Array(components(of: path).reversed())
         var current = "/"
         var hops = 0
@@ -35,6 +51,7 @@ public enum ProtectedUserFolders {
             }
             let candidate = (current as NSString).appendingPathComponent(next)
             if isProtected(candidate, home: home) { return true }
+            if let found = identity(of: candidate), folders.contains(found) { return true }
             guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: candidate) else {
                 current = candidate
                 continue

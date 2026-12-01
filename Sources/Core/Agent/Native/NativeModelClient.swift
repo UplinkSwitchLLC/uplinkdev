@@ -77,7 +77,7 @@ public struct NativeModelClient: Sendable {
     ) async throws -> GatewayCanonicalResponse {
         let response = try await upstream.send(try request(for: body))
         guard (200 ..< 300).contains(response.status) else {
-            let data = try await response.collected(limit: Self.errorBodyLimit)
+            let data = (try? await response.collected(limit: Self.errorBodyLimit)) ?? Data()
             let error = AnthropicMessagesCodec.decodeError(status: response.status, body: data)
             throw NativeModelFailure(status: error.status, message: error.message, upstream: response.headers[NativeModelFailure.upstreamHeader])
         }
