@@ -624,6 +624,7 @@ extension GatewayService {
                     response.cancel()
                     let said = "\(target.provider.title) stopped mid-answer: \(reason)"
                     if !begun {
+                        await discard(meter.usage, target: target, exchange: exchange)
                         return .refusedFirst(.unreached(status: 502, kind: "api_error", message: said, secrets: secrets))
                     }
                     broke = Self.redacting(said, secrets: secrets)

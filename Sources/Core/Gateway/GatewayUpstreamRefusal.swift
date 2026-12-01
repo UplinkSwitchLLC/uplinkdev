@@ -8,6 +8,7 @@ public struct GatewayUpstreamRefusal: Sendable {
     }
 
     public static let messageLimit = 2_000
+    public static let unreadableMessage = "The provider refused the request with an error the gateway could not read."
 
     public let failure: GatewayUpstreamError
     public let source: Source?
@@ -40,10 +41,18 @@ public struct GatewayUpstreamRefusal: Sendable {
         let parsed = GatewayJSON.parse(payload)
         let sanitised: Data
         let text: String
+        let looksStructured = String(decoding: payload.prefix(64), as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines).first.map { $0 == "{" || $0 == "[" } ?? false
         if let parsed {
             let clean = redactingStrings(parsed, secrets: secrets)
             sanitised = clean.data
             text = clean.text
+        } else if looksStructured {
+            let generic = GatewayUpstreamError(status: status ?? 502, kind: "api_error", message: unreadableMessage)
+            let envelope = GatewayCodecs.client(wire)?.encodeError(generic)
+                ?? .fields(["error": .fields(["code": .integer(generic.status), "message": .string(unreadableMessage)])])
+            sanitised = envelope.data
+            text = unreadableMessage
         } else {
             text = GatewaySecretRedaction.redact(String(decoding: payload, as: UTF8.self), secrets: secrets)
             sanitised = Data(text.utf8)
@@ -71,7 +80,7 @@ public struct GatewayUpstreamRefusal: Sendable {
         let validated = GatewayRateLimitHeaders.validated(headers, secrets: secrets)
         let kept: Source = if case .frame(let name) = source { .frame(event: terminalName(name, wire: wire)) } else { source }
         return GatewayUpstreamRefusal(
-            failure: failure, source: kept, body: sanitised, isJSON: parsed != nil,
+            failure: failure, source: kept, body: sanitised, isJSON: parsed != nil || looksStructured,
             retryAfter: GatewayRouteHealth.retryAfter(validated, now: now),
             rateLimits: validated
         )

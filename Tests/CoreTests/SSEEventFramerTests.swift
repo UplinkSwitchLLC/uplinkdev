@@ -24,23 +24,52 @@ struct SSEEventFramerTests {
         ])
     }
 
-    @Test("a CR at the end of a chunk waits for the next byte before it ends a line")
+    @Test("a CR at the end of a chunk ends its line at once, and the LF after it travels as bytes of the next frame")
     func splitCRLF() {
         let out = Self.frames(["data: x\r", "\n\r", "\n"])
-        #expect(out.count == 1)
-        #expect(out[0].raw == Data("data: x\r\n\r\n".utf8))
+        #expect(out.count == 2)
+        #expect(out[0].raw == Data("data: x\r\n\r".utf8))
         #expect(out[0].event?.data == "x")
+        #expect(out[1].raw == Data("\n".utf8))
+        #expect(out[1].event == nil)
     }
 
-    @Test("a frame of comments only carries no event, and comments inside an event are kept in its bytes")
+    @Test("a comment line with no field pending is its own frame at once; one inside a pending event stays with it")
     func comments() {
-        let out = Self.frames([": connected\n\n: note\ndata: y\n\n"])
-        #expect(out.count == 2)
-        #expect(out[0].event == nil)
+        let out = Self.frames([": connected\n\ndata: y\n: note\ndata: z\n\n"])
+        #expect(out.map { String(decoding: $0.raw, as: UTF8.self) } == [": connected\n", "\n", "data: y\n: note\ndata: z\n\n"])
         #expect(out[0].hasComment)
-        #expect(out[0].raw == Data(": connected\n\n".utf8))
-        #expect(out[1].event?.data == "y")
-        #expect(out[1].raw == Data(": note\ndata: y\n\n".utf8))
+        #expect(out[0].event == nil)
+        #expect(out[2].event?.data == "y\nz")
+        #expect(out[2].hasComment)
+        var framer = SSEEventFramer()
+        #expect(framer.append(Data(": ping\n".utf8)).map(\.raw) == [Data(": ping\n".utf8)])
+    }
+
+    @Test("an event ended by CR at the very end of a read is delivered without waiting for another byte")
+    func trailingCR() {
+        var framer = SSEEventFramer()
+        let out = framer.append(Data("event: a\rdata: 1\r\r".utf8))
+        #expect(out.count == 1)
+        #expect(out.first?.event == ServerSentEvent(event: "a", data: "1"))
+    }
+
+    @Test("for every way of cutting a mixed stream into chunks, the frames' bytes put together are the stream, and the events are the same")
+    func everyChunking() {
+        let input = ": hi\nevent: a\r\ndata: 1\r\n\r\n: k\rdata: 2\r\rdata: 3\n: in\ndata: 4\n\n\r\n"
+        let bytes = Array(input.utf8)
+        let whole = Self.frames([input])
+        for first in 0 ... bytes.count {
+            for second in first ... bytes.count where second == first || (second - first) % 3 == 0 {
+                var framer = SSEEventFramer()
+                var out = framer.append(Data(bytes[..<first]))
+                out += framer.append(Data(bytes[first ..< second]))
+                out += framer.append(Data(bytes[second...]))
+                out += framer.finish()
+                #expect(out.reduce(Data()) { $0 + $1.raw } == Data(bytes), "cut at \(first), \(second)")
+                #expect(out.compactMap(\.event) == whole.compactMap(\.event), "cut at \(first), \(second)")
+            }
+        }
     }
 
     @Test("several data lines join with a newline, one space after the colon is dropped, and a field split across chunks is whole")

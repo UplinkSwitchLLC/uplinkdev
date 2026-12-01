@@ -22,6 +22,8 @@ public struct SSEEventFramer: Sendable {
     private var sawData = false
     private var comment = false
     private var firstLine = true
+    private var fieldPending = false
+    private var swallowsLineFeed = false
 
     public static let byteOrderMark: [UInt8] = [0xEF, 0xBB, 0xBF]
 
@@ -32,21 +34,36 @@ public struct SSEEventFramer: Sendable {
         var out: [SSEFrame] = []
         var index = lineStart
         while index < buffer.count {
+            if swallowsLineFeed {
+                swallowsLineFeed = false
+                if buffer[index] == 10 {
+                    index += 1
+                    lineStart = index
+                    continue
+                }
+            }
             let byte = buffer[index]
             guard byte == 10 || byte == 13 else {
                 index += 1
                 continue
             }
-            if byte == 13, index + 1 == buffer.count { break }
             let line = Array(buffer[lineStart ..< index])
-            index += byte == 13 && buffer[index + 1] == 10 ? 2 : 1
+            index += 1
+            if byte == 13 {
+                if index < buffer.count {
+                    if buffer[index] == 10 { index += 1 }
+                } else {
+                    swallowsLineFeed = true
+                }
+            }
             lineStart = index
             if line.isEmpty {
                 firstLine = false
                 out.append(dispatch(through: index))
                 index = 0
-            } else {
-                take(line)
+            } else if take(line), !fieldPending {
+                out.append(dispatch(through: index))
+                index = 0
             }
         }
         return out
@@ -56,7 +73,7 @@ public struct SSEEventFramer: Sendable {
         guard !buffer.isEmpty else { return [] }
         var line = Array(buffer[lineStart...])
         while let last = line.last, last == 10 || last == 13 { line.removeLast() }
-        if !line.isEmpty { take(line) }
+        if !line.isEmpty { _ = take(line) }
         return [dispatch(through: buffer.count)]
     }
 
@@ -73,18 +90,20 @@ public struct SSEEventFramer: Sendable {
         data.removeAll()
         sawData = false
         comment = false
+        fieldPending = false
         return frame
     }
 
-    private mutating func take(_ bytes: [UInt8]) {
+    private mutating func take(_ bytes: [UInt8]) -> Bool {
         var bytes = bytes[...]
         if firstLine, bytes.starts(with: Self.byteOrderMark) { bytes = bytes.dropFirst(Self.byteOrderMark.count) }
         firstLine = false
         let line = String(decoding: bytes, as: UTF8.self)
         if line.hasPrefix(":") {
             comment = true
-            return
+            return true
         }
+        fieldPending = true
         let parts = line.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
         var value = parts.count > 1 ? String(parts[1]) : ""
         if value.hasPrefix(" ") { value.removeFirst() }
@@ -95,5 +114,6 @@ public struct SSEEventFramer: Sendable {
             sawData = true
         default: break
         }
+        return false
     }
 }

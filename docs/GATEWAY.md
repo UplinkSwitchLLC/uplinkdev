@@ -157,7 +157,12 @@ and optionally a reasoning effort, which then replaces whatever the client asked
 
   **One framer.** `SSEEventFramer` turns the provider's bytes into complete events by the SSE
   specification (LF, CR and CRLF line endings, mixed; comment lines; several `data` lines joined
-  with a newline; a CR at the end of a chunk waits for the next byte). Each `SSEFrame` carries its
+  with a newline). A line ends at its LF, CR or CRLF at once, even when a CR is the last byte read:
+  an LF that then arrives first is swallowed as a line ending and travels as the first byte of the
+  next frame, so the frames' bytes put together are always exactly the stream. A comment line that
+  comes while no field of an event is pending is a frame of its own the moment it ends, so a
+  provider's heartbeat (`: ping` with no blank line after it) reaches the client at once; a comment
+  inside a pending event stays with that event. Each `SSEFrame` carries its
   exact raw bytes, the parsed event when one is dispatched, and whether it held a comment. One
   byte order mark at the very start is left out of the fields and kept in the bytes. The relay,
   the hold and the redaction read frames and nothing else: an ordinary event goes to a client of
@@ -189,7 +194,7 @@ and optionally a reasoning effort, which then replaces whatever the client asked
   protocol's error or terminal names (`error`, and `response.failed` for Responses) and otherwise
   replaced by the protocol's error name, so the stream's ids and sequence numbers stay its own. A
   translated refusal goes through the relay's live encoder. A body past its read limit is an error,
-  never a truncated answer. Rate-limit header names are learned only
+  never a truncated answer. A refusal that looks like JSON but cannot be decoded (too deep, say) is replaced by a short generic error in the protocol's own shape. A stream that breaks before commit is charged for the usage it reported before the request fails over. Rate-limit header names are learned only
   from an accepted answer. `/v1/messages/count_tokens` returns only an exact, non-negative integer `input_tokens` from a
   `2xx`, a refusal through the same constructor, and an estimate otherwise. A body or stream that
   breaks before anything reached the client is an unreached route and fails over. What

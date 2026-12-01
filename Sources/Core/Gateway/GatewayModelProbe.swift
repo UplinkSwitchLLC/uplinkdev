@@ -70,6 +70,7 @@ public struct GatewayModelProbe: Sendable {
 
     enum StreamAnswer {
         case success(GatewayUsage)
+        case inconclusive
         case failure(GatewayUpstreamError)
     }
 
@@ -255,6 +256,10 @@ public struct GatewayModelProbe: Sendable {
                 name: name, outcome: reported ? .passed : .failed,
                 detail: reported ? "The stream reported \(usage.inputTokens) in and \(usage.output) out." : "The stream reported no usage."
             )
+        case .inconclusive:
+            return GatewayProbeResult(
+                name: name, outcome: .failed, detail: "The stream carried no answer, so whether it reports usage is still unknown."
+            )
         case .failure(let reason):
             return GatewayProbeResult(name: name, outcome: .failed, detail: reason.message)
         }
@@ -410,7 +415,8 @@ public struct GatewayModelProbe: Sendable {
                 meter.add(decoded, at: .now)
             }
             meter.add(decoder.finish(), at: .now)
-            if answered { noteRateLimits(response.headers) }
+            guard answered else { return .inconclusive }
+            noteRateLimits(response.headers)
             return .success(meter.usage)
         } catch {
             return .failure(GatewayUpstreamRefusal.unreached(

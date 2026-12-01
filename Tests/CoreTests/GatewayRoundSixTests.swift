@@ -122,7 +122,8 @@ struct GatewayRoundSixTests {
 
     @Test("a stream held for the empty-answer retry that breaks after message_start fails over to the fallback")
     func heldStartThenBreak() async throws {
-        let first = GatewayFixtures.provider("broken", wire: .anthropicMessages, base: "http://broken.invalid")
+        let priced = GatewayModelDefinition(model: "m", inputPrice: 2, outputPrice: 10)
+        let first = GatewayFixtures.provider("broken", wire: .anthropicMessages, base: "http://broken.invalid", models: [priced])
         let spare = GatewayFixtures.provider("spare", wire: .anthropicMessages, base: "http://spare.invalid")
         let service = GatewayService(
             configuration: GatewayConfiguration(port: 0, providers: [first, spare], aliases: [Hold.alias(first, fallback: spare)]),
@@ -134,6 +135,9 @@ struct GatewayRoundSixTests {
         #expect(response.parts == [.text("ok")])
         await waitUntil("the record has ended") { await service.telemetry.all().first?.status != nil }
         #expect(await service.telemetry.all().first?.hops.first?.status == 502)
+        let spent = await service.spend.snapshot().spent(on: GatewayBudgetLedger.day(of: Date()))
+        #expect(spent >= 1.9, "the interrupted attempt's reported input was charged")
+        #expect((await service.routeHealth.snapshot()["broken/m"]?.successes ?? 0) == 0)
     }
 
     @Test("a heartbeat-only streaming probe teaches no rate-limit header names")
@@ -168,7 +172,7 @@ private struct BreaksAfterStart: GatewayUpstream {
         let headers = GatewayHTTPHeaders(["content-type": "text/event-stream"])
         if request.url.host == "broken.invalid" {
             let start = #"event: message_start"# + "\n"
-                + #"data: {"type":"message_start","message":{"id":"msg_x","model":"m","usage":{"input_tokens":1,"output_tokens":0}}}"# + "\n\n"
+                + #"data: {"type":"message_start","message":{"id":"msg_x","model":"m","usage":{"input_tokens":1000000,"output_tokens":0}}}"# + "\n\n"
             return GatewayUpstreamResponse(status: 200, headers: headers, body: AsyncThrowingStream { continuation in
                 continuation.yield(Data(start.utf8))
                 continuation.finish(throwing: Lost())

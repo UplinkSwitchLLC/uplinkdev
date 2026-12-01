@@ -35,7 +35,13 @@ public enum ProtectedUserFolders {
     }
 
     static func protectedIdentities(home: String) -> Set<Identity> {
-        Set(names.compactMap { identity(of: (home as NSString).appendingPathComponent($0)) })
+        var found: Set<Identity> = []
+        for name in names {
+            let folder = (home as NSString).appendingPathComponent(name)
+            if let own = identity(of: folder) { found.insert(own) }
+            if let resolved = realPath(of: folder), let target = identity(of: resolved) { found.insert(target) }
+        }
+        return found
     }
 
     public static func leadsInto(_ path: String, home: String) -> Bool {
