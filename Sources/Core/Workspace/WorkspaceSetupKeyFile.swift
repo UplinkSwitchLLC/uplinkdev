@@ -37,9 +37,28 @@ public enum WorkspaceSetupKeyFile {
         public let inode: UInt64
     }
 
+    public final class OpenFile: Sendable {
+        public let descriptor: Int32
+
+        init(_ descriptor: Int32) {
+            self.descriptor = descriptor
+        }
+
+        deinit {
+            close(descriptor)
+        }
+
+        public var isOpen: Bool { fcntl(descriptor, F_GETFD) != -1 }
+    }
+
     public struct Contents: Equatable, Sendable {
         public let value: String
         public let identity: Identity
+        public let file: OpenFile
+
+        public static func == (lhs: Contents, rhs: Contents) -> Bool {
+            lhs.value == rhs.value && lhs.identity == rhs.identity
+        }
     }
 
     public static func expanded(_ raw: String) -> String {
@@ -55,18 +74,21 @@ public enum WorkspaceSetupKeyFile {
         guard path.hasPrefix("/") else { return .failure(.relative) }
         let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
         guard descriptor >= 0 else { return .failure(refusal(opening: errno)) }
-        defer { close(descriptor) }
+        return contents(of: OpenFile(descriptor))
+    }
+
+    private static func contents(of file: OpenFile) -> Result<Contents, Refusal> {
         var info = stat()
-        guard fstat(descriptor, &info) == 0 else { return .failure(.unreadable(String(cString: strerror(errno)))) }
+        guard fstat(file.descriptor, &info) == 0 else { return .failure(.unreadable(String(cString: strerror(errno)))) }
         guard info.st_mode & S_IFMT == S_IFREG else { return .failure(.notAFile) }
         guard info.st_uid == getuid() else { return .failure(.notOwned) }
         guard info.st_mode & 0o077 == 0 else { return .failure(.readableByOthers) }
         guard info.st_size <= sizeLimit else { return .failure(.tooLarge) }
-        guard let opened = realPath(of: descriptor) else { return .failure(.unreadable("its real path could not be read")) }
+        guard let opened = realPath(of: file.descriptor) else { return .failure(.unreadable("its real path could not be read")) }
         if let root = checkout(containing: URL(filePath: opened)) { return .failure(.insideCheckout(root)) }
         let data: Data
         do {
-            data = try FileHandle(fileDescriptor: descriptor, closeOnDealloc: false).read(upToCount: sizeLimit + 1) ?? Data()
+            data = try FileHandle(fileDescriptor: file.descriptor, closeOnDealloc: false).read(upToCount: sizeLimit + 1) ?? Data()
         } catch {
             return .failure(.unreadable(error.localizedDescription))
         }
@@ -74,7 +96,8 @@ public enum WorkspaceSetupKeyFile {
         let value = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return .failure(.empty) }
         return .success(Contents(
-            value: value, identity: Identity(device: UInt64(UInt32(bitPattern: info.st_dev)), inode: UInt64(info.st_ino))
+            value: value, identity: Identity(device: UInt64(UInt32(bitPattern: info.st_dev)), inode: UInt64(info.st_ino)),
+            file: file
         ))
     }
 
