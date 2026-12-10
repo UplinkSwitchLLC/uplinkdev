@@ -359,7 +359,7 @@ unless asked for:
 
 ```shell
 UD_LIVE_GATEWAY=1 UD_GATEWAY_LIVE_KEY_FILE=<file holding the key> \
-  UD_GATEWAY_LIVE_BASE=http://127.0.0.1:4000/v1 UD_GATEWAY_LIVE_MODEL=<model> \
+  UD_GATEWAY_LIVE_BASE=https://api.uplinkswitch.com/v1 UD_GATEWAY_LIVE_MODEL=<model> \
   ./Tools/test-core.sh GatewayLive
 ```
 
